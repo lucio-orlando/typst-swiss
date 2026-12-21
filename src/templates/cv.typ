@@ -1,8 +1,8 @@
 // CV.
 //
 // Data-driven (YAML) or written by hand with `cv-section` / `cv-entry`.
-// Layout: the name across the top above a heavy rule, then the photo in
-// columns 1–3 beside the role and the contact. The sections follow on three
+// Layout: a heavy rule across the top, then the photo in columns 1–3 beside
+// the name, the role and the contact. The sections follow on three
 // edges: titles in columns 1–3, dates in columns 4–5, everything else from
 // column 6, which keeps lines near 70 characters. With a `sidebar` list in
 // the data, the page splits into a narrow column (photo, contact, sidebar
@@ -199,36 +199,41 @@
   grid(
     columns: (1fr,) * (t.columns - _title-columns),
     column-gutter: t.gutter,
-    row-gutter: u(t, 2),
+    // One empty body line between rows.
+    row-gutter: line-gap(t, 1),
     ..cells,
   )
 }
 
-// Name across the page above a heavy rule; below it the photo in columns
-// 1–3, beside it the role at the top edge of the photo and the contact
-// ending at its bottom edge.
+// A heavy rule across the top; below it the photo in columns 1–3 and beside
+// it the name (bold) over the role (grey), both large, at the photo's top
+// edge, and the contact ending at its bottom edge.
 #let _header(t, data, photo, split) = {
   let name = data.at("name", default: "")
   let role = data.at("role", default: none)
   let total = page.width - t.margin.left - t.margin.right
-  block(below: 0pt, text(hyphenate: false, type-size-with(t, "display", weight: "bold", md(name))))
-  v(u(t, 2))
   hrule-with(t, strength: "heavy")
   v(u(t, 2))
   let p = _photo(photo)
-  let role-block = if role != none {
-    block(below: 0pt, text(hyphenate: false, type-size-with(t, "large", md(role))))
-  }
+  let head = block(below: 0pt, {
+    set text(size: t.size.large, hyphenate: false)
+    set par(leading: leading(t, "large"))
+    text(weight: "bold", md(name))
+    if role != none {
+      linebreak()
+      text(fill: t.gray, md(role))
+    }
+  })
   let contact = _contact-grid(t, data.at("contact", default: none), total)
   let main = if p != none {
     // Height of the photo: three columns wide, 4:5.
     let h = span-width(t, _title-columns, total) * 1.25
     let w = span-width(t, t.columns - _title-columns, total)
-    let need = measure(width: w, { role-block; v(u(t, 2)); contact }).height
-    block(height: calc.max(h, need), width: 100%, { role-block; v(1fr); contact })
+    let need = measure(width: w, { head; v(line-gap(t, 1)); contact }).height
+    block(height: calc.max(h, need), width: 100%, { head; v(1fr); contact })
   } else {
-    role-block
-    if role != none and contact != none { v(u(t, 3)) }
+    head
+    if contact != none { v(u(t, 3)) }
     contact
   }
   span-row-with(t, (_title-columns, p), (t.columns - _title-columns, main), breakable: false)

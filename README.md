@@ -393,10 +393,10 @@ to 12. Without a title there is no head, and the page starts empty.
 
 ### `cv` — curriculum vitae
 
-The name runs across the top above a heavy rule. Below it the photo sits in
-columns 1–3; beside it the role starts at the photo's top edge and the
-contact details, label over value in cells of three columns, end at its
-bottom edge. The sections follow on three edges: titles in columns 1–3,
+A heavy rule runs across the top. Below it the photo sits in columns 1–3;
+beside it the name (bold) and the role (grey), both large, start at the
+photo's top edge, and the contact details, label over value in cells of
+three columns, end at its bottom edge. The sections follow on three edges: titles in columns 1–3,
 dates in columns 4–5, entries from column 6, which keeps lines near 70
 characters. One or more pages; from two pages on, a footer with
 name and page number appears.
