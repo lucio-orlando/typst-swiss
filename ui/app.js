@@ -145,7 +145,7 @@ const LABELS = {
 };
 const label = (name) => LABELS[name] || (name[0].toUpperCase() + name.slice(1)).replace(/-/g, " ");
 
-const GROUP_ORDER = [["content", "Content"], ["look", "Look"], ["layout", "Page & layout"], ["structure", "Structure"], ["advanced", "Advanced"]];
+const GROUP_ORDER = [["content", "Content"], ["look", "Look"], ["design", "Design"], ["layout", "Page & layout"], ["structure", "Structure"], ["advanced", "Advanced"]];
 const LOOK = new Set(["language", "accent", "band", "heading-style", "section-fill", "aside-fill", "column-rule", "profile-size",
   "answer-style", "fold-marks", "progress", "slide-numbers", "page-numbers", "show-grid", "logo", "chapter-style"]);
 const LAYOUT = new Set(["paper", "flipped", "landscape", "columns", "aspect", "sidebar", "sidebar-columns", "label-columns", "hang",
@@ -520,17 +520,19 @@ function renderSettings() {
   }
   const q = $("#filter").value.trim().toLowerCase();
   const params = t.params.slice();
+  const hasTokens = params.some((p) => p.name === "tokens");
   // The language lives in the tokens: offer it as its own setting.
-  if (params.some((p) => p.name === "tokens")) params.unshift({ name: "language", kind: "language", doc: "Labels, dates, quotes and hyphenation.", values: [] });
+  if (hasTokens) params.unshift({ name: "language", kind: "language", doc: "Labels, dates, quotes and hyphenation.", values: [] });
   const match = (p) => !q || p.name.includes(q) || label(p.name).toLowerCase().includes(q) || (p.doc || "").toLowerCase().includes(q);
   const open = groupState(S.doc.template);
   const groups = GROUP_ORDER.map(([key, title]) => {
     const ps = params.filter((p) => groupOf(p.name) === key && match(p));
-    if (!ps.length) return null;
-    const set = ps.filter((p) => p.name in S.args).length;
+    const nodes = [...ps.map(field), ...(key === "design" && hasTokens ? designFields(q) : [])];
+    if (!nodes.length) return null;
+    const set = nodes.filter((n) => n.classList.contains("set")).length;
     const d = el("details.group", { "data-group": key, open: q || open[key] || set > 0 ? true : null },
       el("summary", {}, title, el("span.count", { text: set ? set + " set" : "" })),
-      ...ps.map(field));
+      ...nodes);
     d.addEventListener("toggle", () => {
       if (q) return;
       const st = groupState(S.doc.template);
@@ -543,6 +545,12 @@ function renderSettings() {
     el("p.tpl-summary", { text: t.summary.charAt(0).toUpperCase() + t.summary.slice(1) + "." }),
     ...groups,
     groups.length ? null : el("p.empty-note", { text: "No setting matches “" + q + "”." })].filter(Boolean));
+}
+
+function rerenderSettings() {
+  const sc = $("#settings").scrollTop;
+  renderSettings();
+  $("#settings").scrollTop = sc;
 }
 
 function updateCounts() {
@@ -588,6 +596,8 @@ function codeInput(p, val, multiline) {
   const ta = multiline || (val && (val.includes("\n") || val.length > 34));
   const node = ta ? el("textarea.code", Object.assign(attrs, { rows: 1 })) : el("input.code", Object.assign(attrs, { type: "text" }));
   if (ta) requestAnimationFrame(() => autoGrow(node));
+  // the Design fields show the tokens too: redraw them when the code is done
+  if (p.name === "tokens") node.addEventListener("change", rerenderSettings);
   return node;
 }
 
@@ -805,26 +815,313 @@ function textControl(p, val, head, reset) {
 }
 
 function languageOf() {
-  const m = /lang:\s*"([a-z]{2})"/.exec(S.args.tokens || "");
-  return m ? m[1] : null;
+  const v = dictGet(parseDict(S.args.tokens || ""), ["lang"]);
+  return typeof v === "string" && isStringLit(v) ? fromStringLit(v) : null;
 }
 
 function languageControl() {
   const names = { en: "English", de: "Deutsch", fr: "Français", it: "Italiano" };
   const seg = segmented(S.lib.languages, languageOf() || "en", (lang) => {
-    let v = (S.args.tokens || "").trim();
-    const kv = 'lang: "' + lang + '"';
-    if (!v || v === "(:)") v = lang === "en" ? "" : "(" + kv + ")";
-    else if (/lang:\s*"[^"]*"/.test(v)) v = v.replace(/lang:\s*"[^"]*"/, kv);
-    else v = v.replace(/^\(\s*/, "(" + kv + ", ").replace(/,\s*\)$/, ")");
-    setArg("tokens", v || null);
-    const t = document.querySelector('.field[data-name="tokens"] .code');
-    if (t) { t.value = v; autoGrow(t); }
+    if (!setTokens([[["lang"], lang === "en" ? undefined : toStringLit(lang)]])) {
+      toast("The tokens are written as code: change the language under Advanced");
+      return;
+    }
     const lf = document.querySelector('.field[data-name="language"]');
     if (lf) lf.classList.toggle("set", !!languageOf());
+    updateCounts();
   }, (l) => l.toUpperCase());
   seg.querySelectorAll("button").forEach((b, i) => { b.title = names[S.lib.languages[i]] || ""; });
   return seg;
+}
+
+// ============================================================================
+// Design tokens as a form
+// ============================================================================
+
+// A Typst dictionary literal as { entries: [[key, value], ...] }, where a value
+// is a nested dictionary or the text of its expression. null when the
+// expression is not a plain dictionary (e.g. a variable from a house style).
+function parseDict(src) {
+  const s = src || "";
+  let i = 0;
+  const ws = () => {
+    for (;;) {
+      while (i < s.length && /\s/.test(s[i])) i++;
+      if (s.startsWith("//", i)) { while (i < s.length && s[i] !== "\n") i++; }
+      else if (s.startsWith("/*", i)) { const k = s.indexOf("*/", i); i = k < 0 ? s.length : k + 2; }
+      else return;
+    }
+  };
+  const looksLikeDict = () => /^\(\s*(:\s*\)|(?:[A-Za-z_][\w-]*|"[^"]*")\s*:)/.test(s.slice(i));
+  const raw = () => {
+    const a = i;
+    let depth = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (c === '"') { i++; while (i < s.length && s[i] !== '"') i += s[i] === "\\" ? 2 : 1; i++; continue; }
+      if ("([{".includes(c)) depth++;
+      else if (")]}".includes(c)) { if (depth === 0) break; depth--; }
+      else if (c === "," && depth === 0) break;
+      i++;
+    }
+    return s.slice(a, i).trim();
+  };
+  const dict = () => {
+    i++;
+    ws();
+    const d = { entries: [] };
+    if (s[i] === ":") { i++; ws(); if (s[i] !== ")") throw new Error(); i++; return d; }
+    for (;;) {
+      ws();
+      if (s[i] === ")") { i++; return d; }
+      const m = /^(?:[A-Za-z_][\w-]*|"[^"]*")/.exec(s.slice(i));
+      if (!m) throw new Error();
+      i += m[0].length;
+      const key = m[0][0] === '"' ? m[0].slice(1, -1) : m[0];
+      ws();
+      if (s[i] !== ":") throw new Error();
+      i++;
+      ws();
+      const val = s[i] === "(" && looksLikeDict() ? dict() : raw();
+      if (val === "") throw new Error();
+      d.entries.push([key, val]);
+      ws();
+      if (s[i] === ",") { i++; continue; }
+      if (s[i] === ")") { i++; return d; }
+      throw new Error();
+    }
+  };
+  try {
+    ws();
+    if (i === s.length) return { entries: [] };
+    if (s[i] !== "(" || !looksLikeDict()) return null;
+    const d = dict();
+    ws();
+    return i === s.length ? d : null;
+  } catch (e) { return null; }
+}
+
+function dictGet(d, path) {
+  let cur = d;
+  for (const k of path) {
+    if (!cur || typeof cur !== "object") return undefined;
+    const e = cur.entries.find((x) => x[0] === k);
+    if (!e) return undefined;
+    cur = e[1];
+  }
+  return cur;
+}
+
+// value: the expression text, or undefined to remove the key
+function dictSet(d, path, value) {
+  const [k, ...rest] = path;
+  let idx = d.entries.findIndex((x) => x[0] === k);
+  if (!rest.length) {
+    if (value === undefined) { if (idx >= 0) d.entries.splice(idx, 1); }
+    else if (idx >= 0) d.entries[idx][1] = value;
+    else d.entries.push([k, value]);
+    return;
+  }
+  let child = idx >= 0 ? d.entries[idx][1] : null;
+  if (!child || typeof child !== "object") {
+    if (value === undefined) return;
+    child = { entries: [] };
+    if (idx >= 0) d.entries[idx][1] = child; else { d.entries.push([k, child]); idx = d.entries.length - 1; }
+  }
+  dictSet(child, rest, value);
+  if (!child.entries.length) d.entries.splice(d.entries.findIndex((x) => x[0] === k), 1);
+}
+
+const dictKey = (k) => (/^[A-Za-z_][\w-]*$/.test(k) ? k : JSON.stringify(k));
+const dictInline = (d) => (d.entries.length
+  ? "(" + d.entries.map(([k, v]) => dictKey(k) + ": " + (typeof v === "string" ? v : dictInline(v))).join(", ") + ")"
+  : "(:)");
+// one line when short, else one key per line
+function dictFormat(d) {
+  const one = dictInline(d);
+  if (one.length <= 72) return one;
+  return "(\n" + d.entries.map(([k, v]) => "    " + dictKey(k) + ": " + (typeof v === "string" ? v : dictInline(v)) + ",").join("\n") + "\n  )";
+}
+
+// Change several tokens at once; false when the tokens are not a plain dictionary.
+function setTokens(pairs) {
+  const d = parseDict(S.args.tokens || "");
+  if (!d) return false;
+  for (const [path, v] of pairs) dictSet(d, path, v);
+  const v = d.entries.length ? dictFormat(d) : null;
+  setArg("tokens", v);
+  const t = document.querySelector('.field[data-name="tokens"] .code');
+  if (t && document.activeElement !== t) { t.value = v || ""; autoGrow(t); }
+  return true;
+}
+
+// Defaults: the library's, except where a template brings its own.
+const OWN_TOKENS = {
+  slides: ["paper", "unit", "gutter", "margin", "size", "pitch"],
+  summary: ["margin", "size", "pitch"],
+  poster: ["unit", "gutter", "margin", "size", "pitch", "stroke"],
+};
+function tokenDefault(path) {
+  if ((OWN_TOKENS[S.doc.template] || []).includes(path[0])) return undefined;
+  const top = S.lib.tokens && S.lib.tokens[path[0]];
+  if (!top) return undefined;
+  return path.length === 1 ? top.default : dictGet(parseDict(top.default), path.slice(1));
+}
+
+const PT = { pt: 1, mm: 72 / 25.4, cm: 72 / 2.54, in: 72 };
+const toPt = (raw) => { const m = /^(\d*\.?\d+)(pt|mm|cm|in)$/.exec(raw || ""); return m ? +m[1] * PT[m[2]] : null; };
+const showLen = (raw, unit) => { const m = /^(\d*\.?\d+)(pt|mm|cm|in)$/.exec(raw || ""); return m && m[2] === unit ? m[1] : (raw || ""); };
+function normLen(text, unit) {
+  const t = text.trim().replace(",", ".");
+  if (!t) return undefined;
+  if (/^\d*\.?\d+$/.test(t)) return t + unit;
+  if (/^\d*\.?\d+\s*(pt|mm|cm|in)$/.test(t)) return t.replace(/\s+/g, "");
+  return null;
+}
+
+const ascending = (xs) => xs.every((x, i) => i === 0 || x > xs[i - 1]);
+
+const DESIGN = [
+  { sub: "Type" },
+  { label: "Type sizes", path: ["size"], kind: "lengths", unit: "pt",
+    keys: ["small", "body", "large", "display"], names: ["Small", "Body", "Large", "Display"],
+    doc: "The four sizes, in pt. Each is larger than the one before.",
+    check: (v) => (ascending(v.filter((x) => x !== null)) ? "" : "The sizes must grow from small to display.") },
+  { sub: "Grid" },
+  { label: "Base unit", path: [], kind: "lengths", unit: "mm", keys: ["unit"], names: [""],
+    doc: "The baseline grid: every vertical distance is a multiple of it." },
+  { label: "Gutter", path: [], kind: "lengths", unit: "mm", keys: ["gutter"], names: [""],
+    doc: "The space between the 12 columns." },
+  { label: "Margins", path: ["margin"], kind: "lengths", unit: "mm",
+    keys: ["left", "right", "top", "bottom"], names: ["Left", "Right", "Top", "Bottom"],
+    doc: "Left and right differ: the page is asymmetric.",
+    check: (v) => (v[0] !== null && v[1] !== null && Math.abs(v[0] - v[1]) < 0.01 ? "Left and right must differ." : "") },
+  { sub: "Colour and lines" },
+  { label: "Grey", path: ["gray"], kind: "gray", doc: "Secondary text: captions, dates, notes." },
+  { label: "Rule weights", path: ["stroke"], kind: "lengths", unit: "pt",
+    keys: ["hair", "regular", "heavy"], names: ["Hair", "Regular", "Heavy"],
+    presets: { Light: ["0.3pt", "0.5pt", "1.5pt"], Regular: null, Strong: ["0.75pt", "1pt", "3pt"] },
+    doc: "Every line uses one of these three, in pt.",
+    check: (v) => (v.filter((x) => x !== null).every((x, i, a) => i === 0 || x >= a[i - 1]) ? "" : "Hair ≤ regular ≤ heavy.") },
+  { sub: "Text" },
+  { label: "Hyphenation", path: ["hyphenate"], kind: "bool", doc: "Break long words at the end of a line." },
+  { label: "Figures", path: ["figures"], kind: "choice", values: ["proportional", "tabular"], names: ["Proportional", "Tabular"],
+    doc: "Tabular figures all have the same width, so numbers line up in columns." },
+  { label: "Emphasis", path: ["emphasis"], kind: "choice", values: ["accent", "bold"], names: ["Accent colour", "Bold"],
+    doc: "How `_text_` is set. Never italic." },
+  { label: "Links", path: ["links"], kind: "choice", values: ["plain", "accent", "underline"], names: ["Plain", "Accent", "Underline"] },
+  { label: "List marker", path: ["marker"], kind: "choice", values: ["–", "•", "▪"], names: ["–", "•", "▪"],
+    doc: "The bullet of `-` lists, in the accent colour." },
+  { sub: "Rules" },
+  { label: "Check the style rules", path: ["strict"], kind: "bool",
+    doc: "Four ascending sizes, asymmetric margins, 12 columns. Off lets the document break them on purpose." },
+];
+
+function designFields(q) {
+  const model = parseDict(S.args.tokens || "");
+  if (!model) {
+    if (q && !"design tokens".includes(q)) return [];
+    return [el("p.empty-note", { text: "The design tokens are written as code here, so they can only be changed under Advanced." })];
+  }
+  const out = [];
+  let sub = null;
+  for (const spec of DESIGN) {
+    if (spec.sub) { sub = spec.sub; continue; }
+    if (q && !(spec.label + " " + (spec.doc || "") + " " + spec.path.join(" ") + " " + (spec.keys || []).join(" ")).toLowerCase().includes(q)) continue;
+    if (sub) { out.push(el("div.sub", { text: sub })); sub = null; }
+    out.push(designField(spec, model));
+  }
+  return out;
+}
+
+function designField(spec, model) {
+  const paths = spec.keys ? spec.keys.map((k) => [...spec.path, k]) : [spec.path];
+  const isSet = () => { const d = parseDict(S.args.tokens || ""); return !!d && paths.some((p) => dictGet(d, p) !== undefined); };
+  const wrap = el("div.field" + (isSet() ? ".set" : ""), { "data-token": paths[0].join(".") });
+  const mark = () => {
+    wrap.classList.toggle("set", isSet());
+    reset.hidden = !isSet();
+    updateCounts();
+  };
+  const reset = el("button.link-btn.reset", { type: "button", text: "Reset", title: "Back to the default", hidden: !isSet(),
+    onclick: () => { setTokens(paths.map((p) => [p, undefined])); rerenderSettings(); } });
+  const head = el("div.field-head", {}, el("span.field-label", { text: spec.label }), el("span.grow"), reset);
+  wrap.append(head);
+  const write = (pairs) => { setTokens(pairs); mark(); };
+  const cur = dictGet(model, paths[0]);
+  const def = tokenDefault(paths[0]);
+
+  if (spec.kind === "lengths") {
+    const warn = el("div.warn", { hidden: true });
+    const inputs = spec.keys.map((k, i) => {
+      const path = paths[i];
+      const raw = dictGet(model, path);
+      const d = tokenDefault(path);
+      const input = el("input", { type: "text", inputmode: "decimal", value: raw === undefined ? "" : showLen(typeof raw === "string" ? raw : "", spec.unit),
+        placeholder: d ? showLen(d, spec.unit) : "auto", "aria-label": spec.label + (spec.names[i] ? ": " + spec.names[i] : ""), spellcheck: false });
+      return { k, path, input, d };
+    });
+    const apply = () => {
+      const vals = inputs.map(({ input }) => normLen(input.value, spec.unit));
+      const bad = vals.findIndex((v) => v === null);
+      inputs.forEach(({ input }, i) => input.parentNode.classList.toggle("invalid", vals[i] === null));
+      let msg = bad >= 0 ? "Write a number, e.g. 9 or 9.5, or a length like 4mm." : "";
+      if (!msg && spec.check) msg = spec.check(inputs.map(({ d }, i) => toPt(vals[i] === undefined ? d : vals[i])));
+      warn.textContent = msg;
+      warn.hidden = !msg;
+      if (!msg) write(inputs.map(({ path }, i) => [path, vals[i]]));
+    };
+    inputs.forEach(({ input }) => input.addEventListener("input", apply));
+    const row = el("div.lens.lens-" + spec.keys.length, {}, ...inputs.map(({ input }, i) => el("label.len", {},
+      spec.names[i] ? el("span.len-name", { text: spec.names[i] }) : null,
+      el("span.len-in", {}, input, el("span.len-unit", { text: spec.unit })))));
+    if (spec.presets) {
+      const now = inputs.map(({ input }) => normLen(input.value, spec.unit));
+      const current = Object.keys(spec.presets).find((n) => {
+        const p = spec.presets[n];
+        return p ? p.every((v, i) => now[i] === v) : now.every((v) => v === undefined);
+      });
+      wrap.append(segmented(Object.keys(spec.presets), current || null, (name) => {
+        const p = spec.presets[name];
+        write(paths.map((path, i) => [path, p ? p[i] : undefined]));
+        rerenderSettings();
+      }, (n) => n));
+      row.classList.add("after-seg");
+    }
+    wrap.append(row, warn);
+  } else if (spec.kind === "choice") {
+    const val = typeof cur === "string" && isStringLit(cur) ? fromStringLit(cur) : (def && isStringLit(def) ? fromStringLit(def) : spec.values[0]);
+    const dflt = def && isStringLit(def) ? fromStringLit(def) : spec.values[0];
+    wrap.append(segmented(spec.values, val, (v) => write([[paths[0], v === dflt ? undefined : toStringLit(v)]]),
+      (v) => spec.names[spec.values.indexOf(v)]));
+  } else if (spec.kind === "bool") {
+    const dflt = (def || "true") === "true";
+    const on = cur === undefined ? dflt : cur === "true";
+    const state = el("span.state", { text: on ? "On" : "Off" });
+    wrap.append(el("label.switch", {},
+      el("input", { type: "checkbox", checked: on, "aria-label": spec.label,
+        onchange: (e) => { state.textContent = e.target.checked ? "On" : "Off"; write([[paths[0], e.target.checked === dflt ? undefined : String(e.target.checked)]]); } }),
+      el("span.track"), state));
+  } else if (spec.kind === "gray") {
+    const hexOf = (v) => { const m = /rgb\(\s*"(#[0-9a-fA-F]{6})"\s*\)/.exec(v || ""); return m ? m[1].toLowerCase() : null; };
+    const dflt = hexOf(def) || "#6e6e6e";
+    const current = cur === undefined ? dflt : hexOf(cur);
+    const row = el("div.colors");
+    const pick = (hex) => {
+      row.querySelectorAll(".swatch").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === hex)));
+      write([[paths[0], hex === dflt ? undefined : 'rgb("' + hex + '")']]);
+    };
+    [dflt, "#555555", "#888888"].forEach((c) => {
+      const b = el("button.swatch", { type: "button", title: c, "aria-label": "Grey " + c, "data-c": c, "aria-pressed": String(c === current), onclick: () => pick(c) });
+      b.style.background = c;
+      row.append(b);
+    });
+    row.append(el("label.picker", { title: "Any grey" }, "+",
+      el("input", { type: "color", value: current || dflt, "aria-label": "Any grey", oninput: (e) => pick(e.target.value.toLowerCase()) })));
+    wrap.append(row);
+  }
+  if (spec.doc) wrap.append(el("div.field-doc", {}, richText(spec.doc)));
+  return wrap;
 }
 
 // ============================================================================

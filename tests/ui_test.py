@@ -276,6 +276,10 @@ class LibraryJsonTest(unittest.TestCase):
         self.assertEqual(cv["photo"], "file")
         self.assertEqual(j["accent"], "#e2001a")
         self.assertIn("blank", [s["name"] for s in j["scaffolds"]])
+        # the Design form reads the token defaults
+        self.assertEqual(j["tokens"]["size"]["default"], "(small: 7.5pt, body: 9pt, large: 13pt, display: 28pt)")
+        for key in ("unit", "gutter", "margin", "gray", "stroke", "figures", "emphasis", "links", "marker", "strict"):
+            self.assertIn(key, j["tokens"])
 
 
 if __name__ == "__main__":
