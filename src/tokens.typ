@@ -14,8 +14,10 @@
   columns: 12,
   gutter: 4mm,
 
-  // Typeface: one sans-serif family, Regular + Bold only.
-  font: ("Inter", "Helvetica Neue", "Helvetica", "Arial"),
+  // Typeface: one sans-serif family, Regular + Bold only. Inter ships in
+  // fonts/; no fallbacks, so a missing Inter shows as a warning instead of
+  // a silent switch to another face.
+  font: ("Inter",),
   mono: ("DejaVu Sans Mono",),
   math: ("New Computer Modern Math",),
   // Cap height of the main font in em, used to hang text on the

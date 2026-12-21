@@ -887,7 +887,7 @@ as *tokens*. Change a token and every element that uses it follows.
 | `margin` | `(left: 24mm, right: 12mm, top: 16mm, bottom: 24mm)` | asymmetric margins (6u / 3u / 4u / 6u) |
 | `columns` | `12` | grid columns |
 | `gutter` | `4mm` | column gutter |
-| `font` | `("Inter", "Helvetica Neue", "Helvetica", "Arial")` | one sans-serif, with fallbacks |
+| `font` | `("Inter",)` | the one typeface (ships in `fonts/`) |
 | `mono` | `("DejaVu Sans Mono",)` | code (built into Typst) |
 | `math` | `("New Computer Modern Math",)` | equations (built into Typst) |
 | `cap` | `0.727` | cap height of the font in em (for the baseline grid) |
@@ -915,7 +915,7 @@ only list what changes) and `accent:` as a shortcut:
   accent: rgb("#0055a4"),
   tokens: (
     size: (body: 9.5pt),            // the other sizes stay
-    font: ("Helvetica Neue",),
+    font: ("Helvetica Neue",), cap: 0.717,  // another face, with its cap height
     margin: (left: 30mm),           // top/right/bottom stay
     lang: "de", region: "ch",       // Swiss German labels and «quotes»
     figures: "tabular",             // numbers line up in tables
@@ -1160,13 +1160,14 @@ directory instead.
 
 ### Fonts
 
-Inter (Regular, Bold, plus Italic for bibliographies) ships in
-[`fonts/`](fonts) with its [OFL licence](fonts/OFL.txt), so nothing needs
-to be installed. `swiss build`, `watch`, `png` and `edit` add it
-automatically. When calling `typst` directly, add
-`--font-path ~/projects/typst-swiss/fonts`, set `TYPST_FONT_PATHS`, or
-install Inter system-wide. Without Inter the library falls back to
-Helvetica Neue → Helvetica → Arial.
+Inter (Regular and Bold) ships in [`fonts/`](fonts) with its
+[OFL licence](fonts/OFL.txt), so nothing needs to be installed.
+`swiss build`, `watch`, `png`, `edit` and `ui` add it automatically. When
+calling `typst` directly, add `--font-path ~/projects/typst-swiss/fonts`,
+set `TYPST_FONT_PATHS`, or install Inter system-wide. Without Inter, Typst
+warns `unknown font family: inter` and sets the text in its default
+serif: add the font path and the warning goes away. To use another face,
+set `tokens: (font: ("Helvetica Neue",), cap: 0.717)`.
 
 ### The Typst web app
 
