@@ -30,7 +30,7 @@
 }
 
 // Letterhead: name | address | contact, in small type on one grid row.
-#let _letterhead(t, sender) = {
+#let _letterhead(t, sender, logo) = {
   set text(size: t.size.small, hyphenate: false)
   set par(leading: leading(t, "small"), spacing: leading(t, "small"))
   let name = sender.at("name", default: none)
@@ -44,7 +44,9 @@
   )
   hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 1))
   span-row-with(t,
-    (3, text(size: t.size.large, weight: "bold", md(name))),
+    (3, if logo != none {
+      if type(logo) == content { logo } else { image(logo, height: u(t, 2), alt: "Logo") }
+    } else { text(size: t.size.large, weight: "bold", md(name)) }),
     (x: 7, span: 3, body: addr.join(linebreak())),
     (x: 10, span: 3, body: column(contact)),
   )
@@ -68,6 +70,11 @@
 /// - signature: none | image(..) | content (space above the name)
 /// - signer: name under the closing (defaults to sender.name)
 /// - enclosures: array of strings
+/// - cc: array of strings: who gets a copy, listed after the enclosures
+/// - references: ((label, value), ..) or (label: value, ..): reference line
+///   above the subject ("Your reference", "Our reference"); the date joins it
+/// - logo: none | path(..) | image(..), replaces the name in the letterhead
+/// - signer, signature: an array for several signers side by side
 /// - window: "right" | "left"
 /// - window-geometry: dictionary overriding entries of `windows.at(window)`
 /// - return-address: auto (built from sender) | none | content
@@ -83,6 +90,9 @@
   signature: none,
   signer: auto,
   enclosures: (),
+  cc: (),
+  references: (),
+  logo: none,
   window: "right",
   window-geometry: (:),
   return-address: auto,
@@ -120,7 +130,7 @@
     let total = page.width - m.left - m.right
     let col-x(c) = span-width(t, c - 1, total) + if c > 1 { t.gutter } else { 0pt }
 
-    std.place(top + left, _letterhead(t, sender))
+    std.place(top + left, _letterhead(t, sender, logo))
     std.place(top + left,
       dx: col-x(win.column),
       dy: win.top - m.top + u(t, 1),
@@ -135,7 +145,18 @@
     if place != none { md(place) },
     format-date(t, date),
   ).filter(x => x != none)
-  if when.len() > 0 { par(when.join(", ")) }
+  let refs = if type(references) == dictionary { references.pairs() } else { references }
+  if refs.len() > 0 {
+    // Reference line: small grey labels, values below, the date last.
+    let cells = refs.map(((k, v)) => (k, md(v)))
+    if when.len() > 0 { cells.push((str-for(t, "date"), when.join(", "))) }
+    span-row-with(t, row-gutter: u(t, 1), ..cells.map(((k, v)) => (3, {
+      set par(leading: leading(t, "small"))
+      text(size: t.size.small, fill: t.gray, k)
+      linebreak()
+      v
+    })))
+  } else if when.len() > 0 { par(when.join(", ")) }
   if subject != none {
     v(u(t, 2), weak: true)
     block(below: line-gap(t, 1), type-size-with(t, "body", weight: "bold", md(subject)))
@@ -151,18 +172,35 @@
       if closing != none {
         block(above: line-gap(t, 1), sticky: true, md(closing))
       }
-      if signature != none {
-        block(above: u(t, 1), below: u(t, 1), sticky: true, signature)
-      } else if closing != none {
-        v(u(t, 3))
-      }
       let who = if signer == auto { name } else { signer }
-      if who != none and closing != none { par(md(who)) }
+      if type(who) == array {
+        // Several signers side by side, three grid columns each.
+        let sigs = if type(signature) == array { signature } else { (signature,) * who.len() }
+        span-row-with((..t, columns: 9), ..who.enumerate().map(((i, w)) => (3, {
+          let sig = sigs.at(i, default: none)
+          if sig != none { block(above: u(t, 1), below: u(t, 1), sig) } else { v(u(t, 3)) }
+          md(w)
+        })))
+      } else {
+        if signature != none {
+          block(above: u(t, 1), below: u(t, 1), sticky: true, signature)
+        } else if closing != none {
+          v(u(t, 3))
+        }
+        if who != none and closing != none { par(md(who)) }
+      }
       if enclosures.len() > 0 {
         block(above: line-gap(t, 2), {
           text(weight: "bold", str-for(t, "enclosures"))
           linebreak()
           enclosures.map(md).join(linebreak())
+        })
+      }
+      if cc.len() > 0 {
+        block(above: line-gap(t, if enclosures.len() > 0 { 1 } else { 2 }), {
+          text(weight: "bold", str-for(t, "copy"))
+          linebreak()
+          cc.map(md).join(linebreak())
         })
       }
     })

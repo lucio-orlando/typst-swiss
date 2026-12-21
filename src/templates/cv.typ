@@ -174,7 +174,7 @@
 }
 
 // Single-column layout: header across, labels in columns 1–3.
-#let _single(t, data, photo, side-sections) = {
+#let _single(t, data, photo, side-sections, split, profile-size) = {
   _header(t, data, photo)
   v(u(t, 2))
 
@@ -184,14 +184,15 @@
     label-row-with(
       t,
       text(fill: t.accent, data.at("profile-title", default: str-for(t, "profile"))),
-      type-size-with(t, "large", text(hyphenate: false, md(profile))),
+      type-size-with(t, profile-size, text(hyphenate: false, md(profile))),
       label-style: "bold",
+      split: split,
       gap: u(t, 1),
     )
   }
 
-  for s in data.at("sections", default: ()) { _section(t, s) }
-  for s in side-sections { _section(t, s) }
+  for s in data.at("sections", default: ()) { _section(t, s, split: split) }
+  for s in side-sections { _section(t, s, split: split) }
 }
 
 // ---- Template -------------------------------------------------------------
@@ -209,6 +210,9 @@
 ///   sections go (photo and contact move there too); none puts them after
 ///   the other sections in a single column.
 /// - sidebar-columns: width of the sidebar in grid columns (3–5)
+/// - label-columns: auto | int. Grid columns for dates and labels
+///   (auto: 3, or 2 next to a sidebar); 2 suits short dates like "2021–2024".
+/// - profile-size: "large" (default) | "body". "body" for a longer profile.
 /// - ..body: extra content appended after the generated sections
 #let cv(
   data: (:),
@@ -218,6 +222,8 @@
   footer: auto,
   sidebar: "left",
   sidebar-columns: 4,
+  label-columns: auto,
+  profile-size: "large",
   ..body,
 ) = {
   let t = resolve(tokens, accent: accent)
@@ -238,8 +244,16 @@
   if sidebar-columns < 2 or sidebar-columns > t.columns - 4 {
     panic("cv: sidebar-columns must be between 2 and " + str(t.columns - 4))
   }
+  if profile-size not in ("large", "body") {
+    panic("cv: profile-size must be \"large\" or \"body\", got " + repr(profile-size))
+  }
+  let has-side = sidebar != none and side-sections.len() > 0
+  let split = if label-columns == auto { if has-side { 2 } else { 3 } } else { label-columns }
+  if type(split) != int or split < 1 or split > 4 {
+    panic("cv: label-columns must be auto or 1–4, got " + repr(label-columns))
+  }
 
-  if sidebar != none and side-sections.len() > 0 {
+  if has-side {
     // Two columns, both aligned to the page grid: the inner tokens get the
     // column count of their part, so every inner column is a page column.
     let n = sidebar-columns
@@ -269,9 +283,9 @@
         hrule-with(t, strength: "heavy", below: u(t, 1))
         text(weight: "bold", fill: t.accent, data.at("profile-title", default: str-for(t, "profile")))
         v(u(t, 1), weak: true)
-        block(below: u(t, 1), type-size-with(t, "large", text(hyphenate: false, md(profile))))
+        block(below: u(t, 1), type-size-with(t, profile-size, text(hyphenate: false, md(profile))))
       }
-      for s in data.at("sections", default: ()) { _section(tm, s, split: 2) }
+      for s in data.at("sections", default: ()) { _section(tm, s, split: split) }
     }
     let cells = if sidebar == "left" {
       ((x: 1, span: n, body: side), (x: n + 1, span: t.columns - n, body: main))
@@ -280,7 +294,7 @@
     }
     span-row-with(t, ..cells)
   } else {
-    _single(t, data, photo, side-sections)
+    _single(t, data, photo, side-sections, split, profile-size)
   }
 
   body.pos().join()

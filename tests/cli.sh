@@ -101,6 +101,24 @@ run edit cv/main.typ;          expect_fail "edit needs a terminal";   expect_out
 run edit a.typ b.typ;          expect_fail "edit takes one file"
 run edit nowhere/main.typ;     expect_fail "edit refuses a missing folder"
 
+echo "template options"
+for f in "$REPO"/tests/options/*.typ; do
+  OUT="$(typst compile --root "$REPO" --font-path "$REPO/fonts" "$f" "$TMP/options.pdf" 2>&1)"; CODE=$?
+  expect_ok "options: $(basename "$f" .typ)"
+  check "options: $(basename "$f" .typ) has no warnings" '[ -z "$OUT" ]'
+done
+bad() { # bad <name> <template call>: an invalid option must fail with a message
+  printf '#import "%s/lib.typ": *\n#show: %s\nText\n' "$REPO" "$2" > "$TMP/bad.typ"
+  OUT="$(typst compile --root / --font-path "$REPO/fonts" "$TMP/bad.typ" "$TMP/bad.pdf" 2>&1)"; CODE=$?
+  expect_fail "rejects $1"
+}
+bad "cv sidebar side"        'cv.with(data: (name: "X", sidebar: ((title: "A"),)), sidebar: "top")'
+bad "cv profile size"        'cv.with(data: (name: "X"), profile-size: "huge")'
+bad "cv label columns"       'cv.with(data: (name: "X"), label-columns: 7)'
+bad "thesis chapter style"   'thesis.with(title: "X", chapter-style: "fancy")'
+bad "slides aspect"          'slides.with(title: "X", aspect: "21-9")'
+bad "worksheet answer style" 'worksheet.with(title: "X", answer-style: "dots")'
+
 echo "completions"
 run completions zsh;   expect_ok "zsh completions"
 check "zsh script parses" 'printf "%s\n" "$OUT" | zsh -n 2>/dev/null || ! command -v zsh >/dev/null'

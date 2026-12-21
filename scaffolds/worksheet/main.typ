@@ -12,6 +12,8 @@
   duration: "45 min",
   instructions: "Allowed aids: …",
   // grade: true,
+  // numbering: "A",          // exercises A, B, C
+  // answer-style: "squares", // squared paper instead of lines
   // tokens: (lang: "de"),
 )
 

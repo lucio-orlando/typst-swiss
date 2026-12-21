@@ -3,7 +3,7 @@
 // Head (kicker, title, lead), then either a sidebar + main column or the
 // main text in grid-aligned columns, and a footer row.
 
-#import "../tokens.typ": resolve, theme, u, line-gap
+#import "../tokens.typ": resolve, theme, u, line-gap, leading
 #import "../grid.typ": span-row-with
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": format-date
@@ -20,6 +20,9 @@
 /// - columns: text columns for the main part when there is no sidebar
 /// - footer: content for the bottom row
 /// - band: fill the head with the accent colour, white text
+/// - meta: ((label, value), ..) or (label: value, ..): facts row under the
+///   head (client, duration, team, …), three grid columns per fact
+/// - aside-fill: grey tint behind the sidebar
 /// - tokens, accent: design overrides
 #let onepager(
   kicker: none,
@@ -33,6 +36,8 @@
   columns: 1,
   footer: none,
   band: false,
+  meta: (),
+  aside-fill: false,
   tokens: (:),
   accent: auto,
   body,
@@ -95,12 +100,25 @@
   } else {
     head
     v(u(t, 2))
-    hrule-with(t, strength: "heavy", below: u(t, 3))
+    hrule-with(t, strength: "heavy", below: u(t, if meta.len() > 0 { 1 } else { 3 }))
+  }
+
+  // ---- Facts row
+  let facts = if type(meta) == dictionary { meta.pairs() } else { meta }
+  if facts.len() > 0 {
+    span-row-with(t, row-gutter: u(t, 1), ..facts.map(((k, v)) => (3, {
+      set par(leading: leading(t, "small"))
+      text(size: t.size.small, fill: t.gray, k)
+      linebreak()
+      text(weight: "bold", md(v))
+    })))
+    v(u(t, 1))
+    hrule-with(t, strength: "regular", below: u(t, 3))
   }
 
   // ---- Body
   if aside != none {
-    let a = block(width: 100%, {
+    let a = block(width: 100%, fill: if aside-fill { t.tint }, inset: if aside-fill { u(t, 1) } else { 0pt }, {
       set text(size: t.size.small)
       aside
     })

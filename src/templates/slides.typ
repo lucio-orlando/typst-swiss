@@ -7,7 +7,7 @@
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md
-#import "../i18n.typ": format-date
+#import "../i18n.typ": format-date, str-for
 
 // Presentation defaults; anything in `tokens` still wins.
 #let presentation = (
@@ -66,17 +66,33 @@
 
 // ---- Running parts ----------------------------------------------------------
 
-#let _footer(t, title, progress) = context {
+#let _footer(t, title, numbers) = context {
   let n = here().page()
   if query(_plain).any(m => m.location().page() == n) { return }
   let total = counter(page).final().first()
   set text(size: t.size.small, fill: t.gray, hyphenate: false)
   span-row-with(t,
-    (6, text(weight: "bold", fill: t.ink, md(title))),
+    (6, text(weight: "bold", fill: t.ink, if type(title) == str { md(title) } else { title })),
     (4, _section-state.get()),
-    (2, align(end, [#n / #total])),
+    (2, if numbers { align(end, [#n / #total]) }),
   )
 }
+
+// Agenda: the sections, numbered like their section slides.
+#let _agenda(t) = page(footer: none, context {
+  [#metadata(none)#_plain]
+  let sections = query(heading.where(level: 1))
+  block(below: u(t, 1.5), type-size-with(t, "large", weight: "bold", str-for(t, "contents")))
+  hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 1))
+  for (i, h) in sections.enumerate() {
+    let num = if i < 9 { "0" + str(i + 1) } else { str(i + 1) }
+    link(h.location(), span-row-with(t,
+      (1, text(weight: "bold", fill: t.accent, num)),
+      (9, h.body),
+    ))
+    v(u(t, 0.5), weak: true)
+  }
+})
 
 #let _progress(t) = context {
   let n = here().page()
@@ -94,6 +110,10 @@
 /// - author, event: e.g. names / conference or course
 /// - date: auto (today) | datetime | content | none
 /// - logo: path(..) | image(..)
+/// - aspect: "16-9" (default) | "4-3"
+/// - agenda: slide listing the sections after the title slide
+/// - slide-numbers: "n / total" in the footer
+/// - footer: auto (the title) | none (no footer) | content
 /// - progress: thin accent progress bar at the bottom
 /// - section-fill: "ink" (default) | "accent" | "none" for section slides
 /// - tokens, accent: design overrides (merged over the presentation defaults)
@@ -104,19 +124,24 @@
   event: none,
   date: auto,
   logo: none,
+  aspect: "16-9",
+  agenda: false,
+  slide-numbers: true,
+  footer: auto,
   progress: true,
   section-fill: "ink",
   tokens: (:),
   accent: auto,
   body,
 ) = {
-  let t = resolve(merge(presentation, tokens), accent: accent)
+  assert(aspect in ("16-9", "4-3"), message: "slides: aspect must be \"16-9\" or \"4-3\"")
+  let t = resolve(merge(merge(presentation, (paper: "presentation-" + aspect)), tokens), accent: accent)
   set document(title: if type(title) == str { title } else { none })
   show: base.with(t)
   show: content-rules.with(t)
   set text(hyphenate: false)
   set page(
-    footer: _footer(t, title, progress),
+    footer: if footer != none { _footer(t, if footer == auto { title } else { footer }, slide-numbers) },
     foreground: if progress { _progress(t) },
   )
   set par(spacing: line-gap(t, 0.5))
@@ -176,6 +201,7 @@
       (6, text(fill: t.gray, format-date(t, date))),
     )
   })
+  if agenda { _agenda(t) }
 
   body
 }

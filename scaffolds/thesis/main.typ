@@ -17,6 +17,7 @@
   // logo: path("logo.svg"),
   abstract: [Abstract in the language of the thesis.],
   // abstracts: (de: [Zusammenfassung auf Deutsch.]),
+  // keywords: ("Keyword", "Keyword"),
   acknowledgements: [Thanks to …],
   abbreviations: (UI: "User Interface"),
   bibliography: path("refs.bib"),
@@ -24,6 +25,7 @@
   appendix: include "chapters/appendix.typ",
   // two-sided: true,   // mirrored margins for printing
   // draft: true,       // line numbers + visible todos
+  // chapter-style: "compact",   // new page per chapter, smaller heading
   // tokens: (lang: "de", region: "ch"),
 )
 

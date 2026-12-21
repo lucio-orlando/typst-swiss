@@ -7,6 +7,8 @@
   lead: "One or two sentences that say what this page is about.",
   date: auto,
   // band: true,          // accent band behind the head
+  // meta: (Client: "Name", Duration: "6 months", Team: "4 people"),  // facts row
+  // aside-fill: true,    // grey tint behind the sidebar
   // logo: path("logo.svg"),
   aside: [
     #stat("42", [a key figure])

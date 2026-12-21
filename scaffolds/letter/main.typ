@@ -14,6 +14,10 @@
   closing: "Kind regards",
   // signature: image("signature.png", height: 12mm),
   // enclosures: ("CV",),
+  // cc: ("First Last",),
+  // references: ("Your reference": "AB 12", "Our reference": "XY"),
+  // signer: ("First Last", "First Last"),   // two signers side by side
+  // logo: path("logo.svg"),
   window: "right", // or "left"
 )
 

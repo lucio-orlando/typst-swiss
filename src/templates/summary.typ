@@ -6,7 +6,7 @@
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with
 #import "../components.typ": base, content-rules, hrule-with, md, footer-with
-#import "../i18n.typ": format-date
+#import "../i18n.typ": format-date, str-for
 
 // Denser defaults; anything passed in `tokens` still wins.
 #let compact = (
@@ -39,6 +39,9 @@
 /// - columns: number of text columns (2 = two columns of 6 grid columns)
 /// - flipped: landscape page
 /// - numbering: heading numbering, default none (e.g. "1.1")
+/// - column-rule: hair rule between the text columns
+/// - column-break: every level-1 heading starts a new column
+/// - toc: compact table of contents at the start
 /// - tokens, accent: design overrides (merged over the compact defaults)
 #let summary(
   title: none,
@@ -48,6 +51,9 @@
   columns: 2,
   flipped: false,
   numbering: none,
+  column-rule: false,
+  column-break: false,
+  toc: false,
   tokens: (:),
   accent: auto,
   body,
@@ -59,21 +65,9 @@
   )
   show: base.with(t)
   show: content-rules.with(t)
-  set page(
-    flipped: flipped,
-    columns: columns,
-    footer: footer-with(t, left: md(title), right: md(subtitle)),
-  )
-  set std.columns(gutter: t.gutter)
-  set heading(numbering: numbering)
-  show heading: it => _heading(t, it)
-  show figure: set align(start)
-  show figure.caption: set text(size: t.size.small)
-  set par(spacing: line-gap(t, 0.5))
-  set list(spacing: leading(t, "body"))
 
   // Header strip across all columns.
-  place(top + left, scope: "parent", float: true, clearance: u(t, 2), {
+  let header = {
     set text(hyphenate: false)
     hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 1))
     span-row-with(t,
@@ -86,7 +80,51 @@
         if d != none { text(fill: t.gray, d) }
       }),
     )
-  })
+  }
+
+  // Hair rules in the middle of each column gutter, below the header strip.
+  // The background centres its content: anchor the layout top left.
+  let rules = place(top + left, layout(size => context {
+    let m = t.margin
+    let w = size.width - m.left - m.right
+    let col = (w - (columns - 1) * t.gutter) / columns
+    let y0 = m.top + if here().page() == 1 {
+      measure(block(width: w, header)).height + u(t, 2)
+    } else { 0pt }
+    for i in range(1, columns) {
+      place(top + left, dx: m.left + i * (col + t.gutter) - t.gutter / 2, dy: y0,
+        line(angle: 90deg, length: size.height - y0 - m.bottom, stroke: 0.4pt + t.rule))
+    }
+  }))
+
+  set page(
+    flipped: flipped,
+    columns: columns,
+    footer: footer-with(t, left: md(title), right: md(subtitle)),
+    background: if column-rule and columns > 1 { rules },
+  )
+  set std.columns(gutter: t.gutter)
+  set heading(numbering: numbering)
+  show heading: it => _heading(t, it)
+  show heading.where(level: 1): it => {
+    if column-break { colbreak(weak: true) }
+    it
+  }
+  show figure: set align(start)
+  show figure.caption: set text(size: t.size.small)
+  set par(spacing: line-gap(t, 0.5))
+  set list(spacing: leading(t, "body"))
+
+  place(top + left, scope: "parent", float: true, clearance: u(t, 2), header)
+
+  if toc {
+    show outline.entry: it => link(it.element.location(), pad(left: (it.level - 1) * 1em,
+      grid(columns: (1fr, auto), column-gutter: 0.5em,
+        [#if it.prefix() != none [#it.prefix()#h(0.5em)]#it.body()],
+        text(fill: t.gray, it.page()),
+      )))
+    outline(title: str-for(t, "contents"), depth: 2)
+  }
 
   body
 }

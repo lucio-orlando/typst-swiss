@@ -11,6 +11,8 @@
   // logo: path("logo.svg"),
   paper: "a1",          // a3 | a2 | a1 | a0
   // landscape: true,
+  // band: true,          // accent band behind the head
+  // numbering: none,     // headings without 01, 02, …
   columns: 3,           // 2, 3, 4 or 6 stay on the 12-column grid
   footer: grid(
     columns: (1fr, 1fr, 1fr),

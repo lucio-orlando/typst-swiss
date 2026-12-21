@@ -329,6 +329,8 @@ sidebar:             # narrow column
 | `photo` | `none` | `path("photo.jpg")`, `image(..)` or bytes; 4:5 aspect ratio, columns 1–3 |
 | `sidebar` | `"left"` | side of the narrow column when the data has `sidebar` sections: `"left"`, `"right"`, or `none` to list them after the others in one column |
 | `sidebar-columns` | `4` | width of the narrow column in grid columns |
+| `label-columns` | `auto` | grid columns for dates and labels: 3, or 2 next to a sidebar; 2 suits short dates |
+| `profile-size` | `"large"` | `"large"` or `"body"` for a longer profile |
 | `footer` | `auto` | `auto` (multi-page only), `none` or custom content |
 | `tokens`, `accent` | | see above |
 
@@ -388,6 +390,10 @@ figures and tables, appendix.
 | `date` | `auto` | `auto` = today, `datetime(..)`, content or `none` |
 | `logo` | `none` | `path(..)` or `image(..)` |
 | `abstract` | `none` | shown on the title page |
+| `keywords` | `()` | list of strings, on the title page and in the PDF metadata |
+| `version` | `none` | e.g. `"1.2"`, on the title page |
+| `meta` | `()` | extra `(label, value)` pairs on the title page (client, project number, …) |
+| `confidential` | `false` | confidentiality mark on the title page |
 | `title-page` | `true` | |
 | `toc`, `toc-depth` | `true`, `2` | table of contents |
 | `figures-list`, `tables-list` | `false` | list of figures / tables |
@@ -469,6 +475,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `meta` | `()` | extra `(label, value)` pairs on the title page |
 | `confidential` | `false` | confidentiality mark on the title page |
 | `abstract`, `abstracts` | `none`, `(:)` | abstract, plus others by language: `(de: [..], fr: [..])` |
+| `keywords` | `()` | list of strings, under the abstract and in the PDF metadata |
 | `acknowledgements` | `none` | |
 | `declaration` | `auto` | standard text in the document language, own content or `none` |
 | `declaration-position` | `"back"` | `"back"` or `"front"` |
@@ -479,6 +486,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `appendix` | `none` | content, numbered A, B, … |
 | `numbering`, `hang` | `"1.1"`, `4` | |
 | `two-sided` | `false` | chapters start on odd pages |
+| `chapter-style` | `"opening"` | `"opening"` (large number and title) or `"compact"` (new page, rule heading as in `report`) |
 | `footnotes` | `"margin"` | |
 | `figure-placement` | `auto` | floating |
 | `draft` | `false` | |
@@ -516,8 +524,11 @@ Dear Ms Beispiel
 | `subject` | `none` | bold |
 | `closing` | `none` | e.g. "Kind regards" |
 | `signature` | `none` | e.g. `image("signature.png", height: 12mm)` |
-| `signer` | `auto` | name below the closing (default: `sender.name`) |
+| `signer` | `auto` | name below the closing (default: `sender.name`); a list for several signers side by side, with `signature` as a list too |
 | `enclosures` | `()` | enclosures |
+| `cc` | `()` | who gets a copy, listed after the enclosures |
+| `references` | `()` | reference line above the subject: `("Your reference": "AB 12", "Our reference": "MM")`; the date joins it |
+| `logo` | `none` | replaces the name in the letterhead |
 | `window` | `"right"` | `"right"` or `"left"` |
 | `window-geometry` | `(:)` | overrides `top`, `left`, `width`, `height`, `ref`, `column` |
 | `return-address` | `auto` | return address line in the window; `none` or custom content |
@@ -553,9 +564,12 @@ header strip.
 | `columns` | `2` | `3` works well with `flipped: true` |
 | `flipped` | `false` | landscape |
 | `numbering` | `none` | e.g. `"1.1"` |
+| `column-rule` | `false` | hair rule in the middle of each column gutter |
+| `column-break` | `false` | every `=` heading starts a new column |
+| `toc` | `false` | compact table of contents at the start |
 | `tokens`, `accent` | | merged over the compact defaults |
 
-### `slides` — presentation, 16:9
+### `slides` — presentation, 16:9 or 4:3
 
 `= Section` makes a section slide, `== Title` starts a new slide; the
 content between two headings belongs to that slide. A footer with title,
@@ -584,6 +598,10 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 | `date` | `auto` | |
 | `logo` | `none` | |
 | `progress` | `true` | progress bar |
+| `aspect` | `"16-9"` | `"16-9"` or `"4-3"` |
+| `agenda` | `false` | slide listing the sections after the title slide |
+| `slide-numbers` | `true` | "n / total" in the footer |
+| `footer` | `auto` | the title; `none` hides the footer, or own content |
 | `section-fill` | `"ink"` | section slides: `"ink"`, `"accent"` or `"none"` |
 | `tokens`, `accent` | | merged over the presentation defaults |
 
@@ -615,6 +633,8 @@ columns with numbered sections, footer row for contact and references.
 | `landscape` | `false` | |
 | `columns` | `3` | 2, 3, 4 or 6 stay on the 12-column grid |
 | `footer` | `none` | bottom row |
+| `band` | `false` | head in white on the accent colour |
+| `numbering` | `"01"` | section numbers; `none` for plain headings |
 | `tokens`, `accent` | | applied before scaling |
 
 `scale-tokens(t, k)` is exported for your own large formats.
@@ -644,6 +664,8 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
 | `columns` | `1` | text columns when there is no sidebar |
 | `footer` | `none` | |
 | `band` | `false` | head in white on the accent colour |
+| `meta` | `()` | facts row under the head: `(Client: "Muster AG", Duration: "6 months")`, three columns per fact |
+| `aside-fill` | `false` | grey tint behind the sidebar |
 | `tokens`, `accent` | | |
 
 ### `worksheet` — worksheet, exam
@@ -685,6 +707,8 @@ fields, and answer space. The same source gives the solution sheet:
 | `points-table` | `true` | points per exercise, total, empty score row |
 | `grade` | `false` | grade column in the points table |
 | `solutions` | `auto` | `auto` reads `--input solutions=true` |
+| `numbering` | `"1"` | exercise numbers: `"1"`, `"A"`, `"a"`, `"I"`, … |
+| `answer-style` | `"lines"` | space left by `solution`: `"lines"` or `"squares"` (maths) |
 | `tokens`, `accent` | | |
 
 ---

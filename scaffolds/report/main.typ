@@ -8,6 +8,10 @@
   institution: "Institution",
   date: auto, // today; or datetime(year: 2026, month: 1, day: 31)
   // logo: path("logo.svg"),
+  // keywords: ("Keyword", "Keyword"),
+  // version: "1.0",
+  // meta: (("Client", "Name"), ("Project", "P-001")),
+  // confidential: true,
   toc: true,
   figures-list: false,
   tables-list: false,

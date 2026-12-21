@@ -385,7 +385,8 @@
 
 /// Apply the long-form rules. `cfg` keys: hang, two-sided, footnotes,
 /// draft, figure-placement, numbering, heading-style ("rule" | "opening"),
-/// citation-style, abbreviations.
+/// citation-style, abbreviations; optional chapter-pages (chapters open
+/// pages, so floats stay below their headings; default: opening style).
 #let longform(t, cfg, body) = {
   let l = (
     hang: cfg.hang,
@@ -405,7 +406,8 @@
 
   // Figures
   set figure(gap: 0pt, placement: cfg.figure-placement)
-  show figure: it => figure-layout(t, it, chapter-pages: cfg.heading-style == "opening")
+  show figure: it => figure-layout(t, it,
+    chapter-pages: cfg.at("chapter-pages", default: cfg.heading-style == "opening"))
   show figure.where(kind: table): set figure.caption(position: top)
 
   // Footnotes in the margin column

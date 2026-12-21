@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, heading-layout, longform, page-margin, running-header, running-footer, abbreviation-list, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, abbreviation-list, appendix as _appendix-fn
 
 // ---- Helpers ----------------------------------------------------------------
 
@@ -105,10 +105,17 @@
 
 #let _unnumbered(title, outlined: false) = heading(numbering: none, outlined: outlined, title)
 
-#let _abstracts(t, abstract, abstracts) = {
+#let _abstracts(t, abstract, abstracts, keywords) = {
   if abstract != none {
     _unnumbered(str-for(t, "abstract"))
     md(abstract)
+  }
+  if keywords.len() > 0 {
+    block(above: line-gap(t, 1), {
+      text(weight: "bold", str-for(t, "keywords"))
+      linebreak()
+      keywords.map(md).join(", ")
+    })
   }
   for (lang, body) in abstracts {
     let title = strings.at(lang, default: strings.en).abstract
@@ -163,6 +170,7 @@
 /// Front / back matter
 /// - abstract: content (in the document language)
 /// - abstracts: (de: [..], fr: [..]) further abstracts in other languages
+/// - keywords: array of strings, under the abstract and in the PDF metadata
 /// - acknowledgements: content
 /// - declaration: auto (standard text) | content | none
 /// - declaration-position: "back" | "front"
@@ -174,6 +182,8 @@
 /// - numbering: heading numbering, default "1.1"
 /// - hang: columns of the margin column (default 4)
 /// - two-sided: mirrored margins, chapters start on odd pages
+/// - chapter-style: "opening" (default, large number and title) | "compact"
+///   (chapters still start on a new page, with a rule heading like the report)
 /// - footnotes: "margin" (default) | "page"
 /// - figure-placement: auto (default, floating) | none | top | bottom
 /// - draft: line numbers, todos, "Draft" footer
@@ -196,6 +206,7 @@
   confidential: false,
   abstract: none,
   abstracts: (:),
+  keywords: (),
   acknowledgements: none,
   declaration: auto,
   declaration-position: "back",
@@ -210,6 +221,7 @@
   numbering: "1.1",
   hang: 4,
   two-sided: false,
+  chapter-style: "opening",
   footnotes: "margin",
   figure-placement: auto,
   draft: false,
@@ -222,6 +234,9 @@
     title: if type(title) == str { title } else { none },
     author: _as-array(authors).map(_name).filter(a => type(a) == str),
   )
+  set document(keywords: keywords.filter(k => type(k) == str)) if keywords.len() > 0
+  assert(chapter-style in ("opening", "compact"),
+    message: "thesis: chapter-style must be \"opening\" or \"compact\"")
   show: base.with(t)
   set page(
     margin: page-margin(t, hang, two-sided),
@@ -236,10 +251,16 @@
     draft: draft,
     figure-placement: figure-placement,
     numbering: numbering,
-    heading-style: "opening",
+    heading-style: if chapter-style == "opening" { "opening" } else { "rule" },
     citation-style: citation-style,
     abbreviations: abbreviations,
+    chapter-pages: true,
   ))
+  // Compact chapters keep the new page, without the large opening.
+  show heading.where(level: 1): it => {
+    if chapter-style == "compact" { break-to(if two-sided { "odd" }) }
+    it
+  }
 
   let odd = if two-sided { "odd" }
 
@@ -257,7 +278,7 @@
     pagebreak(weak: true, to: odd)
     break-end
     counter(page).update(1)
-    _abstracts(t, abstract, abstracts)
+    _abstracts(t, abstract, abstracts, keywords)
     if acknowledgements != none {
       _unnumbered(str-for(t, "acknowledgements"))
       md(acknowledgements)

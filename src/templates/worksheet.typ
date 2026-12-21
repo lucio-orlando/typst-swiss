@@ -10,6 +10,7 @@
 #import "../i18n.typ": format-date, str-for
 
 #let _solutions = state("swiss-solutions", false)
+#let _style = state("swiss-worksheet", (numbering: "1", answers: "lines"))
 #let _exercise = counter("swiss-exercise")
 #let _label-span = 2
 
@@ -61,6 +62,9 @@
     )
   } else if space != auto {
     if type(space) == length { v(space) } else { space }
+  } else if lines > 0 and _style.get().answers == "squares" {
+    // Same height as the writing lines would take.
+    squares(u(t, 2) * lines)
   } else if lines > 0 {
     // The `lines` parameter shadows the function: build them here.
     block(above: u(t, 1), below: u(t, 1), {
@@ -112,11 +116,11 @@
 #let exercise(points: none, title: none, body) = context {
   let t = theme.get()
   _exercise.step()
-  let n = _exercise.get().first() + 1
-  [#metadata((points: points))<swiss-exercise>]
+  let n = numbering(_style.get().numbering, _exercise.get().first() + 1)
+  [#metadata((points: points, number: n))<swiss-exercise>]
   block(above: u(t, 3), below: u(t, 1), breakable: true, {
     span-row-with(t,
-      (_label-span, text(weight: "bold", fill: t.accent, size: t.size.large, str(n))),
+      (_label-span, text(weight: "bold", fill: t.accent, size: t.size.large, n)),
       (t.columns - _label-span, {
         grid(columns: (1fr, auto), column-gutter: t.gutter,
           if title != none { text(weight: "bold", md(title)) },
@@ -133,7 +137,8 @@
 /// Placed automatically on the first page when `points-table: true`.
 #let points-overview(grade: false) = context {
   let t = theme.get()
-  let ex = query(<swiss-exercise>).map(m => m.value.points)
+  let marks = query(<swiss-exercise>).map(m => m.value)
+  let ex = marks.map(m => m.points)
   if ex.len() == 0 { return }
   let total = ex.filter(p => p != none).sum(default: 0)
   let n = ex.len()
@@ -149,7 +154,7 @@
     inset: (x: u(t, 0.5), y: u(t, 0.5)),
     align: (x, y) => if x == 0 { start } else { center },
     text(weight: "bold", str-for(t, "exercise")),
-    ..range(n).map(i => text(weight: "bold", str(i + 1))),
+    ..marks.map(m => text(weight: "bold", m.number)),
     text(weight: "bold", str-for(t, "total")),
     ..if grade { (text(weight: "bold", str-for(t, "grade")),) },
     text(fill: t.gray, str-for(t, "points")),
@@ -174,6 +179,8 @@
 /// - points-table: overview of points per exercise on the first page
 /// - grade: add a grade column to the points table
 /// - solutions: auto (from `--input solutions=true`) | true | false
+/// - numbering: "1" (default) | "A" | "a" | "I"; exercise numbers, any numbering pattern works
+/// - answer-style: "lines" (default) | "squares" for the space solutions leave
 /// - tokens, accent: design overrides
 #let worksheet(
   title: none,
@@ -186,6 +193,8 @@
   points-table: true,
   grade: false,
   solutions: auto,
+  numbering: "1",
+  answer-style: "lines",
   tokens: (:),
   accent: auto,
   body,
@@ -198,6 +207,9 @@
   show: base.with(t)
   show: content-rules.with(t)
   _solutions.update(show-solutions)
+  assert(answer-style in ("lines", "squares"),
+    message: "worksheet: answer-style must be \"lines\" or \"squares\"")
+  _style.update((numbering: numbering, answers: answer-style))
   set page(footer: footer-with(t,
     left: [#md(title)#if show-solutions [ · #text(fill: t.accent, str-for(t, "solution"))]],
   ))

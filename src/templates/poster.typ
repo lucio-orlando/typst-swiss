@@ -29,6 +29,8 @@
 /// - landscape: rotate the paper
 /// - columns: text columns of the body (default 3; must divide 12 for grid alignment)
 /// - footer: content for the bottom row (contact, URL, QR code, …)
+/// - band: fill the head with the accent colour, white text
+/// - numbering: "01" (default) | "1" | none; section numbers, none for plain headings
 /// - tokens, accent: design overrides, applied before scaling
 #let poster(
   title: none,
@@ -42,6 +44,8 @@
   landscape: false,
   columns: 3,
   footer: none,
+  band: false,
+  numbering: "01",
   tokens: (:),
   accent: auto,
   body,
@@ -63,7 +67,7 @@
   set page(footer: if footer != none { footer-row }, footer-descent: u(t, 1.5))
 
   // Section headings: accent number and title, hair rule above.
-  set heading(numbering: "01")
+  set heading(numbering: numbering)
   show heading.where(level: 1): it => block(above: u(t, 3), below: u(t, 1.25), sticky: true, {
     hrule-with(t, strength: "hair", below: u(t, 1))
     type-size-with(t, "large", weight: "bold", {
@@ -83,6 +87,10 @@
   }))
 
   // ---- Head
+  let fg = if band { white } else { t.ink }
+  let soft = if band { white } else { t.gray }
+  let head = {
+  set text(fill: fg)
   span-row-with(t,
     (2 * span, {
       if logo != none {
@@ -93,25 +101,38 @@
     }),
     (x: t.columns - span + 1, span: span, body: {
       if event != none { text(weight: "bold", md(event)) }
-      if date != none { linebreak(); text(fill: t.gray, format-date(t, date)) }
+      if date != none { linebreak(); text(fill: soft, format-date(t, date)) }
     }),
   )
   v(u(t, 3))
-  hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2))
+  if not band { hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2)) }
   block({
     set text(hyphenate: false)
-    type-size-with(t, "display", weight: "bold", md(title))
+    type-size-with(t, "display", weight: "bold", fill: fg, md(title))
   })
   if subtitle != none {
     v(u(t, 1))
-    span-row-with(t, (t.columns - span, type-size-with(t, "large", fill: t.gray, md(subtitle))))
+    span-row-with(t, (t.columns - span, type-size-with(t, "large", fill: soft, md(subtitle))))
   }
   if authors != none {
     v(u(t, 2))
     let a = if type(authors) == array { authors.join(", ") } else { authors }
-    span-row-with(t, (t.columns - span, type-size-with(t, "large", md(a))))
+    span-row-with(t, (t.columns - span, type-size-with(t, "large", fill: fg, md(a))))
   }
-  v(u(t, 3))
+  }
+  if band {
+    // Bleed the band to the page edges, the text stays on the grid.
+    pad(left: -t.margin.left, right: -t.margin.right, top: -t.margin.top, block(
+      fill: t.accent,
+      width: 100%,
+      inset: (left: t.margin.left, right: t.margin.right, top: t.margin.top, bottom: u(t, 3)),
+      below: u(t, 3),
+      head,
+    ))
+  } else {
+    head
+    v(u(t, 3))
+  }
 
   // ---- Body
   std.columns(columns, gutter: t.gutter, body)

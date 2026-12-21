@@ -30,14 +30,17 @@
   else { image(logo, height: height, alt: "Logo") }
 }
 
-#let _title-page(t, title, subtitle, authors, institution, date, logo, abstract) = {
+#let _title-page(t, title, subtitle, authors, institution, date, logo, abstract, extra) = {
   page(margin: t.margin, header: none, footer: none, {
     set text(hyphenate: false)
     // Top band: logo left, institution right.
     span-row-with(t,
       (3, _logo(logo, u(t, 3))),
-      (x: 4, span: 9, body: if institution != none {
+      (x: 4, span: 6, body: if institution != none {
         type-size-with(t, "small", weight: "bold", md(institution))
+      }),
+      (x: 10, span: 3, body: if extra.confidential {
+        type-size-with(t, "small", weight: "bold", fill: t.accent, str-for(t, "confidential"))
       }),
     )
     v(u(t, 14))
@@ -56,6 +59,13 @@
         (8, md(abstract)),
       )
     }
+    if extra.keywords.len() > 0 {
+      v(u(t, if abstract != none { 1 } else { 4 }))
+      span-row-with(t,
+        (3, text(weight: "bold", str-for(t, "keywords"))),
+        (8, extra.keywords.map(md).join(", ")),
+      )
+    }
     v(1fr)
     hrule-with(t, strength: "regular", below: u(t, 1))
     let meta = ()
@@ -68,7 +78,9 @@
     }
     if institution != none { meta.push((str-for(t, "institution"), md(institution))) }
     if date != none { meta.push((str-for(t, "date"), format-date(t, date))) }
-    span-row-with(t, ..meta.map(((key, value)) => (3, {
+    if extra.version != none { meta.push((str-for(t, "version"), md(extra.version))) }
+    for (k, v) in extra.meta { meta.push((k, md(v))) }
+    span-row-with(t, row-gutter: u(t, 1), ..meta.map(((key, value)) => (3, {
       text(size: t.size.small, fill: t.gray, key)
       linebreak()
       value
@@ -87,6 +99,10 @@
 /// - date: auto (today) | datetime | content | none
 /// - logo: none | path("logo.svg") | image(..)
 /// - abstract: content shown on the title page
+/// - keywords: array of strings, on the title page and in the PDF metadata
+/// - version: e.g. "1.2" or "Draft 3", on the title page
+/// - meta: extra ((label, value), ..) pairs on the title page (client, project, …)
+/// - confidential: print a "Confidential" mark on the title page
 /// - title-page: bool
 /// - toc: bool; toc-depth: int
 /// - figures-list, tables-list: bool (list of figures / tables)
@@ -111,6 +127,10 @@
   date: auto,
   logo: none,
   abstract: none,
+  keywords: (),
+  version: none,
+  meta: (),
+  confidential: false,
   title-page: true,
   toc: true,
   toc-depth: 2,
@@ -139,6 +159,7 @@
     title: if type(title) == str { title } else { none },
     author: authors-plain.filter(a => type(a) == str),
   )
+  set document(keywords: keywords.filter(k => type(k) == str)) if keywords.len() > 0
   show: base.with(t)
 
   set page(
@@ -166,7 +187,8 @@
 
   // ---- Front matter
   if title-page {
-    _title-page(t, title, subtitle, authors, institution, date, logo, abstract)
+    _title-page(t, title, subtitle, authors, institution, date, logo, abstract,
+      (keywords: keywords, version: version, meta: meta, confidential: confidential))
     counter(page).update(1)
   }
   if toc {
