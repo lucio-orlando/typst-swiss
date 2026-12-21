@@ -18,7 +18,7 @@ own folders or repos and import the library:
 
 | Thesis (`thesis`) | | | Poster (`poster`) | One-pager (`onepager`) | Worksheet (`worksheet`) |
 |---|---|---|---|---|---|
-| ![thesis](docs/thesis-1.png) | ![thesis](docs/thesis-5.png) | ![thesis](docs/thesis-9.png) | ![poster](docs/poster-1.png) | ![onepager](docs/onepager-1.png) | ![worksheet](docs/worksheet-1.png) |
+| ![thesis](docs/thesis-1.png) | ![thesis](docs/thesis-5.png) | ![thesis](docs/thesis-7.png) | ![poster](docs/poster-1.png) | ![onepager](docs/onepager-1.png) | ![worksheet](docs/worksheet-1.png) |
 
 | Slides (`slides`) | | | |
 |---|---|---|---|

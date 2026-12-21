@@ -219,8 +219,8 @@
 
   if it.level == 1 and style == "opening" {
     break-to(if two-sided { "odd" })
-    block(above: 0pt, below: u(t, 6), sticky: true, {
-      v(u(t, 10))
+    block(above: 0pt, below: u(t, 5), sticky: true, {
+      v(u(t, 6))
       full(t, hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2)))
       if inline {
         if num != none {

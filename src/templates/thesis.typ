@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, longform, page-margin, running-header, running-footer, abbreviation-list, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, heading-layout, longform, page-margin, running-header, running-footer, abbreviation-list, appendix as _appendix-fn
 
 // ---- Helpers ----------------------------------------------------------------
 
@@ -266,9 +266,17 @@
       _declaration(t, declaration, authors, place)
     }
     if toc { outline(title: str-for(t, "contents"), depth: toc-depth) }
-    if figures-list { outline(title: str-for(t, "figures"), target: figure.where(kind: image)) }
-    if tables-list { outline(title: str-for(t, "tables"), target: figure.where(kind: table)) }
-    if abbreviations.len() > 0 { abbreviation-list(t, abbreviations) }
+    // Short lists share one page: the first opens it, the others run on.
+    let lists = ()
+    if figures-list { lists.push(outline(title: str-for(t, "figures"), target: figure.where(kind: image))) }
+    if tables-list { lists.push(outline(title: str-for(t, "tables"), target: figure.where(kind: table))) }
+    if abbreviations.len() > 0 { lists.push(abbreviation-list(t, abbreviations)) }
+    for (i, list) in lists.enumerate() {
+      if i == 0 { list } else {
+        show heading.where(level: 1): it => heading-layout(t, it, style: "rule", inline: two-sided or hang == 0)
+        list
+      }
+    }
     break-start
   }
 
@@ -284,7 +292,8 @@
     if bibliography != none {
       if type(bibliography) == content { bibliography } else { std.bibliography(bibliography) }
     }
-    if appendix != none { (_appendix-fn)(appendix) }
+    // No divider page: appendix chapters A, B, … open directly.
+    if appendix != none { (_appendix-fn)(appendix, title: none, pagebreak: false) }
     if declaration != none and declaration-position == "back" {
       _declaration(t, declaration, authors, place)
     }
