@@ -6,7 +6,7 @@
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, hang-relative, hang-width, hang-row
-#import "../components.typ": base, hrule-with, type-size-with, md, footer-with
+#import "../components.typ": base, content-rules, hrule-with, type-size-with, md, footer-with
 #import "../i18n.typ": str-for, format-date
 
 // ---- Pieces that need the page width (always used in context) -------------
@@ -243,40 +243,7 @@
   set figure(gap: 0pt)
   show figure: it => _figure(t, hang, it)
   show figure.where(kind: table): set figure.caption(position: top)
-  set table(
-    inset: (left: 0pt, right: t.gutter, y: u(t, 0.5)),
-    stroke: (x, y) => (
-      top: if y == 0 { 0.75pt + t.ink } else if y == 1 { 0.75pt + t.ink } else { 0.5pt + t.rule },
-      bottom: 0.75pt + t.ink,
-    ),
-    align: start,
-  )
-  show table.cell.where(y: 0): set text(weight: "bold")
-  show raw.where(block: true): it => block(
-    width: 100%,
-    fill: t.tint,
-    inset: (x: u(t, 1), y: u(t, 1)),
-    {
-      set par(leading: u(t, 0.875) - t.cap * t.size.small)
-      it
-    },
-  )
-  show raw.where(block: false): box.with(fill: t.tint, inset: (x: 2pt), outset: (y: 2pt))
-
-  // Equations: left-aligned, numbered at the right edge.
-  set math.equation(numbering: "(1)")
-  show math.equation.where(block: true): set align(start)
-  show math.equation: set text(font: t.math)
-
-  // Footnotes
-  set footnote.entry(
-    separator: line(length: 25%, stroke: 0.5pt + t.rule),
-    clearance: u(t, 1),
-    gap: u(t, 0.5),
-    indent: 0pt,
-  )
-  show footnote.entry: set text(size: t.size.small)
-  show footnote.entry: set par(leading: leading(t, "small"))
+  show: content-rules.with(t)
 
   // Outlines
   set outline(indent: 0pt)

@@ -1,7 +1,7 @@
 // Shared building blocks used by all templates. Every component reads the
 // active tokens from `theme`, so it matches the surrounding document.
 
-#import "tokens.typ": theme, pitch, leading, u
+#import "tokens.typ": theme, pitch, leading, u, line-gap
 #import "grid.typ": span-row-with
 
 // ---- Typography -----------------------------------------------------------
@@ -180,9 +180,70 @@
   // Regular + Bold only: emphasis becomes the accent colour, not italic.
   show emph: it => text(fill: t.accent, it.body)
   show strong: set text(weight: "bold")
+  // Neutralise Typst's default heading sizes: templates pick from tokens.
+  show heading: set text(size: t.size.body, weight: "bold")
   show link: set text(fill: t.ink)
   set list(marker: text(fill: t.accent)[–], indent: 0pt, body-indent: 0.6em, spacing: leading(t, "body"))
   set enum(indent: 0pt, body-indent: 0.6em, spacing: leading(t, "body"))
   show raw: set text(font: t.mono, size: t.size.small * 1.05, top-edge: "cap-height", bottom-edge: "baseline")
   body
+}
+
+/// Shared rules for "content-heavy" documents: tables, code, equations,
+/// footnotes. Used by report and summary.
+#let content-rules(t, body) = {
+  set table(
+    inset: (left: 0pt, right: t.gutter, y: u(t, 0.5)),
+    stroke: (x, y) => (
+      top: if y == 0 { 0.75pt + t.ink } else if y == 1 { 0.75pt + t.ink } else { 0.5pt + t.rule },
+      bottom: 0.75pt + t.ink,
+    ),
+    align: start,
+  )
+  show table.cell.where(y: 0): set text(weight: "bold")
+  show raw.where(block: true): it => block(
+    width: 100%,
+    fill: t.tint,
+    inset: (x: u(t, 1), y: u(t, 1)),
+    {
+      set par(leading: u(t, 0.875) - t.cap * t.size.small)
+      it
+    },
+  )
+  show raw.where(block: false): box.with(fill: t.tint, inset: (x: 2pt), outset: (y: 2pt))
+
+  // Equations: left-aligned, numbered at the right edge.
+  set math.equation(numbering: "(1)")
+  show math.equation.where(block: true): set align(start)
+  show math.equation.where(block: true): set block(above: line-gap(t, 0.5), below: line-gap(t, 0.5))
+  show math.equation: set text(font: t.math)
+
+  // Footnotes
+  set footnote.entry(
+    separator: line(length: 25%, stroke: 0.5pt + t.rule),
+    clearance: u(t, 1),
+    gap: u(t, 0.5),
+    indent: 0pt,
+  )
+  show footnote.entry: set text(size: t.size.small)
+  show footnote.entry: set par(leading: leading(t, "small"))
+  body
+}
+
+/// Highlighted box with an accent bar, e.g. for definitions or key facts.
+///   #callout(title: "Definition")[...]
+#let callout(title: none, fill: auto, body) = context {
+  let t = theme.get()
+  block(
+    width: 100%,
+    breakable: false,
+    fill: if fill == auto { t.tint } else { fill },
+    stroke: (left: 2pt + t.accent),
+    inset: (left: u(t, 1), right: u(t, 1), y: u(t, 1)),
+    {
+      set par(spacing: leading(t, "body") + u(t, 0.5))
+      if title != none { text(weight: "bold", title); linebreak() }
+      body
+    },
+  )
 }
