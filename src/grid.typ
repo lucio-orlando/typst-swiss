@@ -72,3 +72,34 @@
     y += t.unit
   }
 }
+
+// ---- Hanging column -------------------------------------------------------
+// Templates with a "hang" (report) set body text in columns n+1..12 and
+// push numbers, captions and running heads out into columns 1..n.
+
+/// Width of columns 1..n plus the gutter after them, as a relative length
+/// (percent of the page width), usable in `page.margin`.
+#let hang-relative(t, n) = {
+  let k = n / t.columns
+  100% * k + (n * t.gutter - k * (t.margin.left + t.margin.right + (t.columns - 1) * t.gutter))
+}
+
+/// Same as `hang-relative`, resolved for a concrete page width.
+#let hang-width(t, n, page-width) = {
+  span-width(t, n, page-width - t.margin.left - t.margin.right) + t.gutter
+}
+
+/// Extend `body` to the left by n columns (use inside a hanging layout).
+#let hang-out(t, n, body) = context {
+  pad(left: -hang-width(t, n, page.width), body)
+}
+
+/// Grid with the hanging part (columns 1..n) and the body part.
+#let hang-row(t, n, side, body, page-width) = {
+  let h = hang-width(t, n, page-width)
+  pad(left: -h, grid(
+    columns: (h - t.gutter, 1fr),
+    column-gutter: t.gutter,
+    side, body,
+  ))
+}

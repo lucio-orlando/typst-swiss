@@ -17,6 +17,7 @@
   // Typeface: one sans-serif family, Regular + Bold only.
   font: ("Inter", "Helvetica Neue", "Helvetica", "Arial"),
   mono: ("DejaVu Sans Mono",),
+  math: ("New Computer Modern Math",),
   // Cap height of the main font in em, used to hang text on the
   // baseline grid (Inter: 0.727, Helvetica: 0.717).
   cap: 0.727,

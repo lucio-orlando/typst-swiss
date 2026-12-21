@@ -7,12 +7,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": base, hrule-with, label-row-with, type-size-with, md, auto-link, footer-with
 
-#let _strings = (
-  de: (profile: "Profil", page: "Seite"),
-  en: (profile: "Profile", page: "Page"),
-  fr: (profile: "Profil", page: "Page"),
-)
-#let _str(t, key) = _strings.at(t.lang, default: _strings.en).at(key)
+#import "../i18n.typ": str-for
 
 // ---- Photo ----------------------------------------------------------------
 
@@ -174,7 +169,7 @@
     hrule-with(t, strength: "heavy", below: u(t, 1))
     label-row-with(
       t,
-      text(fill: t.accent, data.at("profile-title", default: _str(t, "profile"))),
+      text(fill: t.accent, data.at("profile-title", default: str-for(t, "profile"))),
       type-size-with(t, "large", text(hyphenate: false, md(profile))),
       label-style: "bold",
       gap: u(t, 1),
