@@ -1,12 +1,14 @@
 // CV.
 //
 // Data-driven (YAML) or written by hand with `cv-section` / `cv-entry`.
-// Layout: labels in columns 1–3, content in columns 4–12. With a `sidebar`
-// list in the data, the page splits into a narrow column (photo, contact,
-// sidebar sections) and a wide one (name, profile, sections).
+// Layout, three edges: section titles and the photo in columns 1–3, dates
+// and contact labels in columns 4–5, everything else from column 6, which
+// keeps lines near 70 characters. With a `sidebar` list in the data, the
+// page splits into a narrow column (photo, contact, sidebar sections) and a
+// wide one (name, profile, sections).
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
-#import "../grid.typ": span-row-with
+#import "../grid.typ": span-row-with, span-width
 #import "../components.typ": base, hrule-with, label-row-with, type-size-with, md, auto-link, footer-with
 
 #import "../i18n.typ": str-for
@@ -34,7 +36,7 @@
 ///   text:     paragraph (markup string or content)
 ///   bullets:  array of markup strings / content
 ///   tags:     array, rendered as "A · B · C"
-#let cv-entry-with(t, e, split: 3) = {
+#let cv-entry-with(t, e, split: 2) = {
   let left = e.at("date", default: e.at("label", default: none))
   let title = e.at("title", default: none)
   let sub = (e.at("org", default: none), e.at("location", default: none))
@@ -61,6 +63,10 @@
   }
   // Rich entries (with a title) get one empty line, simple rows half a line.
   let rich = title != none or bullets.len() > 0
+  // A note (no date, no title) also takes the date columns.
+  if left == none and title == none {
+    return block(below: line-gap(t, 1), breakable: false, right)
+  }
   label-row-with(
     t,
     text(number-width: "tabular", if left != none { md(left) }),
@@ -68,6 +74,8 @@
     label-style: "plain",
     split: split,
     gap: line-gap(t, if rich { 1 } else { 0.5 }),
+    // An entry moves to the next page whole rather than losing its date.
+    breakable: false,
   )
 }
 
@@ -94,29 +102,56 @@
 
 #let cv-entry(..e) = context cv-entry-with(theme.get(), e.named())
 
-/// Section: rule, title in columns 1–3, entries below.
-#let cv-section-with(t, title, body) = {
-  block(above: u(t, 1), below: line-gap(t, 0.5), sticky: true, {
-    hrule-with(t, strength: "regular", below: u(t, 1))
-    text(weight: "bold", fill: t.accent, md(title))
-  })
-  body
+// Columns the section titles take when they hang beside the entries.
+#let _title-columns = 3
+
+#let _title(t, title) = text(weight: "bold", fill: t.accent, hyphenate: false, md(title))
+
+/// Section. hang: true puts the title in columns 1–3 beside the entries
+/// (single-column CV); false sets it above them (narrow columns).
+/// `t` is the token set of the whole row; entries inside a hanging section
+/// see a grid of `t.columns - 3` columns, so they stay on the page grid.
+#let cv-section-with(t, title, body, hang: false, rule: true) = {
+  if hang {
+    block(above: u(t, 1), below: 0pt, {
+      if rule { hrule-with(t, strength: "hair", below: u(t, 1)) }
+      span-row-with(t, (_title-columns, _title(t, title)), (t.columns - _title-columns, body))
+    })
+  } else {
+    block(above: u(t, 1), below: line-gap(t, 0.5), sticky: true, {
+      hrule-with(t, strength: "hair", below: u(t, 1))
+      _title(t, title)
+    })
+    body
+  }
 }
 
-#let cv-section(title, body) = context cv-section-with(theme.get(), title, body)
+/// Section written by hand: `#cv-section("Experience")[#cv-entry(..)]`.
+/// The title hangs in columns 1–3, the entries follow the page grid.
+#let cv-section(title, body) = context {
+  let t = theme.get()
+  cv-section-with(t, title, hang: true, {
+    theme.update((..t, columns: t.columns - _title-columns))
+    body
+    theme.update(t)
+  })
+}
 
-// Render one section given as YAML dictionary.
-#let _section(t, s, split: 3, side: false) = {
+// Render one section given as YAML dictionary. With hang, `t` is the token
+// set of the page and the entries get the columns right of the title.
+#let _section(t, s, split: 2, side: false, hang: false, rule: true) = {
+  let te = if hang { (..t, columns: t.columns - _title-columns) } else { t }
   let content = {
     if "text" in s {
       if side { block(below: line-gap(t, 0.5), md(s.text)) }
-      else { label-row-with(t, none, md(s.text), label-style: "plain", split: split, gap: line-gap(t, 1)) }
+      // Text without dates starts right after the title, like the profile.
+      else { block(below: line-gap(t, 1), md(s.text)) }
     }
     for e in s.at("entries", default: ()) {
-      if side { _side-entry(t, e) } else { cv-entry-with(t, e, split: split) }
+      if side { _side-entry(t, e) } else { cv-entry-with(te, e, split: split) }
     }
   }
-  cv-section-with(t, s.at("title", default: ""), content)
+  cv-section-with(t, s.at("title", default: ""), content, hang: hang, rule: rule)
 }
 
 // ---- Header ---------------------------------------------------------------
@@ -157,42 +192,53 @@
   )
 }
 
-#let _header(t, data, photo) = {
+#let _header(t, data, photo, split) = {
   let name = data.at("name", default: "")
   let role = data.at("role", default: none)
+  let tm = (..t, columns: t.columns - _title-columns)
   let main = {
     set text(hyphenate: false)
-    stack(
-      type-size-with(t, "display", weight: "bold", md(name)),
-      v(u(t, 1)),
-      if role != none { type-size-with(t, "large", fill: t.accent, md(role)) },
-      v(u(t, 2)),
-      _contact(t, data.at("contact", default: none)),
-    )
+    type-size-with(t, "display", weight: "bold", md(name))
+    if role != none {
+      v(u(t, 1), weak: true)
+      block(type-size-with(t, "large", fill: t.gray, md(role)))
+    }
+    let contact = data.at("contact", default: none)
+    if contact != none and contact.len() > 0 {
+      v(u(t, 2), weak: true)
+      let pairs = if type(contact) == dictionary { contact.pairs() } else { contact.map(c => (c.label, c.value)) }
+      for (k, v) in pairs {
+        label-row-with(tm, text(fill: t.gray, k), auto-link(v), label-style: "plain", split: split, gap: leading(t, "body"))
+      }
+    }
   }
-  span-row-with(t, (3, _photo(photo)), (9, main))
+  span-row-with(t, (_title-columns, _photo(photo)), (t.columns - _title-columns, main))
 }
 
 // Single-column layout: header across, labels in columns 1–3.
 #let _single(t, data, photo, side-sections, split, profile-size) = {
-  _header(t, data, photo)
+  _header(t, data, photo, split)
   v(u(t, 2))
 
   let profile = data.at("profile", default: none)
+  hrule-with(t, strength: "heavy", below: u(t, 1))
   if profile != none {
-    hrule-with(t, strength: "heavy", below: u(t, 1))
     label-row-with(
       t,
-      text(fill: t.accent, data.at("profile-title", default: str-for(t, "profile"))),
+      _title(t, data.at("profile-title", default: str-for(t, "profile"))),
       type-size-with(t, profile-size, text(hyphenate: false, md(profile))),
-      label-style: "bold",
-      split: split,
-      gap: u(t, 1),
+      label-style: "plain",
+      split: _title-columns,
+      gap: u(t, 2),
     )
   }
 
-  for s in data.at("sections", default: ()) { _section(t, s, split: split) }
-  for s in side-sections { _section(t, s, split: split) }
+  let first = profile == none
+  for s in data.at("sections", default: ()) + side-sections {
+    // Right under the heavy rule no second rule.
+    _section(t, s, split: split, hang: true, rule: not first)
+    first = false
+  }
 }
 
 // ---- Template -------------------------------------------------------------
@@ -209,9 +255,10 @@
 /// - sidebar: "left" (default) | "right" | none. Where the data's `sidebar`
 ///   sections go (photo and contact move there too); none puts them after
 ///   the other sections in a single column.
-/// - sidebar-columns: width of the sidebar in grid columns (3–5)
-/// - label-columns: auto | int. Grid columns for dates and labels
-///   (auto: 3, or 2 next to a sidebar); 2 suits short dates like "2021–2024".
+/// - sidebar-columns: grid columns of the sidebar including the empty one
+///   that separates it from the main part (4–8)
+/// - label-columns: auto | int. Grid columns for dates and labels; auto
+///   takes 2, or 3 when the widest date does not fit in 2.
 /// - profile-size: "large" (default) | "body". "body" for a longer profile.
 /// - ..body: extra content appended after the generated sections
 #let cv(
@@ -241,24 +288,37 @@
   if sidebar not in ("left", "right", none) {
     panic("cv: sidebar must be \"left\", \"right\" or none, got " + repr(sidebar))
   }
-  if sidebar-columns < 2 or sidebar-columns > t.columns - 4 {
-    panic("cv: sidebar-columns must be between 2 and " + str(t.columns - 4))
+  if sidebar-columns < 4 or sidebar-columns > t.columns - 4 {
+    panic("cv: sidebar-columns must be between 4 and " + str(t.columns - 4))
   }
   if profile-size not in ("large", "body") {
     panic("cv: profile-size must be \"large\" or \"body\", got " + repr(profile-size))
   }
   let has-side = sidebar != none and side-sections.len() > 0
-  let split = if label-columns == auto { if has-side { 2 } else { 3 } } else { label-columns }
-  if type(split) != int or split < 1 or split > 4 {
+  if label-columns != auto and (type(label-columns) != int or label-columns < 1 or label-columns > 4) {
     panic("cv: label-columns must be auto or 1–4, got " + repr(label-columns))
   }
+  // auto: two columns for the dates, three when the widest date needs them.
+  // Sidebar sections only count when they join the main column.
+  let dates = (data.at("sections", default: ()) + if has-side { () } else { side-sections })
+    .map(s => s.at("entries", default: ()).map(e => e.at("date", default: e.at("label", default: none))))
+    .flatten()
+    .filter(d => d != none)
 
+  context {
+  let split = if label-columns != auto { label-columns } else {
+    let total = page.width - t.margin.left - t.margin.right
+    let widest = calc.max(0pt, ..dates.map(d => measure(text(number-width: "tabular", md(d))).width))
+    if widest > span-width(t, 2, total) { 3 } else { 2 }
+  }
   if has-side {
     // Two columns, both aligned to the page grid: the inner tokens get the
     // column count of their part, so every inner column is a page column.
     let n = sidebar-columns
     let tm = (..t, columns: t.columns - n)
-    let ts = (..t, columns: n)
+    // The sidebar takes n - 1 columns: one empty column separates it from
+    // the main part.
+    let ts = (..t, columns: n - 1)
     let side = {
       let p = _photo(photo)
       if p != none {
@@ -274,27 +334,28 @@
       let role = data.at("role", default: none)
       if role != none {
         v(u(t, 1), weak: true)
-        type-size-with(t, "large", fill: t.accent, md(role))
+        type-size-with(t, "large", fill: t.gray, md(role))
       }
       v(u(t, 3))
       set text(hyphenate: auto)
       let profile = data.at("profile", default: none)
       if profile != none {
         hrule-with(t, strength: "heavy", below: u(t, 1))
-        text(weight: "bold", fill: t.accent, data.at("profile-title", default: str-for(t, "profile")))
+        _title(t, data.at("profile-title", default: str-for(t, "profile")))
         v(u(t, 1), weak: true)
         block(below: u(t, 1), type-size-with(t, profile-size, text(hyphenate: false, md(profile))))
       }
       for s in data.at("sections", default: ()) { _section(tm, s, split: split) }
     }
     let cells = if sidebar == "left" {
-      ((x: 1, span: n, body: side), (x: n + 1, span: t.columns - n, body: main))
+      ((x: 1, span: n - 1, body: side), (x: n + 1, span: t.columns - n, body: main))
     } else {
-      ((x: 1, span: t.columns - n, body: main), (x: t.columns - n + 1, span: n, body: side))
+      ((x: 1, span: t.columns - n, body: main), (x: t.columns - n + 2, span: n - 1, body: side))
     }
     span-row-with(t, ..cells)
   } else {
     _single(t, data, photo, side-sections, split, profile-size)
+  }
   }
 
   body.pos().join()

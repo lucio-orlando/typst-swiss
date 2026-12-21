@@ -266,14 +266,16 @@
   let is-heading = it.element.func() == heading
   let top = is-heading and it.level == 1
   let num-col = if is-heading { 3em } else { 6em }
+  // Numbers ("1.2", "Figure 3") hang left of the text edge, as in the
+  // body, so the titles line up with the list's heading above them.
   block(above: if top { u(t, 1.5) } else { line-gap(t, 0) }, below: 0pt,
-    link(it.element.location(), grid(
+    pad(left: -num-col, link(it.element.location(), grid(
       columns: (num-col, 1fr, 3em),
       column-gutter: 0pt,
       text(weight: if top { "bold" } else { "regular" }, fill: if top { t.accent } else { t.gray }, it.prefix()),
       text(weight: if top { "bold" } else { "regular" }, it.body()),
       align(end, text(number-width: "tabular", it.page())),
-    )),
+    ))),
   )
 }
 

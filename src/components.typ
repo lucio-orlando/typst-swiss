@@ -59,7 +59,7 @@
 /// Label in columns 1–`split`, content in the remaining columns.
 /// The label is set bold by default and aligns on the content's first
 /// baseline (both use cap-height top edges).
-#let label-row-with(t, label, body, split: 3, label-style: "bold", gap: auto) = {
+#let label-row-with(t, label, body, split: 3, label-style: "bold", gap: auto, breakable: true) = {
   let lab = if label-style == "bold" {
     text(weight: "bold", label)
   } else if label-style == "muted" {
@@ -75,7 +75,7 @@
   block(
     below: below,
     above: calc.min(below, leading(t, "body")),
-    span-row-with(t, (split, lab), (t.columns - split, body)),
+    span-row-with(t, (split, lab), (t.columns - split, body), breakable: breakable),
   )
 }
 

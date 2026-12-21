@@ -144,15 +144,22 @@
   let n = ex.len()
   let extra = if grade { 1 } else { 0 }
   set text(size: t.size.small)
+  // Horizontal rules only; the score cells are lines to write on, like the
+  // name fields above, so the table needs no boxes.
+  let write = box(width: 100%, height: u(t, 2), stroke: (bottom: t.stroke.regular + t.ink))
   table(
-    columns: (auto,) + (1fr,) * n + (auto,) * (1 + extra),
+    columns: (auto,) + (1fr,) * (n + 1 + extra),
     stroke: (x, y) => (
-      bottom: if y >= 2 or (grade and x == n + 2 and y == 1) { t.stroke.regular + t.ink } else { t.stroke.hair + t.rule },
       top: if y == 0 { t.stroke.regular + t.ink },
-      left: if x > n { t.stroke.regular + t.ink },
+      bottom: if y == 0 { t.stroke.hair + t.rule },
     ),
-    inset: (x: u(t, 0.5), y: u(t, 0.5)),
-    align: start,
+    inset: (x, y) => (
+      left: if x == 0 { 0pt } else { u(t, 0.5) },
+      right: u(t, 0.5),
+      top: u(t, 0.5),
+      bottom: if y == 2 { 0pt } else { u(t, 0.5) },
+    ),
+    align: start + bottom,
     text(weight: "bold", str-for(t, "exercise")),
     ..marks.map(m => text(weight: "bold", m.number)),
     text(weight: "bold", str-for(t, "total")),
@@ -160,9 +167,9 @@
     text(fill: t.gray, str-for(t, "points")),
     ..ex.map(p => text(fill: t.gray, if p == none { [–] } else { str(p) })),
     text(fill: t.gray, str(total)),
-    ..if grade { (table.cell(rowspan: 2, []),) },
+    ..if grade { ([],) },
     text(weight: "bold", str-for(t, "score")),
-    ..range(n + 1).map(_ => v(u(t, 1.5))),
+    ..range(n + 1 + extra).map(_ => write),
   )
 }
 

@@ -29,27 +29,33 @@
   else { contact.map(c => (c.label, c.value)) }
 }
 
-// Letterhead: name | address | contact, in small type on one grid row.
+// Letterhead: an accent bar over columns 1–3 and the name (or logo).
 #let _letterhead(t, sender, logo) = {
+  let name = sender.at("name", default: none)
+  span-row-with(t, (3, {
+    hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 1))
+    if logo != none {
+      if type(logo) == content { logo } else { image(logo, height: u(t, 2), alt: "Logo") }
+    } else { type-size-with(t, "large", weight: "bold", text(hyphenate: false, md(name))) }
+  }))
+}
+
+// Sender details, set beside the address window: address, then contact.
+#let _sender(t, sender) = {
   set text(size: t.size.small, hyphenate: false)
   set par(leading: leading(t, "small"), spacing: leading(t, "small"))
-  let name = sender.at("name", default: none)
   let addr = _lines(sender.at("address", default: none))
   let contact = _contact-pairs(sender.at("contact", default: none))
-  let column(pairs) = grid(
-    columns: (auto, 1fr),
-    column-gutter: 0.75em,
-    row-gutter: leading(t, "small"),
-    ..pairs.map(((k, v)) => (text(fill: t.gray, k), auto-link(v))).flatten(),
-  )
-  hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 1))
-  span-row-with(t,
-    (3, if logo != none {
-      if type(logo) == content { logo } else { image(logo, height: u(t, 2), alt: "Logo") }
-    } else { text(size: t.size.large, weight: "bold", md(name)) }),
-    (x: 7, span: 3, body: addr.join(linebreak())),
-    (x: 10, span: 3, body: column(contact)),
-  )
+  if addr.len() > 0 { par(addr.join(linebreak())) }
+  if contact.len() > 0 {
+    if addr.len() > 0 { v(u(t, 1)) }
+    grid(
+      columns: (auto, 1fr),
+      column-gutter: 0.75em,
+      row-gutter: leading(t, "small"),
+      ..contact.map(((k, v)) => (text(fill: t.gray, k), auto-link(v))).flatten(),
+    )
+  }
 }
 
 #let _address(t, win, recipient, return-address) = {
@@ -128,9 +134,17 @@
   context {
     let m = t.margin
     let total = page.width - m.left - m.right
-    let col-x(c) = span-width(t, c - 1, total) + if c > 1 { t.gutter } else { 0pt }
+    // Left edge of grid column c (span-width of 0 columns is -gutter).
+    let col-x(c) = if c > 1 { span-width(t, c - 1, total) + t.gutter } else { 0pt }
 
     std.place(top + left, _letterhead(t, sender, logo))
+    // Sender details beside the window, level with the return address.
+    let side = if win.column == 1 { 9 } else { 1 }
+    std.place(top + left,
+      dx: col-x(side),
+      dy: win.top - m.top + u(t, 1),
+      block(width: span-width(t, 4, total), _sender(t, sender)),
+    )
     std.place(top + left,
       dx: col-x(win.column),
       dy: win.top - m.top + u(t, 1),

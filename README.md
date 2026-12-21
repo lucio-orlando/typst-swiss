@@ -393,8 +393,10 @@ to 12. Without a title there is no head, and the page starts empty.
 
 ### `cv` — curriculum vitae
 
-Labels in columns 1–3, content in 4–12. One or more pages; from two pages
-on, a footer with name and page number appears.
+Three edges: the photo and the section titles in columns 1–3, dates and
+contact labels in columns 4–5, the entries from column 6, which keeps lines
+near 70 characters. One or more pages; from two pages on, a footer with
+name and page number appears.
 
 ```typst
 #let data = yaml("data.yaml")
@@ -436,8 +438,8 @@ sidebar:             # narrow column
 | `data` | `(:)` | dictionary, usually `yaml("data.yaml")` |
 | `photo` | `none` | `path("photo.jpg")`, `image(..)` or bytes; 4:5 aspect ratio, columns 1–3 |
 | `sidebar` | `"left"` | side of the narrow column when the data has `sidebar` sections: `"left"`, `"right"`, or `none` to list them after the others in one column |
-| `sidebar-columns` | `4` | width of the narrow column in grid columns |
-| `label-columns` | `auto` | grid columns for dates and labels: 3, or 2 next to a sidebar; 2 suits short dates |
+| `sidebar-columns` | `4` | width of the narrow column in grid columns, including the empty column before the main part (4–8) |
+| `label-columns` | `auto` | grid columns for dates and labels (auto: 2); 3 for long dates like "September 2021–today" |
 | `profile-size` | `"large"` | `"large"` or `"body"` for a longer profile |
 | `footer` | `auto` | `auto` (multi-page only), `none` or custom content |
 | `tokens`, `accent` | | see above |
@@ -603,7 +605,9 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 
 For C5/C6 window envelopes following SN 010 130. The address snaps to the
 grid column that lies inside the window (right: column 7 ≈ 113 mm, left:
-column 1 = 24 mm). The letter body runs in columns 1–9.
+column 1 = 24 mm). Your name sits under a short accent bar at the top; your
+address and contact details stand beside the window, level with the return
+address. The letter body runs in columns 1–9.
 
 ```typst
 #show: letter.with(
