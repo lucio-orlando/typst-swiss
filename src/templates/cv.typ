@@ -133,7 +133,7 @@
 
 // ---- Template -------------------------------------------------------------
 
-/// Curriculum vitae.
+/// Curriculum vitae from a data dictionary, usually yaml("data.yaml").
 ///
 /// - data: dictionary, usually `yaml("data.yaml")`. Keys: name, role,
 ///   contact (dict or list of {label, value}), profile, sections

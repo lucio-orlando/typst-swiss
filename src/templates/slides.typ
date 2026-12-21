@@ -88,7 +88,7 @@
 
 // ---- Template -------------------------------------------------------------
 
-/// Presentation.
+/// 16:9 presentation: = makes a section slide, == starts a new slide.
 ///
 /// - title, subtitle: shown on the title slide
 /// - author, event: e.g. names / conference or course

@@ -147,7 +147,7 @@
 
 // ---- Template -------------------------------------------------------------
 
-/// Thesis.
+/// Thesis with title page, front matter, chapters, appendix and declaration.
 ///
 /// Title page
 /// - title, subtitle: content

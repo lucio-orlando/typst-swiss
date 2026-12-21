@@ -58,7 +58,7 @@
   _lines(recipient).join(linebreak())
 }
 
-/// Letter.
+/// Letter for Swiss C5/C6 window envelopes.
 ///
 /// - sender: (name:, address: lines, contact: dict | list of {label, value})
 /// - recipient: lines (array or string with newlines) or content

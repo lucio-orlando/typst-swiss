@@ -78,7 +78,7 @@
 
 // ---- Template -------------------------------------------------------------
 
-/// Report, thesis, project paper.
+/// Report or project paper with a margin column.
 ///
 /// - title, subtitle: content or markup string
 /// - short-title: running-head title (default: title)

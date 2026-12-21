@@ -8,7 +8,7 @@
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": format-date
 
-/// One-page document.
+/// One-page fact sheet: head, sidebar with key figures, text.
 ///
 /// - kicker: small accent line above the title (category, project number)
 /// - title, lead: content or markup string

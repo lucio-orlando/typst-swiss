@@ -30,7 +30,7 @@
   }
 }
 
-/// Exam summary.
+/// Two-column exam summary.
 ///
 /// - title: content
 /// - subtitle: e.g. course / module name
