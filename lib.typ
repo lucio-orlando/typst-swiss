@@ -2,7 +2,7 @@
 //   #import "@local/swiss:0.1.0": *
 
 // Tokens
-#import "src/tokens.typ": defaults, make-tokens, merge, scale-tokens, theme, pitch, leading, line-gap
+#import "src/tokens.typ": defaults, make-tokens, merge, check-tokens, scale-tokens, theme, pitch, leading, line-gap
 
 // Grid
 #import "src/grid.typ": span-row, span-width, columns-from, grid-overlay, tracks, hang-width

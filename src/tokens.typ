@@ -34,10 +34,27 @@
   tint: rgb("#f2f2f2"),
   accent: rgb("#e2001a"),
 
+  // Rule weights: every line in the documents uses one of these three.
+  stroke: (hair: 0.5pt, regular: 0.75pt, heavy: 2pt),
+
+  // Text details.
+  // "proportional" | "tabular" figures (tabular lines up numbers in columns).
+  figures: "proportional",
+  // How _text_ is set: "accent" (colour) | "bold". Never italic.
+  emphasis: "accent",
+  // How links look: "plain" | "accent" | "underline".
+  links: "plain",
+  // Bullet of unnumbered lists, in the accent colour.
+  marker: "–",
+
   // Language (affects hyphenation, quotes, auto-generated captions).
   lang: "en",
   region: none,
   hyphenate: true,
+
+  // Check the tokens against the rules (four ascending sizes, asymmetric
+  // margins, known values). false turns the check off.
+  strict: true,
 )
 
 /// Recursively merge `over` into `base`. Nested dictionaries are merged
@@ -59,11 +76,45 @@
 /// Build a complete token set: `make-tokens(accent: blue, size: (body: 10pt))`.
 #let make-tokens(..over) = merge(defaults, over.named())
 
+/// Check a token set against the rules of the style. Fails with a message
+/// that says what to change; `strict: false` skips it.
+#let check-tokens(t) = {
+  if t.at("strict", default: true) == false { return t }
+  let fail(msg) = panic("tokens: " + msg + " (set tokens: (strict: false) to allow it)")
+  let keys = ("small", "body", "large", "display")
+  if t.size.keys().sorted() != keys.sorted() {
+    fail("four type sizes only, small, body, large and display; got " + t.size.keys().join(", "))
+  }
+  let s = keys.map(k => t.size.at(k))
+  if not (s.at(0) < s.at(1) and s.at(1) < s.at(2) and s.at(2) < s.at(3)) {
+    fail("sizes must grow from small to display, got " + s.map(repr).join(" / "))
+  }
+  if t.margin.at("left", default: 0pt) == t.margin.at("right", default: 0pt) {
+    let mm = calc.round(t.margin.at("left", default: 0pt) / 1mm, digits: 1)
+    fail("margins are asymmetric: left and right must differ, both are " + str(mm) + "mm")
+  }
+  if t.columns != 12 { fail("the grid has 12 columns, got " + repr(t.columns)) }
+  let st = t.stroke
+  if not (st.hair <= st.regular and st.regular <= st.heavy) {
+    fail("stroke must grow from hair to regular to heavy")
+  }
+  for (key, allowed) in (
+    figures: ("proportional", "tabular"),
+    emphasis: ("accent", "bold"),
+    links: ("plain", "accent", "underline"),
+  ) {
+    if t.at(key) not in allowed {
+      fail(key + " must be " + allowed.map(repr).join(" or ") + ", got " + repr(t.at(key)))
+    }
+  }
+  t
+}
+
 /// Resolve the `tokens` and `accent` arguments every template receives.
 #let resolve(tokens, accent: auto) = {
   let t = merge(defaults, tokens)
   if accent != auto { t.insert("accent", accent) }
-  t
+  check-tokens(t)
 }
 
 // The active token set, written by every template on entry so that
@@ -98,5 +149,8 @@
   let s = (:)
   for (key, value) in t.size { s.insert(key, value * k) }
   out.insert("size", s)
+  let w = (:)
+  for (key, value) in t.stroke { w.insert(key, value * k) }
+  out.insert("stroke", w)
   out
 }

@@ -113,7 +113,7 @@
     background: if fold-marks {
       context if counter(page).get().first() == 1 {
         for y in (105mm, 210mm) {
-          std.place(dx: 4mm, dy: y, line(length: 4mm, stroke: 0.5pt + t.rule))
+          std.place(dx: 4mm, dy: y, line(length: 4mm, stroke: t.stroke.hair + t.rule))
         }
       }
     },

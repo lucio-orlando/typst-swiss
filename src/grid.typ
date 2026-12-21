@@ -57,8 +57,10 @@
 
 /// Debug overlay: draws the column grid and the baseline grid on every
 /// page. Use as `#set page(background: grid-overlay())` after the template.
-#let grid-overlay(t: auto, color: rgb(0, 160, 255, 40)) = context {
+/// The columns and lines are drawn in the accent colour, faint.
+#let grid-overlay(t: auto, color: auto) = context {
   let t = if t == auto { theme.get() } else { t }
+  let color = if color == auto { t.accent.transparentize(88%) } else { color }
   let m = t.margin
   // page.width/height are the unflipped paper size.
   let (pw, ph) = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
@@ -70,7 +72,7 @@
   }
   let y = m.top
   while y < ph {
-    place(dx: 0pt, dy: y, line(length: pw, stroke: 0.2pt + color.opacify(40%)))
+    place(dx: 0pt, dy: y, line(length: pw, stroke: 0.2pt + color.opacify(60%)))
     y += t.unit
   }
 }

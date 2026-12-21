@@ -862,12 +862,18 @@ The library turns these ideas into rules every template follows:
 - **Baseline grid:** all vertical spacing is a multiple of one unit
   (4 mm), so lines of text sit at the same heights across the page.
 - **Type:** one typeface ([Inter](https://rsms.me/inter/)), Regular and
-  Bold only, at most four sizes. Emphasis uses the accent colour instead
-  of italics (italics appear only in bibliographies, where citation styles
-  require them).
+  Bold only, four sizes. Emphasis uses the accent colour (or bold)
+  instead of italics, also in bibliographies. Code and equations are the
+  only exceptions: they need a monospace and a maths font.
 - **Setting:** flush left, ragged right, never centred, never justified.
 - **Colour:** black and grey, plus a single accent colour (red by default).
 - **Margins:** deliberately asymmetric, wider on the left.
+- **Lines:** three weights only, hair (grey), regular and heavy.
+
+Every template checks its tokens against these rules: five sizes, sizes
+that do not grow, equal left and right margins, a grid other than 12
+columns or an unknown option stop the build with a message that says what
+to change. To break a rule on purpose, add `strict: false` to the tokens.
 
 ### Tokens
 
@@ -891,6 +897,12 @@ as *tokens*. Change a token and every element that uses it follows.
 | `accent` | `#e2001a` (red) | the one accent colour |
 | `lang` / `region` | `"en"` / `none` | language: hyphenation, quotes, generated labels (`en`, `de`, `fr`, `it`) |
 | `hyphenate` | `true` | hyphenation in ragged-right text |
+| `stroke` | `(hair: 0.5pt, regular: 0.75pt, heavy: 2pt)` | the three line weights; every rule and table line uses one |
+| `figures` | `"proportional"` | `"tabular"`: all digits the same width, so numbers line up |
+| `emphasis` | `"accent"` | how `_text_` is set: `"accent"` (colour) or `"bold"` |
+| `links` | `"plain"` | how links look: `"plain"`, `"accent"` or `"underline"` |
+| `marker` | `"–"` | bullet of `-` lists, in the accent colour |
+| `strict` | `true` | check the tokens against the rules above; `false` turns it off |
 
 ### Overriding tokens per document
 
@@ -906,6 +918,8 @@ only list what changes) and `accent:` as a shortcut:
     font: ("Helvetica Neue",),
     margin: (left: 30mm),           // top/right/bottom stay
     lang: "de", region: "ch",       // Swiss German labels and «quotes»
+    figures: "tabular",             // numbers line up in tables
+    links: "underline",
   ),
 )
 ```
@@ -1019,7 +1033,12 @@ swiss ui ~/Documents/new # a new folder: choose a template first
   picker, and the language is one click. Files like a photo or logo have a
   "Choose…" button or can be dropped on the field (the file is copied into
   the document folder). A red mark shows what is set in the file; "Reset"
-  goes back to the default.
+  goes back to the default. **Design** edits the [tokens](#tokens) as a
+  form: the four type sizes, base unit, gutter, margins, grey, rule
+  weights (Light, Regular, Strong or your own), hyphenation, figures,
+  emphasis, links and the list marker. Values that break the rules
+  (sizes that do not grow, equal left and right margins) are not saved
+  and say why.
 - **Text** (middle): the content, coloured as you type (headings, bold,
   accent, functions, comments), with buttons for headings, bold, accent,
   lists, links, images, footnotes and page breaks, and an "Insert" menu

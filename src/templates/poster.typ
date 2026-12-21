@@ -13,7 +13,7 @@
 
 // Poster defaults at A4 scale (before scaling).
 #let _poster = (
-  margin: (left: 16mm, right: 16mm, top: 16mm, bottom: 20mm),
+  margin: (left: 20mm, right: 12mm, top: 16mm, bottom: 20mm),
   size: (small: 7.5pt, body: 9.5pt, large: 14pt, display: 34pt),
   pitch: (small: 0.875, body: 1, large: 1.5, display: 3.5),
 )

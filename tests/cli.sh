@@ -141,6 +141,12 @@ bad "worksheet answer style" 'worksheet.with(title: "X", answer-style: "dots")'
 bad "swiss heading style"     'swiss.with(heading-style: "underline")'
 bad "swiss page numbers"      'swiss.with(page-numbers: "i")'
 bad "swiss columns"           'swiss.with(columns: 0)'
+bad "tokens five sizes"      'swiss.with(tokens: (size: (huge: 40pt)))'
+bad "tokens size order"      'swiss.with(tokens: (size: (body: 30pt)))'
+bad "tokens symmetric margin" 'swiss.with(tokens: (margin: (left: 20mm, right: 20mm)))'
+bad "tokens columns"         'swiss.with(tokens: (columns: 10))'
+bad "tokens emphasis"        'swiss.with(tokens: (emphasis: "italic"))'
+bad "tokens stroke order"    'swiss.with(tokens: (stroke: (hair: 3pt)))'
 
 echo "completions"
 run completions zsh;   expect_ok "zsh completions"

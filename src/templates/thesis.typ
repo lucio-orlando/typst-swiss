@@ -135,7 +135,7 @@
   v(u(t, 4))
   let line-field(label) = {
     v(u(t, 3))
-    line(length: 100%, stroke: 0.5pt + t.ink)
+    line(length: 100%, stroke: t.stroke.regular + t.ink)
     v(u(t, 0.5))
     text(size: t.size.small, fill: t.gray, label)
   }

@@ -438,7 +438,8 @@
   show std.bibliography: set text(size: t.size.small)
   show std.bibliography: set par(leading: leading(t, "small"))
   show std.bibliography: it => {
-    show emph: e => text(style: "italic", e.body)
+    // titles stay regular: no italic in this style, and no accent colour here
+    show emph: e => e.body
     it
   }
   body

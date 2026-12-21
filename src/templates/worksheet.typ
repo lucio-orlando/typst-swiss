@@ -25,7 +25,7 @@
   block(above: u(t, 1), below: u(t, 1), breakable: true, {
     for _ in range(n) {
       v(u(t, 2), weak: false)
-      line(length: 100%, stroke: 0.4pt + t.rule)
+      line(length: 100%, stroke: t.stroke.hair + t.rule)
     }
   })
 }
@@ -34,11 +34,11 @@
 #let squares(height, size: 5mm) = context {
   let t = theme.get()
   let cell = tiling(size: (size, size), {
-    place(line(start: (0pt, 0pt), end: (size, 0pt), stroke: 0.3pt + t.rule))
-    place(line(start: (0pt, 0pt), end: (0pt, size), stroke: 0.3pt + t.rule))
+    place(line(start: (0pt, 0pt), end: (size, 0pt), stroke: t.stroke.hair + t.rule))
+    place(line(start: (0pt, 0pt), end: (0pt, size), stroke: t.stroke.hair + t.rule))
   })
   block(above: u(t, 1), below: u(t, 1),
-    rect(width: 100%, height: height, fill: cell, stroke: 0.3pt + t.rule))
+    rect(width: 100%, height: height, fill: cell, stroke: t.stroke.hair + t.rule))
 }
 
 /// Solution for the exercise. Hidden in the student version, where it
@@ -51,7 +51,7 @@
       above: u(t, 1),
       below: u(t, 1),
       inset: (left: u(t, 1)),
-      stroke: (left: 1.5pt + t.accent),
+      stroke: (left: t.stroke.heavy + t.accent),
       breakable: true,
       {
         set text(fill: t.accent)
@@ -70,7 +70,7 @@
     block(above: u(t, 1), below: u(t, 1), {
       for _ in range(lines) {
         v(u(t, 2))
-        line(length: 100%, stroke: 0.4pt + t.rule)
+        line(length: 100%, stroke: t.stroke.hair + t.rule)
       }
     })
   }
@@ -81,9 +81,9 @@
 #let blank(width: 25mm, answer) = context {
   let t = theme.get()
   if _solutions.get() {
-    box(stroke: (bottom: 0.6pt + t.accent), outset: (bottom: 2pt), text(fill: t.accent, weight: "bold", answer))
+    box(stroke: (bottom: t.stroke.regular + t.accent), outset: (bottom: 2pt), text(fill: t.accent, weight: "bold", answer))
   } else {
-    box(width: width, stroke: (bottom: 0.6pt + t.ink), outset: (bottom: 2pt), [])
+    box(width: width, stroke: (bottom: t.stroke.regular + t.ink), outset: (bottom: 2pt), [])
   }
 }
 
@@ -95,7 +95,7 @@
   let show-it = _solutions.get()
   let check(on) = box(
     width: 0.8em, height: 0.8em, baseline: 0pt,
-    stroke: 0.6pt + if on { t.accent } else { t.ink },
+    stroke: t.stroke.regular + if on { t.accent } else { t.ink },
     fill: if on { t.accent } else { none },
   )
   block(above: u(t, 1), below: u(t, 1), grid(
@@ -147,12 +147,12 @@
   table(
     columns: (auto,) + (1fr,) * n + (auto,) * (1 + extra),
     stroke: (x, y) => (
-      bottom: if y >= 2 or (grade and x == n + 2 and y == 1) { 0.8pt + t.ink } else { 0.4pt + t.rule },
-      top: if y == 0 { 0.8pt + t.ink },
-      left: if x > n { 0.8pt + t.ink },
+      bottom: if y >= 2 or (grade and x == n + 2 and y == 1) { t.stroke.regular + t.ink } else { t.stroke.hair + t.rule },
+      top: if y == 0 { t.stroke.regular + t.ink },
+      left: if x > n { t.stroke.regular + t.ink },
     ),
     inset: (x: u(t, 0.5), y: u(t, 0.5)),
-    align: (x, y) => if x == 0 { start } else { center },
+    align: start,
     text(weight: "bold", str-for(t, "exercise")),
     ..marks.map(m => text(weight: "bold", m.number)),
     text(weight: "bold", str-for(t, "total")),
@@ -235,7 +235,7 @@
     grid(
       columns: (auto, 1fr) * names.len(),
       column-gutter: (u(t, 1), t.gutter) * names.len(),
-      ..names.map(f => (text(size: t.size.small, fill: t.gray, f), box(width: 100%, height: 1em, stroke: (bottom: 0.6pt + t.ink)))).flatten(),
+      ..names.map(f => (text(size: t.size.small, fill: t.gray, f), box(width: 100%, height: 1em, stroke: (bottom: t.stroke.regular + t.ink)))).flatten(),
     )
     v(u(t, 2))
   }

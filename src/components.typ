@@ -37,14 +37,14 @@
 // ---- Rules ----------------------------------------------------------------
 
 /// Full-width horizontal rule.
-///   strength: "hair" (0.5pt grey) | "regular" (0.75pt ink) | "heavy" (2pt)
+///   strength: "hair" (grey) | "regular" | "heavy", weights from tokens.stroke
 #let hrule-with(t, strength: "regular", color: auto, above: 0pt, below: 0pt) = {
   let (w, c) = if strength == "hair" {
-    (0.5pt, t.rule)
+    (t.stroke.hair, t.rule)
   } else if strength == "heavy" {
-    (2pt, t.ink)
+    (t.stroke.heavy, t.ink)
   } else {
-    (0.75pt, t.ink)
+    (t.stroke.regular, t.ink)
   }
   if color != auto { c = color }
   block(above: above, below: below, width: 100%, line(length: 100%, stroke: w + c))
@@ -174,6 +174,7 @@
     lang: t.lang,
     region: t.region,
     hyphenate: t.hyphenate,
+    number-width: t.figures,
     top-edge: "cap-height",
     bottom-edge: "baseline",
   )
@@ -184,13 +185,19 @@
     spacing: leading(t, "body") + pitch(t, "body"),
   )
   set align(start)
-  // Regular + Bold only: emphasis becomes the accent colour, not italic.
-  show emph: it => text(fill: t.accent, it.body)
+  // Regular + Bold only: emphasis becomes the accent colour or bold, never italic.
+  show emph: it => if t.emphasis == "bold" { text(weight: "bold", it.body) } else { text(fill: t.accent, it.body) }
   show strong: set text(weight: "bold")
   // Neutralise Typst's default heading sizes: templates pick from tokens.
   show heading: set text(size: t.size.body, weight: "bold")
-  show link: set text(fill: t.ink)
-  set list(marker: text(fill: t.accent)[–], indent: 0pt, body-indent: 0.6em, spacing: leading(t, "body"))
+  show link: it => if t.links == "accent" {
+    text(fill: t.accent, it)
+  } else if t.links == "underline" {
+    underline(stroke: t.stroke.hair + t.ink, offset: 0.2em, text(fill: t.ink, it))
+  } else {
+    text(fill: t.ink, it)
+  }
+  set list(marker: text(fill: t.accent, t.marker), indent: 0pt, body-indent: 0.6em, spacing: leading(t, "body"))
   set enum(indent: 0pt, body-indent: 0.6em, spacing: leading(t, "body"))
   show raw: set text(font: t.mono, size: t.size.small * 1.05, top-edge: "cap-height", bottom-edge: "baseline")
   body
@@ -202,8 +209,8 @@
   set table(
     inset: (left: 0pt, right: t.gutter, y: u(t, 0.5)),
     stroke: (x, y) => (
-      top: if y == 0 { 0.75pt + t.ink } else if y == 1 { 0.75pt + t.ink } else { 0.5pt + t.rule },
-      bottom: 0.75pt + t.ink,
+      top: if y == 0 { t.stroke.regular + t.ink } else if y == 1 { t.stroke.regular + t.ink } else { t.stroke.hair + t.rule },
+      bottom: t.stroke.regular + t.ink,
     ),
     align: start,
   )
@@ -227,7 +234,7 @@
 
   // Footnotes
   set footnote.entry(
-    separator: line(length: 25%, stroke: 0.5pt + t.rule),
+    separator: line(length: 25%, stroke: t.stroke.hair + t.rule),
     clearance: u(t, 1),
     gap: u(t, 0.5),
     indent: 0pt,
@@ -245,7 +252,7 @@
     width: 100%,
     breakable: false,
     fill: if fill == auto { t.tint } else { fill },
-    stroke: (left: 2pt + t.accent),
+    stroke: (left: t.stroke.heavy + t.accent),
     inset: (left: u(t, 1), right: u(t, 1), y: u(t, 1)),
     {
       set par(spacing: leading(t, "body") + u(t, 0.5))

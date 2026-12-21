@@ -93,7 +93,7 @@
     } else { 0pt }
     for i in range(1, columns) {
       place(top + left, dx: m.left + i * (col + t.gutter) - t.gutter / 2, dy: y0,
-        line(angle: 90deg, length: size.height - y0 - m.bottom, stroke: 0.4pt + t.rule))
+        line(angle: 90deg, length: size.height - y0 - m.bottom, stroke: t.stroke.hair + t.rule))
     }
   }))
 
