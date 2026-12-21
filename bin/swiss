@@ -24,7 +24,7 @@ VERSION="$(toml_value version)"
 MIN_TYPST="$(toml_value compiler)"
 MIN_TYPST="${MIN_TYPST:-0.15.0}"
 
-COMMANDS="install uninstall update new build watch png open list examples doctor completions version help"
+COMMANDS="install uninstall update new edit build watch png open list examples doctor completions version help"
 TYPST_FLAGS="--open --pages --ppi --input --pdf-standard --format --root --diagnostic-format"
 
 # ---- Output helpers ---------------------------------------------------------
@@ -173,6 +173,15 @@ ${B}swiss build | watch | png${N} [file.typ | dir] [typst args]
     swiss build --input solutions=true     worksheet with solutions
 EOF
     ;;
+    edit) cat <<EOF
+${B}swiss edit${N} [file.typ | data.yaml | dir]
+  Small terminal editor with nano-style keys and Tab completion for swiss
+  templates, parameters, values, design tokens and the CV's data.yaml.
+  Builds the PDF on every save and marks errors at their line.
+    Ctrl+S save · Ctrl+Q quit · Tab complete · Ctrl+O open PDF · F1 all keys
+  Default file: main.typ. Needs python3 (3.9 or newer).
+EOF
+    ;;
     open) cat <<EOF
 ${B}swiss open${N} [file.typ | dir]
   Open the PDF in the default viewer (builds it first if it is missing or old).
@@ -206,6 +215,7 @@ ${B}swiss${N} ${G}$VERSION${N} — Swiss Style documents with Typst
 
 ${B}Usage${N}
   swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
+  swiss edit [file|dir]            edit with Tab completion, builds on save
   swiss build [file|dir] [args]    compile to PDF (default: main.typ)
   swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
   swiss png [file|dir] [args]      export every page as PNG
@@ -238,7 +248,7 @@ unknown_command() {
 
 cmd_help() {
   if [ $# -eq 0 ]; then usage; return; fi
-  case " $COMMANDS b w ls " in
+  case " $COMMANDS b w e ls " in
     *" $1 "*) usage "$1" ;;
     *) unknown_command "$1" ;;
   esac
@@ -482,6 +492,25 @@ cmd_open() {
   esac
 }
 
+cmd_edit() {
+  case "${1:-}" in -h|--help) usage edit; return ;; esac
+  [ $# -le 1 ] || die "swiss edit takes one file or folder."
+  local file="${1:-main.typ}"
+  if [ -d "$file" ]; then file="${file%/}/main.typ"; fi
+  case "$file" in
+    *.typ|*.yaml|*.yml) ;;
+    *) die "swiss edit opens .typ and .yaml files (got '$file')." ;;
+  esac
+  [ -f "$file" ] || [ -d "$(dirname "$file")" ] || die "folder $(dirname "$file") does not exist."
+  local py
+  py="$(command -v python3 || true)"
+  [ -n "$py" ] || die "python3 not found — swiss edit needs Python 3.9 or newer."
+  "$py" -c 'import sys, curses; sys.exit(sys.version_info < (3, 9))' 2>/dev/null \
+    || die "swiss edit needs Python 3.9 or newer with curses ($py)."
+  [ -t 0 ] && [ -t 1 ] || die "swiss edit needs a terminal."
+  exec "$py" "$REPO/bin/swiss_edit.py" --repo "$REPO" --fonts "$FONTS" "$file"
+}
+
 cmd_examples() {
   no_args examples "$@"
   need_typst
@@ -538,8 +567,14 @@ cmd_doctor() {
   elif [ "$(resolve_dir "$cli")/swiss" = "$REPO/bin/swiss" ]; then ok cli "$cli"
   else bad cli "$cli belongs to another checkout"; fi
 
-  if command -v tinymist >/dev/null 2>&1; then ok editor "tinymist (autocomplete in .typ files)"
-  else row editor "$G" "optional: Tinymist editor extension for autocomplete in .typ files"; fi
+  local py; py="$(command -v python3 2>/dev/null || true)"
+  if [ -n "$py" ] && "$py" -c 'import sys, curses; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
+    ok editor "swiss edit ($("$py" --version 2>&1))"
+  else
+    row editor "$G" "swiss edit needs python3 3.9+ with curses (optional)"
+  fi
+  if command -v tinymist >/dev/null 2>&1; then ok lsp "tinymist (autocomplete in other editors)"
+  else row lsp "$G" "optional: Tinymist extension for autocomplete in VS Code, Zed, Neovim …"; fi
 
   if [ "$problems" -gt 0 ]; then die "$problems problem(s) found."; fi
 }
@@ -559,6 +594,7 @@ _swiss() {
   local -a cmds tpls flags
   cmds=(
     'new:start a document from a template'
+    'edit:edit with completion, builds on save'
     'build:compile to PDF'
     'watch:recompile on every change'
     'png:export pages as PNG'
@@ -589,6 +625,7 @@ _swiss() {
     build|b|watch|w|png)
       if [[ $PREFIX == -* ]]; then compadd -a flags; else _files -g '*.typ'; fi ;;
     open) _files -g '*.typ' ;;
+    edit|e) _files -g '*.(typ|yaml|yml)' ;;
     install) compadd -- --no-bin ;;
     completions) compadd zsh bash ;;
     help) _describe 'command' cmds ;;
@@ -623,6 +660,7 @@ _swiss() {
         -*) COMPREPLY=( \$(compgen -W "$TYPST_FLAGS" -- "\$cur") ) ;;
         *)  COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
       esac ;;
+    edit|e) COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -f -X '!*.yaml' -- "\$cur") \$(compgen -f -X '!*.yml' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
     install) COMPREPLY=( \$(compgen -W "--no-bin" -- "\$cur") ) ;;
     completions) COMPREPLY=( \$(compgen -W "zsh bash" -- "\$cur") ) ;;
     help) COMPREPLY=( \$(compgen -W "$COMMANDS" -- "\$cur") ) ;;
@@ -649,6 +687,7 @@ main() {
     uninstall)      cmd_uninstall "$@" ;;
     update)         cmd_update "$@" ;;
     new)            cmd_new "$@" ;;
+    edit|e)         cmd_edit "$@" ;;
     build|b)        compile_like build "$@" ;;
     watch|w)        compile_like watch "$@" ;;
     png)            compile_like png "$@" ;;

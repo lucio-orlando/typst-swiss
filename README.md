@@ -79,6 +79,7 @@ falls back to Helvetica Neue → Helvetica → Arial.
 
 ```text
 swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
+swiss edit [file|dir]            small editor with swiss completion, builds on save
 swiss build [file|dir] [args]    compile to PDF (default: main.typ)
 swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
 swiss png [file|dir] [args]      export every page as PNG
@@ -133,10 +134,52 @@ Tab then completes commands, template names after `swiss new`, `.typ`
 files and folders, and common Typst flags (`--open`, `--pages`, `--input`,
 `--pdf-standard`, …).
 
-### Autocomplete inside `.typ` files
+### `swiss edit` — editor with completion
 
-For completion of `swiss` functions and parameters while writing, use the
-Typst language server [Tinymist](https://github.com/Myriad-Dreamin/tinymist)
+A small terminal editor in the spirit of nano, made for these documents:
+
+```sh
+swiss edit              # main.typ in the current folder
+swiss edit data.yaml    # the CV's data
+```
+
+```text
+ swiss edit  main.typ *                                            Ln 22, Col 5
+14    examiners: ("First Last",),
+15    place: "City",
+16    date: auto,
+17    // logo: path("logo.svg"),
+18     footnotes   "margin"             param  thesis.],
+19     focus       focus(body)       function  Deutsch.]),
+20     format-date format-date(t, d) function
+21     footnote    footnote[body]       typst
+22    fo
+ ✓ main.pdf  0.1 s
+ footnotes: "margin" (default) | "page"
+^S Save ^Q Quit Tab Complete ^F Find ^G Line ^Z Undo ^K Cut ^U Paste ^O PDF
+```
+
+- **Tab completes what fits at the cursor**: functions after `#`
+  (`#side` → `#sidenote[]`; `#thes` → `#show: thesis.with(…)`), the
+  parameters of the call you are in (already used ones are left out), their
+  allowed values (`footnotes:` → `"margin"`, `"page"`), design tokens inside
+  `tokens: ( … )`, the import line, and the keys of a CV `data.yaml`
+  (`sections`, `entries`, `bullets`, …).
+- The line above the shortcuts describes the function or parameter under
+  the cursor. Everything is read from the library source and its `///`
+  comments, so new templates and parameters show up without changes to the
+  editor.
+- **Every save builds the PDF**; errors are marked in the margin, `Ctrl+N`
+  jumps to them, `Ctrl+O` opens the PDF.
+- Keys: `Ctrl+S` save · `Ctrl+Q` quit · `Ctrl+Z`/`Ctrl+Y` undo/redo ·
+  `Ctrl+F` find · `Ctrl+G` go to line · `Ctrl+K`/`Ctrl+U` cut/paste lines ·
+  `Ctrl+D` duplicate line · `F1` all keys. Pasting keeps indentation as is.
+
+Needs `python3` 3.9 or newer (macOS ships it); no packages to install.
+
+### Autocomplete in other editors
+
+For VS Code, Zed, Neovim, Helix and others, use the Typst language server [Tinymist](https://github.com/Myriad-Dreamin/tinymist)
 (extensions for VS Code, Zed, Neovim, Helix and others). It reads the
 installed `@local/swiss` package, so typing `#show: thesis.with(` suggests its
 parameters and shows the documentation comments. Add the fonts in its
@@ -146,11 +189,12 @@ output as `swiss build`.
 ### Tests
 
 ```sh
-tests/cli.sh      # runs every command in a temporary HOME; the real install is untouched
+tests/cli.sh                                                # every command, in a temporary HOME
+python3 -m unittest discover -s tests -p 'editor_test.py'   # completion + typing into the editor
 ```
 
-CI runs the tests, `shellcheck` and a build of all examples on Linux and
-macOS for every push.
+CI runs both, `shellcheck` and a build of all examples on Linux and macOS
+for every push.
 
 ---
 
@@ -669,7 +713,8 @@ typst-swiss/
 ├── docs/                 README screenshots (swiss examples)
 ├── fonts/                Inter + OFL licence
 ├── bin/swiss             CLI
-├── tests/cli.sh          CLI tests
+├── bin/swiss_edit.py     swiss edit (terminal editor)
+├── tests/                CLI and editor tests
 └── .github/workflows/    CI: shellcheck, tests, example builds
 ```
 

@@ -95,6 +95,12 @@ run build "with space";                  expect_ok "build folder with a space"
 run png cv --pages 1;                    expect_ok "png";                check "png written" '[ -f cv/main-1.png ]'
 run open cv extra;                       expect_fail "open rejects extra arguments"
 
+echo "edit"
+run edit notes.txt;            expect_fail "edit refuses other file types"
+run edit cv/main.typ;          expect_fail "edit needs a terminal";   expect_out "edit explains why" "terminal"
+run edit a.typ b.typ;          expect_fail "edit takes one file"
+run edit nowhere/main.typ;     expect_fail "edit refuses a missing folder"
+
 echo "completions"
 run completions zsh;   expect_ok "zsh completions"
 check "zsh script parses" 'printf "%s\n" "$OUT" | zsh -n 2>/dev/null || ! command -v zsh >/dev/null'
