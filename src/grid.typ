@@ -60,15 +60,17 @@
 #let grid-overlay(t: auto, color: rgb(0, 160, 255, 40)) = context {
   let t = if t == auto { theme.get() } else { t }
   let m = t.margin
-  let w = page.width - m.left - m.right
+  // page.width/height are the unflipped paper size.
+  let (pw, ph) = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
+  let w = pw - m.left - m.right
   let col = (w - (t.columns - 1) * t.gutter) / t.columns
   for i in range(t.columns) {
     place(dx: m.left + i * (col + t.gutter), dy: 0pt,
-      rect(width: col, height: page.height, fill: color, stroke: none))
+      rect(width: col, height: ph, fill: color, stroke: none))
   }
   let y = m.top
-  while y < page.height {
-    place(dx: 0pt, dy: y, line(length: page.width, stroke: 0.2pt + color.opacify(40%)))
+  while y < ph {
+    place(dx: 0pt, dy: y, line(length: pw, stroke: 0.2pt + color.opacify(40%)))
     y += t.unit
   }
 }

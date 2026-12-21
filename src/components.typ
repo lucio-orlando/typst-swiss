@@ -69,9 +69,12 @@
   } else {
     label
   }
+  let below = if gap == auto { u(t, 1) } else { gap }
+  // After body text the row reads as the next line; between rows the gap
+  // below the previous row wins.
   block(
-    below: if gap == auto { u(t, 1) } else { gap },
-    above: 0pt,
+    below: below,
+    above: calc.min(below, leading(t, "body")),
     span-row-with(t, (split, lab), (t.columns - split, body)),
   )
 }

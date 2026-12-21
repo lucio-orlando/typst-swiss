@@ -1,0 +1,131 @@
+// Free document: the Swiss base without a fixed structure.
+//
+// Page, grid, type, colours, headings, tables, code and footnotes are set
+// up; everything else is built from the building blocks (span-row,
+// label-row, callout, stat, …) in the document itself.
+
+#import "../tokens.typ": resolve, u, leading, line-gap
+#import "../grid.typ": span-row-with, grid-overlay
+#import "../components.typ": base, content-rules, hrule-with, type-size-with, md, footer-with, header-with
+#import "../i18n.typ": format-date
+
+#let _heading(t, it, style) = {
+  let num = if it.numbering != none {
+    text(fill: t.accent, counter(heading).display(it.numbering)) + h(0.6em)
+  }
+  set text(hyphenate: false)
+  if it.level == 1 {
+    block(above: u(t, 3), below: u(t, 1), sticky: true, {
+      if style != "plain" {
+        hrule-with(t, strength: "regular", color: if style == "accent" { t.accent } else { t.ink }, below: u(t, 1))
+      }
+      type-size-with(t, "large", weight: "bold", [#num#it.body])
+    })
+  } else if it.level == 2 {
+    block(above: u(t, 2), below: u(t, 0.5), sticky: true, text(weight: "bold", [#num#it.body]))
+  } else {
+    block(above: u(t, 1.5), below: u(t, 0.5), sticky: true, text(weight: "bold", fill: t.gray, [#num#it.body]))
+  }
+}
+
+/// Free document: Swiss page, type and headings, no fixed structure.
+///
+/// - title, subtitle: content or markup string; with a title a head
+///   (accent rule, title, subtitle, author and date) opens the document
+/// - author: content or string
+/// - date: none (default) | auto (today) | datetime | content
+/// - head: auto (default, shown when there is a title) | true | false
+/// - paper: auto (tokens, A4) | "a5" | "a3" | "us-letter" | any Typst paper
+/// - flipped: landscape page
+/// - columns: text columns on the grid (2, 3, 4 or 6 line up with it)
+/// - numbering: heading numbering, default none (e.g. "1.1")
+/// - heading-style: "rule" (default) | "accent" | "plain"; rule above level-1 headings
+/// - header: none (default) | auto (title and subtitle) | content; from page 2
+/// - footer: auto (default, title, author and page number) | none | content
+/// - page-numbers: "1 / 1" (default) | "1" | none
+/// - show-grid: draw the column and baseline grid (for building layouts)
+/// - tokens, accent: design overrides
+#let swiss(
+  title: none,
+  subtitle: none,
+  author: none,
+  date: none,
+  head: auto,
+  paper: auto,
+  flipped: false,
+  columns: 1,
+  numbering: none,
+  heading-style: "rule",
+  header: none,
+  footer: auto,
+  page-numbers: "1 / 1",
+  show-grid: false,
+  tokens: (:),
+  accent: auto,
+  body,
+) = {
+  assert(heading-style in ("rule", "accent", "plain"),
+    message: "swiss: heading-style must be \"rule\", \"accent\" or \"plain\", not " + repr(heading-style))
+  assert(page-numbers in ("1 / 1", "1", none),
+    message: "swiss: page-numbers must be \"1 / 1\", \"1\" or none, not " + repr(page-numbers))
+  assert(type(columns) == int and columns >= 1,
+    message: "swiss: columns must be a whole number from 1, not " + repr(columns))
+
+  let t = resolve(tokens, accent: accent)
+  if paper != auto { t.insert("paper", paper) }
+  set document(
+    title: if type(title) == str { title } else { none },
+    author: if type(author) == str { author } else { () },
+  )
+  show: base.with(t)
+  show: content-rules.with(t)
+
+  let show-head = if head == auto { title != none } else { head }
+  set page(
+    flipped: flipped,
+    header: if header == auto {
+      header-with(t, left: md(title), right: md(subtitle))
+    } else if header != none {
+      header-with(t, right: header)
+    },
+    footer: if footer == auto {
+      footer-with(t, left: md(title), right: md(author), numbering: page-numbers, hide-single: true)
+    } else if footer != none {
+      footer-with(t, left: footer, numbering: page-numbers)
+    },
+    background: if show-grid { grid-overlay(t: t) },
+  )
+  // Blocks (grid rows, callouts, figures) sit one empty line apart, like paragraphs.
+  set block(spacing: line-gap(t, 1))
+  set heading(numbering: numbering)
+  show heading: it => _heading(t, it, heading-style)
+  show figure: set align(start)
+  show figure.caption: set text(size: t.size.small, fill: t.gray)
+  show figure.caption: set par(leading: leading(t, "small"))
+
+  if show-head {
+    block(below: u(t, 4), {
+      set text(hyphenate: false)
+      hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2))
+      span-row-with(t, (11, type-size-with(t, "display", weight: "bold", par(md(title)))))
+      if subtitle != none {
+        v(u(t, 1))
+        span-row-with(t, (9, type-size-with(t, "large", fill: t.gray, par(md(subtitle)))))
+      }
+      let d = format-date(t, date)
+      if author != none or d != none {
+        v(u(t, 2))
+        span-row-with(t,
+          (6, if author != none { md(author) }),
+          (6, if d != none { text(fill: t.gray, d) }),
+        )
+      }
+    })
+  }
+
+  if columns > 1 {
+    std.columns(columns, gutter: t.gutter, body)
+  } else {
+    body
+  }
+}

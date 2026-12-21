@@ -37,7 +37,7 @@ def complete(text, ft="typ"):
 class LibraryTest(unittest.TestCase):
     def test_templates_found(self):
         names = {f.name for f in LIB.templates}
-        for t in ("cv", "report", "letter", "summary", "thesis", "slides", "poster", "onepager", "worksheet"):
+        for t in ("swiss", "cv", "report", "letter", "summary", "thesis", "slides", "poster", "onepager", "worksheet"):
             self.assertIn(t, names)
 
     def test_params_and_docs(self):
@@ -48,6 +48,12 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(p["two-sided"].values, ["true", "false"])
         self.assertIn("auto", p["figure-placement"].values)
         self.assertTrue(thesis.summary.startswith("Thesis with"))
+
+    def test_free_document_values(self):
+        p = {p.name: p for p in LIB.funcs["swiss"].params}
+        self.assertEqual(p["heading-style"].values, ['"rule"', '"accent"', '"plain"'])
+        self.assertEqual(p["page-numbers"].values, ['"1 / 1"', '"1"', "none"])
+        self.assertTrue(LIB.funcs["swiss"].is_template)
 
     def test_type_words_are_not_values(self):
         p = {p.name: p for p in LIB.funcs["thesis"].params}

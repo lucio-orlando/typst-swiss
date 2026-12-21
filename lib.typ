@@ -15,6 +15,7 @@
 #import "src/i18n.typ": format-date
 
 // Templates
+#import "src/templates/swiss.typ": swiss
 #import "src/templates/cv.typ": cv, cv-section, cv-entry
 #import "src/longform.typ": sidenote, margin-note, todo, wide, abbr, appendix
 #import "src/templates/report.typ": report

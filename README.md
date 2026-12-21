@@ -20,9 +20,9 @@ own folders or repos and import the library:
 |---|---|---|---|---|---|
 | ![thesis](docs/thesis-1.png) | ![thesis](docs/thesis-5.png) | ![thesis](docs/thesis-7.png) | ![poster](docs/poster-1.png) | ![onepager](docs/onepager-1.png) | ![worksheet](docs/worksheet-1.png) |
 
-| Slides (`slides`) | | | |
-|---|---|---|---|
-| ![slides](docs/slides-1.png) | ![slides](docs/slides-4.png) | ![slides](docs/slides-6.png) | ![slides](docs/slides-7.png) |
+| Slides (`slides`) | | | | Free document (`swiss`) |
+|---|---|---|---|---|
+| ![slides](docs/slides-1.png) | ![slides](docs/slides-4.png) | ![slides](docs/slides-6.png) | ![slides](docs/slides-7.png) | ![blank](docs/blank-1.png) |
 
 All examples use fictional data (Max Muster, Lorem Ipsum). The PDFs are in
 [`examples/`](examples).
@@ -98,6 +98,7 @@ swiss help [command]             overview, or details on one command
 ```sh
 swiss new                        # pick a template from a menu, Tab completes the folder
 swiss new cv ~/Documents/cv
+swiss new blank ~/Documents/flyer   # no fixed structure, build your own layout
 cd ~/Documents/cv
 swiss watch --open               # opens the PDF and updates it on every save
 ```
@@ -270,6 +271,8 @@ To share one look across several documents, define your own token set:
 #show: cv.with(…)
 ```
 
+In the free document `swiss` it is an option: `show-grid: true`.
+
 ---
 
 ## Templates
@@ -282,6 +285,52 @@ content). Strings from YAML or parameters are read as Typst markup
 `path("…")` from your own document, not as plain strings: a string would
 be resolved *inside the package*, `path()` relative to the file it is
 written in.
+
+### `swiss` — free document, from scratch
+
+For anything the other templates do not cover (programme, flyer, price
+list, notes, invitation …): `swiss` sets up the page, the grid, the four
+type sizes, the colours, headings, tables, code and footnotes, and leaves
+the layout to you. You build it from the [building blocks](#building-blocks).
+`swiss new blank <dir>` starts one, with a short tour of the blocks to
+delete.
+
+```typst
+#show: swiss.with(
+  title: "Grid Days 2026",
+  subtitle: "Two days of talks and workshops",
+  date: auto,
+  // show-grid: true,   // see the 12 columns and the baseline grid while you work
+)
+
+#span-row(
+  (4, stat("14", [talks])),
+  (4, stat("2", [days])),
+  (4, stat("120", [places])),
+)
+
+= Thursday
+#label-row[09:00][*Opening* \ Max Muster]
+#label-row[09:30][*The grid as a working tool*]
+```
+
+Every `span-row` cell is `(columns, content)`; the columns of a row add up
+to 12. Without a title there is no head, and the page starts empty.
+
+| Parameter | Default | |
+|---|---|---|
+| `title`, `subtitle` | `none` | with a title, a head opens the document (accent rule, title, subtitle) |
+| `author`, `date` | `none` | shown under the title; `date: auto` is today |
+| `head` | `auto` | `auto` = shown when there is a title, `true`, `false` |
+| `paper`, `flipped` | `auto`, `false` | e.g. `paper: "a5", flipped: true`; `auto` takes the tokens (A4) |
+| `columns` | `1` | text columns; 2, 3, 4 or 6 line up with the grid |
+| `numbering` | `none` | heading numbering, e.g. `"1.1"` |
+| `heading-style` | `"rule"` | level-1 headings with a rule above: `"rule"`, `"accent"`, `"plain"` (no rule) |
+| `header` | `none` | `auto` = title and subtitle, or your own content; from page 2 |
+| `footer` | `auto` | title, author and page number (from 2 pages); `none` or your own content |
+| `page-numbers` | `"1 / 1"` | `"1 / 1"`, `"1"` or `none` |
+| `show-grid` | `false` | draw the column and baseline grid |
+| `tokens`, `accent` | | |
 
 ### `cv` — curriculum vitae
 
@@ -753,8 +802,8 @@ typst-swiss/
 │   ├── components.typ    base setup, rules, label rows, header/footer
 │   ├── i18n.typ          labels, declarations, date format (en/de/fr/it)
 │   ├── longform.typ      sidenotes, floats, running heads, two-sided, draft
-│   └── templates/        cv, letter, onepager, poster, report, slides,
-│                         summary, thesis, worksheet
+│   └── templates/        swiss (free), cv, letter, onepager, poster,
+│                         report, slides, summary, thesis, worksheet
 ├── scaffolds/            starter files per template (for swiss new)
 ├── examples/             examples with fictional data + rendered PDFs
 ├── docs/                 README screenshots (swiss examples)

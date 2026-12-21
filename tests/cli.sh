@@ -118,6 +118,9 @@ bad "cv label columns"       'cv.with(data: (name: "X"), label-columns: 7)'
 bad "thesis chapter style"   'thesis.with(title: "X", chapter-style: "fancy")'
 bad "slides aspect"          'slides.with(title: "X", aspect: "21-9")'
 bad "worksheet answer style" 'worksheet.with(title: "X", answer-style: "dots")'
+bad "swiss heading style"     'swiss.with(heading-style: "underline")'
+bad "swiss page numbers"      'swiss.with(page-numbers: "i")'
+bad "swiss columns"           'swiss.with(columns: 0)'
 
 echo "completions"
 run completions zsh;   expect_ok "zsh completions"
