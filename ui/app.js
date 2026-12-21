@@ -648,22 +648,85 @@ function choiceControl(p, val, head) {
 function dateControl(p, val) {
   const values = choiceValues(p);
   const m = /datetime\(\s*year:\s*(\d+),\s*month:\s*(\d+),\s*day:\s*(\d+)\s*\)/.exec(val || "");
-  const iso = m ? m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0") : "";
+  const chosen = m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
   const current = val === undefined ? p.default : (m ? "date" : val);
-  const date = el("input", { type: "date", value: iso, hidden: current !== "date", "aria-label": label(p.name),
-    onchange: (e) => {
-      const [y, mo, d] = e.target.value.split("-");
-      if (y) setArg(p.name, "datetime(year: " + +y + ", month: " + +mo + ", day: " + +d + ")");
-    } });
+  const picker = datePicker(chosen, (d) =>
+    setArg(p.name, "datetime(year: " + d.getFullYear() + ", month: " + (d.getMonth() + 1) + ", day: " + d.getDate() + ")"));
+  picker.hidden = current !== "date";
   const labels = { auto: "Today", none: "None", date: "Pick a date" };
   const seg = segmented([...values.filter((v) => v === "auto" || v === "none"), "date"], current, (v) => {
-    date.hidden = v !== "date";
-    if (v === "date") {
-      date.focus();
-      if (date.showPicker) try { date.showPicker(); } catch (e) { /* not allowed here */ }
-    } else setArg(p.name, v);
+    picker.hidden = v !== "date";
+    if (v === "date") picker.open();
+    else setArg(p.name, v);
   }, (v) => labels[v] || prettyValue(v));
-  return el("div", {}, seg, el("div.date-row", {}, date));
+  return el("div", {}, seg, picker);
+}
+
+// A small calendar: a button with the chosen date, and a month grid under it.
+// Weeks start on Monday; arrow keys move by day and week, Escape closes.
+const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const longDate = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+function datePicker(chosen, onPick) {
+  let view = new Date((chosen || new Date()).getFullYear(), (chosen || new Date()).getMonth(), 1);
+  const btn = el("button.date-btn", { type: "button", "aria-expanded": "false" });
+  const cal = el("div.cal", { hidden: true, role: "group", "aria-label": "Calendar" });
+  const box = el("div.date-pick", {}, btn, cal);
+
+  function caption() { btn.textContent = chosen ? longDate(chosen) : "Choose a day"; }
+
+  function draw(focusDay) {
+    const y = view.getFullYear(), mo = view.getMonth();
+    const first = (new Date(y, mo, 1).getDay() + 6) % 7;          // Monday = 0
+    const days = new Date(y, mo + 1, 0).getDate();
+    const today = new Date();
+    const grid = el("div.cal-grid", {},
+      ...["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((w) => el("span.cal-wd", { text: w })),
+      ...Array.from({ length: first }, () => el("span")));
+    for (let d = 1; d <= days; d++) {
+      const date = new Date(y, mo, d);
+      const b = el("button.cal-day" + (sameDay(date, today) ? ".today" : ""), {
+        type: "button", text: String(d), "aria-label": longDate(date),
+        "aria-pressed": String(!!sameDay(date, chosen)), "data-day": d,
+        onclick: () => { chosen = date; caption(); onPick(date); close(); btn.focus(); },
+        onkeydown: (e) => {
+          const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          const next = new Date(y, mo, d + step);
+          if (next.getMonth() !== mo) { view = new Date(next.getFullYear(), next.getMonth(), 1); draw(next.getDate()); }
+          else cal.querySelector('[data-day="' + next.getDate() + '"]').focus();
+        },
+      });
+      grid.append(b);
+    }
+    const move = (n) => { view = new Date(y, mo + n, 1); draw(); };
+    cal.replaceChildren(
+      el("div.cal-head", {},
+        el("button.icon", { type: "button", text: "‹", title: "Previous month", "aria-label": "Previous month", onclick: () => move(-1) }),
+        el("span.cal-month", { text: view.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) }),
+        el("button.icon", { type: "button", text: "›", title: "Next month", "aria-label": "Next month", onclick: () => move(1) })),
+      grid,
+      el("div.cal-foot", {}, el("button.link-btn", { type: "button", text: "Go to today", onclick: () => {
+        const t = new Date();
+        view = new Date(t.getFullYear(), t.getMonth(), 1);
+        draw(t.getDate());
+      } })));
+    if (focusDay) cal.querySelector('[data-day="' + focusDay + '"]').focus();
+  }
+
+  function close() { cal.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  box.open = () => {
+    if (chosen) view = new Date(chosen.getFullYear(), chosen.getMonth(), 1);
+    draw();
+    cal.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    (cal.querySelector('.cal-day[aria-pressed="true"]') || cal.querySelector(".cal-day.today") || cal.querySelector(".cal-day")).focus();
+  };
+  btn.addEventListener("click", () => (cal.hidden ? box.open() : close()));
+  cal.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); btn.focus(); } });
+  caption();
+  return box;
 }
 
 const SWATCHES = ["#e2001a", "#0050b4", "#007a5e", "#e07000", "#6e2a8c", "#111111"];
