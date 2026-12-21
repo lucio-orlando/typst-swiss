@@ -302,10 +302,33 @@ Without additional content you can also use the function form
 `#cv(data: data)`. Its page settings only apply to the call itself, so use
 the show form if content follows.
 
+**Two columns.** Put sections under `sidebar:` instead of `sections:` in
+`data.yaml` and they go into a narrow column, together with the photo and
+the contact details. Both columns stay on the page grid: the sidebar takes
+columns 1–4, the main part 5–12 with dates in its first two columns.
+
+```yaml
+sections:            # wide column
+  - title: Experience
+    entries: [...]
+sidebar:             # narrow column
+  - title: Languages
+    entries:
+      - label: German
+        text: Native
+  - title: Hobbies
+    entries:
+      - text: Diving, football, tennis
+```
+
+![cv with sidebar](docs/cv-sidebar-1.png)
+
 | Parameter | Default | |
 |---|---|---|
 | `data` | `(:)` | dictionary, usually `yaml("data.yaml")` |
 | `photo` | `none` | `path("photo.jpg")`, `image(..)` or bytes; 4:5 aspect ratio, columns 1–3 |
+| `sidebar` | `"left"` | side of the narrow column when the data has `sidebar` sections: `"left"`, `"right"`, or `none` to list them after the others in one column |
+| `sidebar-columns` | `4` | width of the narrow column in grid columns |
 | `footer` | `auto` | `auto` (multi-page only), `none` or custom content |
 | `tokens`, `accent` | | see above |
 

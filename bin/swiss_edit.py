@@ -100,7 +100,7 @@ def values_from_doc(desc: str) -> list:
         m = VALUE_TOKEN.match(part)
         if not m:
             return []
-        v = m.group(1)
+        v = m.group(1).rstrip(".,;")  # end of a sentence
         if v in TYPE_WORDS or ".." in v:
             continue
         out.append(v)
@@ -367,6 +367,7 @@ YAML_TOP = [
     ("profile", "Short profile, set large"),
     ("profile-title", "Heading of the profile (default depends on lang)"),
     ("sections", "List of sections with title and entries"),
+    ("sidebar", "Sections for the narrow column (photo and contact move there too)"),
 ]
 YAML_SECTION = [
     ("title", "Section title (left column)"),
@@ -385,7 +386,7 @@ YAML_ENTRY = [
 ]
 YAML_CONTACT = [(k, "Contact line") for k in
                 ("Email", "Phone", "Address", "Web", "LinkedIn", "GitHub", "Born", "Nationality")]
-YAML_LISTS = {"sections", "entries", "bullets", "tags"}
+YAML_LISTS = {"sections", "sidebar", "entries", "bullets", "tags"}
 
 
 # ============================================================================
@@ -817,7 +818,7 @@ def analyze_yaml(lines: list, row: int, col: int) -> Context:
                 break
     if not path:
         keys = YAML_TOP
-    elif path[-1] == "sections":
+    elif path[-1] in ("sections", "sidebar"):
         keys = YAML_SECTION
     elif "entries" in path and path[-1] not in ("bullets", "tags"):
         keys = YAML_ENTRY

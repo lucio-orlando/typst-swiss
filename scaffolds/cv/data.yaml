@@ -35,3 +35,14 @@ sections:
       - label: Area
         text: Tool, tool, tool
         tags: [Optional, tags]
+
+# Two columns: sections listed under `sidebar` go into a narrow column next
+# to the others, together with the photo and the contact details.
+# sidebar:
+#   - title: Languages
+#     entries:
+#       - label: German
+#         text: Native
+#   - title: Hobbies
+#     entries:
+#       - text: Hobby, hobby, hobby

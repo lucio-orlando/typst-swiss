@@ -8,6 +8,8 @@
   // Photo: set the path in data.yaml and enable this line. path(..) must be
   // called in this file so the path resolves relative to it.
   // photo: path(data.photo),
+  // sidebar: "right",        // with a `sidebar:` list in data.yaml (default "left")
+  // sidebar-columns: 4,       // its width in grid columns
   // accent: rgb("#0055a4"),
   // tokens: (size: (body: 9.5pt), lang: "de", region: "ch"),
 )

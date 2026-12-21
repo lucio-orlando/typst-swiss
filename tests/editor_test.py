@@ -134,6 +134,12 @@ class CompletionTest(unittest.TestCase):
         self.assertEqual(labels[0], "role")  # prefix matches first, then substring matches
         _, labels = complete("sections:\n  - title: A\n    e", "yaml")
         self.assertEqual(labels, ["entries"])
+        _, labels = complete("sidebar:\n  - title: Hobbies\n    entries:\n      - t", "yaml")
+        self.assertIn("text", labels)
+
+    def test_sidebar_values(self):
+        _, labels = complete("#show: cv.with(\n  sidebar: ")
+        self.assertEqual(labels, ['"left"', '"right"', "none"])
 
 
 class BufferTest(unittest.TestCase):
