@@ -155,9 +155,9 @@
 
 /// Figure layout: caption in the margin column (or below when `wide`),
 /// floating if the figure has a placement.
-#let figure-layout(t, it, wide: false) = {
+#let figure-layout(t, it, wide: false, chapter-pages: false) = {
   let inner = block(above: line-gap(t, 1), below: line-gap(t, 1), breakable: it.kind == table, {
-    set align(start)
+    set align(start + top)
     if wide {
       full(t, {
         it.body
@@ -170,8 +170,16 @@
       side-row(t, _caption(t, it), it.body)
     }
   })
-  if it.placement == none { inner }
-  else { place(it.placement, float: true, scope: it.scope, clearance: u(t, 2), inner) }
+  if it.placement == none { return inner }
+  if it.placement == auto and chapter-pages {
+    // Never float above a chapter opening: use the bottom on those pages.
+    context {
+      let opening = query(<swiss-chapter-break>).any(m => m.location().page() == here().page())
+      place(if opening { bottom } else { auto }, float: true, scope: it.scope, clearance: u(t, 2), inner)
+    }
+  } else {
+    place(it.placement, float: true, scope: it.scope, clearance: u(t, 2), inner)
+  }
 }
 
 /// Use the full width including the margin column:
@@ -180,6 +188,20 @@
   let t = theme.get()
   show figure: it => figure-layout(t, it, wide: true)
   if type(body) == content and body.func() == figure { body } else { full(t, body) }
+}
+
+// ---- Page breaks ------------------------------------------------------------
+
+// Markers around a break let `blank-page` find empty filler pages.
+#let break-start = [#metadata(none)<swiss-before-break>]
+#let break-end = [#metadata(none)<swiss-chapter-break>]
+
+/// Page break that may insert an empty filler page (`to: "odd"`); the
+/// filler page gets no running head or page number.
+#let break-to(to) = {
+  break-start
+  pagebreak(weak: true, to: to)
+  break-end
 }
 
 // ---- Headings -------------------------------------------------------------
@@ -196,10 +218,7 @@
   }
 
   if it.level == 1 and style == "opening" {
-    // Markers around the break let `blank-page` find empty filler pages.
-    [#metadata(none)<swiss-before-break>]
-    pagebreak(weak: true, to: if two-sided { "odd" })
-    [#metadata(none)<swiss-chapter-break>]
+    break-to(if two-sided { "odd" })
     block(above: 0pt, below: u(t, 6), sticky: true, {
       v(u(t, 10))
       full(t, hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2)))
@@ -275,16 +294,16 @@
 #let running-header(t, title, hide-on-chapter: false, skip: 1) = context {
   if counter(page).get().first() <= skip and not hide-on-chapter { return }
   if blank-page() { return }
-  let all = query(heading.where(level: 1)).filter(h => h.outlined)
   let pg = here().page()
+  if hide-on-chapter and query(heading.where(level: 1)).any(h => h.location().page() == pg) { return }
+  let all = query(heading.where(level: 1)).filter(h => h.outlined)
   let on-page = all.filter(h => h.location().page() == pg)
-  if hide-on-chapter and on-page.len() > 0 { return }
   let before = all.filter(h => h.location().page() < pg)
   let current = if on-page.len() > 0 { on-page.first().body }
     else if before.len() > 0 { before.last().body }
   let l = layout.get()
   let g = geometry(t, l)
-  set text(size: t.size.small, fill: t.gray)
+  set text(size: t.size.small, fill: t.gray, hyphenate: false)
   full(t, {
     if g.side == "right" {
       span-row-with(t,
@@ -386,7 +405,7 @@
 
   // Figures
   set figure(gap: 0pt, placement: cfg.figure-placement)
-  show figure: it => figure-layout(t, it)
+  show figure: it => figure-layout(t, it, chapter-pages: cfg.heading-style == "opening")
   show figure.where(kind: table): set figure.caption(position: top)
 
   // Footnotes in the margin column

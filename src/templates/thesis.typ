@@ -1,0 +1,292 @@
+// Thesis: Bachelor / Master / Matura thesis and other long academic work.
+//
+// Built on the long-form engine: margin column with sidenotes and captions,
+// chapters opening on a new page, front matter numbered i, ii, …, main
+// matter 1, 2, …, optional two-sided layout for printing.
+
+#import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
+#import "../grid.typ": span-row-with
+#import "../components.typ": base, content-rules, hrule-with, type-size-with, md, auto-link
+#import "../i18n.typ": strings, str-for, format-date
+#import "../longform.typ": break-start, break-end, longform, page-margin, running-header, running-footer, abbreviation-list, appendix as _appendix-fn
+
+// ---- Helpers ----------------------------------------------------------------
+
+#let _as-array(x) = if x == none { () } else if type(x) == array { x } else { (x,) }
+
+#let _person(t, p) = {
+  if type(p) != dictionary { return md(p) }
+  let extra = (
+    p.at("id", default: none),
+    if "email" in p { auto-link(p.email) },
+    if "affiliation" in p { md(p.affiliation) },
+  ).filter(x => x != none)
+  [#md(p.name)#if extra.len() > 0 { linebreak(); text(fill: t.gray, extra.join(linebreak())) }]
+}
+
+#let _people(t, list) = {
+  set par(spacing: line-gap(t, 0.5))
+  _as-array(list).map(p => _person(t, p)).join(parbreak())
+}
+
+#let _name(p) = if type(p) == dictionary { p.name } else { p }
+
+#let _logo(logo, height) = {
+  if logo == none { none }
+  else if type(logo) == content { logo }
+  else if type(logo) == str { panic("thesis: pass the logo as path(\"" + logo + "\") or image(..)") }
+  else { image(logo, height: height, alt: "Logo") }
+}
+
+// ---- Title page -------------------------------------------------------------
+
+#let _title-page(t, a) = page(margin: t.margin, header: none, footer: none, numbering: none, {
+  set text(hyphenate: false)
+  span-row-with(t,
+    (3, _logo(a.logo, u(t, 3))),
+    (x: 4, span: 6, body: {
+      set par(leading: leading(t, "small"))
+      set text(size: t.size.small)
+      if a.institution != none { text(weight: "bold", md(a.institution)) }
+      if a.institution != none and a.department != none { linebreak() }
+      if a.department != none { md(a.department) }
+    }),
+    (x: 10, span: 3, body: if a.confidential {
+      align(end, text(size: t.size.small, weight: "bold", fill: t.accent, str-for(t, "confidential")))
+    }),
+  )
+  v(1fr)
+  hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2))
+  if a.kind != none {
+    text(weight: "bold", fill: t.accent, md(a.kind))
+    v(u(t, 1.5))
+  }
+  span-row-with(t, (11, {
+    type-size-with(t, "display", weight: "bold", par(md(a.title)))
+    if a.subtitle != none {
+      v(u(t, 1))
+      type-size-with(t, "large", fill: t.gray, par(md(a.subtitle)))
+    }
+  }))
+  v(1.6fr)
+
+  // Meta block: label above value, four columns of three grid columns.
+  let authors = _as-array(a.authors)
+  let meta = ()
+  if authors.len() > 0 {
+    meta.push((str-for(t, if authors.len() > 1 { "authors" } else { "author" }), _people(t, authors)))
+  }
+  if a.programme != none { meta.push((str-for(t, "programme"), md(a.programme))) }
+  let sup = _as-array(a.supervisors)
+  if sup.len() > 0 {
+    meta.push((str-for(t, if sup.len() > 1 { "supervisors" } else { "supervisor" }), _people(t, sup)))
+  }
+  let ex = _as-array(a.examiners)
+  if ex.len() > 0 { meta.push((str-for(t, "examiner"), _people(t, ex))) }
+  for (k, v) in a.meta { meta.push((k, md(v))) }
+  let when = (if a.place != none { md(a.place) }, format-date(t, a.date)).filter(x => x != none)
+  if when.len() > 0 { meta.push((str-for(t, "submitted"), when.join(", "))) }
+
+  hrule-with(t, strength: "regular", below: u(t, 1))
+  grid(
+    columns: (1fr,) * 4,
+    column-gutter: t.gutter,
+    row-gutter: u(t, 2),
+    ..meta.map(((k, v)) => {
+      text(size: t.size.small, fill: t.gray, k)
+      linebreak()
+      v
+    }),
+  )
+  break-start
+})
+
+// ---- Front and back matter -------------------------------------------------
+
+#let _unnumbered(title, outlined: false) = heading(numbering: none, outlined: outlined, title)
+
+#let _abstracts(t, abstract, abstracts) = {
+  if abstract != none {
+    _unnumbered(str-for(t, "abstract"))
+    md(abstract)
+  }
+  for (lang, body) in abstracts {
+    let title = strings.at(lang, default: strings.en).abstract
+    _unnumbered(title)
+    set text(lang: lang)
+    md(body)
+  }
+}
+
+#let _declaration(t, text-body, authors, place) = {
+  let authors = _as-array(authors)
+  _unnumbered(str-for(t, "declaration"), outlined: true)
+  let body = if text-body == auto {
+    str-for(t, if authors.len() > 1 { "declaration-n" } else { "declaration-1" })
+  } else { text-body }
+  md(body)
+  v(u(t, 4))
+  let line-field(label) = {
+    v(u(t, 3))
+    line(length: 100%, stroke: 0.5pt + t.ink)
+    v(u(t, 0.5))
+    text(size: t.size.small, fill: t.gray, label)
+  }
+  for a in (if authors.len() > 0 { authors } else { (none,) }) {
+    block(breakable: false, below: u(t, 3), {
+      if a != none { text(weight: "bold", md(_name(a))) }
+      grid(
+        columns: (1fr, 1fr),
+        column-gutter: t.gutter * 2,
+        line-field(if place != none [#md(place), #str-for(t, "date")] else { str-for(t, "place-date") }),
+        line-field(str-for(t, "signature")),
+      )
+    })
+  }
+}
+
+// ---- Template -------------------------------------------------------------
+
+/// Thesis.
+///
+/// Title page
+/// - title, subtitle: content
+/// - short-title: running-head title (default: title)
+/// - kind: e.g. "Bachelor Thesis", "Master Thesis", "Matura Thesis"
+/// - authors: string | (name:, id:, email:) | array of these
+/// - programme, institution, department: content
+/// - supervisors, examiners: like authors
+/// - place, date: shown as "Submitted: Zurich, 14 March 2026"
+/// - logo: path(..) | image(..)
+/// - meta: extra ((label, value), ..) pairs on the title page
+/// - confidential: print a "Confidential" mark
+/// Front / back matter
+/// - abstract: content (in the document language)
+/// - abstracts: (de: [..], fr: [..]) further abstracts in other languages
+/// - acknowledgements: content
+/// - declaration: auto (standard text) | content | none
+/// - declaration-position: "back" | "front"
+/// - toc, toc-depth, figures-list, tables-list
+/// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` and a list
+/// - bibliography: path("refs.bib") | bibliography(..); citation-style
+/// - appendix: content after the bibliography, numbered A, B, …
+/// Layout
+/// - numbering: heading numbering, default "1.1"
+/// - hang: columns of the margin column (default 4)
+/// - two-sided: mirrored margins, chapters start on odd pages
+/// - footnotes: "margin" (default) | "page"
+/// - figure-placement: auto (default, floating) | none | top | bottom
+/// - draft: line numbers, todos, "Draft" footer
+/// - tokens, accent
+#let thesis(
+  title: none,
+  subtitle: none,
+  short-title: auto,
+  kind: none,
+  authors: (),
+  programme: none,
+  institution: none,
+  department: none,
+  supervisors: (),
+  examiners: (),
+  place: none,
+  date: auto,
+  logo: none,
+  meta: (),
+  confidential: false,
+  abstract: none,
+  abstracts: (:),
+  acknowledgements: none,
+  declaration: auto,
+  declaration-position: "back",
+  toc: true,
+  toc-depth: 3,
+  figures-list: false,
+  tables-list: false,
+  abbreviations: (:),
+  bibliography: none,
+  citation-style: "apa",
+  appendix: none,
+  numbering: "1.1",
+  hang: 4,
+  two-sided: false,
+  footnotes: "margin",
+  figure-placement: auto,
+  draft: false,
+  tokens: (:),
+  accent: auto,
+  body,
+) = {
+  let t = resolve(tokens, accent: accent)
+  set document(
+    title: if type(title) == str { title } else { none },
+    author: _as-array(authors).map(_name).filter(a => type(a) == str),
+  )
+  show: base.with(t)
+  set page(
+    margin: page-margin(t, hang, two-sided),
+    header: running-header(t, if short-title == auto { title } else { short-title }, hide-on-chapter: true, skip: 0),
+    footer: running-footer(t),
+  )
+  show: content-rules.with(t)
+  show: longform.with(t, (
+    hang: hang,
+    two-sided: two-sided,
+    footnotes: footnotes,
+    draft: draft,
+    figure-placement: figure-placement,
+    numbering: numbering,
+    heading-style: "opening",
+    citation-style: citation-style,
+    abbreviations: abbreviations,
+  ))
+
+  let odd = if two-sided { "odd" }
+
+  // ---- Title page
+  _title-page(t, (
+    title: title, subtitle: subtitle, kind: kind, authors: authors,
+    programme: programme, institution: institution, department: department,
+    supervisors: supervisors, examiners: examiners, place: place, date: date,
+    logo: logo, meta: meta, confidential: confidential,
+  ))
+
+  // ---- Front matter: i, ii, …
+  {
+    set page(numbering: "i")
+    pagebreak(weak: true, to: odd)
+    break-end
+    counter(page).update(1)
+    _abstracts(t, abstract, abstracts)
+    if acknowledgements != none {
+      _unnumbered(str-for(t, "acknowledgements"))
+      md(acknowledgements)
+    }
+    if declaration != none and declaration-position == "front" {
+      _declaration(t, declaration, authors, place)
+    }
+    if toc { outline(title: str-for(t, "contents"), depth: toc-depth) }
+    if figures-list { outline(title: str-for(t, "figures"), target: figure.where(kind: image)) }
+    if tables-list { outline(title: str-for(t, "tables"), target: figure.where(kind: table)) }
+    if abbreviations.len() > 0 { abbreviation-list(t, abbreviations) }
+    break-start
+  }
+
+  // ---- Main matter: 1, 2, …
+  {
+    set page(numbering: "1")
+    pagebreak(weak: true, to: odd)
+    break-end
+    counter(page).update(1)
+    body
+
+    // ---- Back matter
+    if bibliography != none {
+      if type(bibliography) == content { bibliography } else { std.bibliography(bibliography) }
+    }
+    if appendix != none { (_appendix-fn)(appendix) }
+    if declaration != none and declaration-position == "back" {
+      _declaration(t, declaration, authors, place)
+    }
+  }
+}

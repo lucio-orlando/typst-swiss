@@ -20,7 +20,7 @@
     )
   }
   if type(p) == content { return p }
-  layout(size => image(p, width: size.width, height: size.width * 1.25, fit: "cover"))
+  layout(size => image(p, width: size.width, height: size.width * 1.25, fit: "cover", alt: "Portrait photo"))
 }
 
 // ---- Entries --------------------------------------------------------------

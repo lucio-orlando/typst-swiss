@@ -27,7 +27,7 @@
   if logo == none { none }
   else if type(logo) == content { logo }
   else if type(logo) == str { panic("report: pass the logo as path(\"" + logo + "\") or image(..)") }
-  else { image(logo, height: height) }
+  else { image(logo, height: height, alt: "Logo") }
 }
 
 #let _title-page(t, title, subtitle, authors, institution, date, logo, abstract) = {
@@ -81,6 +81,7 @@
 /// Report, thesis, project paper.
 ///
 /// - title, subtitle: content or markup string
+/// - short-title: running-head title (default: title)
 /// - authors: string | array of strings | array of (name:, affiliation:)
 /// - institution: content
 /// - date: auto (today) | datetime | content | none
@@ -104,6 +105,7 @@
 #let report(
   title: none,
   subtitle: none,
+  short-title: auto,
   authors: (),
   institution: none,
   date: auto,
@@ -142,7 +144,7 @@
   set page(
     margin: page-margin(t, hang, two-sided),
     numbering: "1",
-    header: running-header(t, title),
+    header: running-header(t, if short-title == auto { title } else { short-title }),
     footer: running-footer(t),
   )
   show heading.where(level: 1): it => {

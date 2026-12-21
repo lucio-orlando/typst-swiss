@@ -20,3 +20,4 @@
 #import "src/templates/report.typ": report
 #import "src/templates/letter.typ": letter
 #import "src/templates/summary.typ": summary
+#import "src/templates/thesis.typ": thesis

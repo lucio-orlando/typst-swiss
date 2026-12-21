@@ -144,11 +144,11 @@ cmd_new() {
   cp -R "$REPO/scaffolds/$template/." "$dest/"
   # Pin the import to the version of this checkout.
   local f
-  for f in "$dest"/*.typ; do
+  find "$dest" -name '*.typ' | while IFS= read -r f; do
     sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$VERSION#g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
   done
   info "created $template in $dest"
-  ls -1 "$dest" | sed 's/^/    /'
+  (cd "$dest" && find . -type f | sed 's#^\./#    #' | sort)
   if [ ! -e "$(package_dir)" ]; then
     say "${R}note:${N} package not installed yet — run ${B}swiss install${N} first."
   fi

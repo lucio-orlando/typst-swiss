@@ -106,6 +106,8 @@
 /// Turn a markup string from YAML into content. Content passes through.
 #let md(value) = {
   if value == none { none }
+  // A bare e-mail address would read as a reference ("@domain"): keep it text.
+  else if type(value) == str and value.match(regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) != none { value }
   else if type(value) == str { eval(value, mode: "markup") }
   else { value }
 }
