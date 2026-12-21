@@ -224,7 +224,7 @@
     // Height of the photo: three columns wide, 4:5.
     let h = span-width(t, _title-columns, total) * 1.25
     let w = span-width(t, t.columns - _title-columns, total)
-    let need = measure(width: w, { role-block; v(u(t, 3)); contact }).height
+    let need = measure(width: w, { role-block; v(u(t, 2)); contact }).height
     block(height: calc.max(h, need), width: 100%, { role-block; v(1fr); contact })
   } else {
     role-block

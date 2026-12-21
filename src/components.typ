@@ -121,7 +121,8 @@
   if value.contains("@") and not value.contains(" ") {
     link("mailto:" + value, value)
   } else if value.starts-with("http://") or value.starts-with("https://") {
-    link(value, value.trim("https://", at: start).trim("http://", at: start))
+    // Shown without protocol, "www." and trailing slash.
+    link(value, value.trim("https://", at: start).trim("http://", at: start).trim("www.", at: start).trim("/", at: end))
   } else if value.starts-with("+") {
     link("tel:" + value.replace(" ", ""), value)
   } else {
