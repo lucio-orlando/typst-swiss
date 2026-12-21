@@ -1,290 +1,334 @@
 # typst-swiss
 
-A Typst library and templates for documents in the **Swiss Style**
-(International Typographic Style): a 12-column grid, a baseline grid, one
-sans-serif typeface, flush-left ragged-right text, black and grey plus a
-single accent colour.
+**Clean, consistent PDF documents in the Swiss Style, written as plain
+text.** CVs, letters, reports, theses, slides, posters, fact sheets,
+worksheets, exam summaries, or anything else, all in one design: a
+12-column grid, one typeface, black and grey plus a single accent colour.
 
-This repo contains **no personal content**. Your documents live in their
-own folders or repos and import the library:
+You write the content. The design and spacing are already done, and every
+document you make looks like it belongs to the same family.
 
-```typst
-#import "@local/swiss:0.1.0": *
-```
-
-| CV (`cv`) | Report (`report`) | | Letter (`letter`) | Summary (`summary`) |
+| CV | Report | | Letter | Summary |
 |---|---|---|---|---|
 | ![cv](docs/cv-1.png) | ![report](docs/report-1.png) | ![report](docs/report-3.png) | ![letter](docs/letter-1.png) | ![summary](docs/summary-1.png) |
 
-| Thesis (`thesis`) | | | Poster (`poster`) | One-pager (`onepager`) | Worksheet (`worksheet`) |
+| Thesis | | | Poster | One-pager | Worksheet |
 |---|---|---|---|---|---|
 | ![thesis](docs/thesis-1.png) | ![thesis](docs/thesis-5.png) | ![thesis](docs/thesis-7.png) | ![poster](docs/poster-1.png) | ![onepager](docs/onepager-1.png) | ![worksheet](docs/worksheet-1.png) |
 
-| Slides (`slides`) | | | | Free document (`swiss`) |
+| Slides | | | | Your own layout |
 |---|---|---|---|---|
 | ![slides](docs/slides-1.png) | ![slides](docs/slides-4.png) | ![slides](docs/slides-6.png) | ![slides](docs/slides-7.png) | ![blank](docs/blank-1.png) |
 
-All examples use fictional data (Max Muster, Lorem Ipsum). The PDFs are in
-[`examples/`](examples).
+Every example above is a real PDF made from a short text file, all with
+fictional data. Open them in [`examples/`](examples).
+
+**Contents**
+
+1. [What is this?](#what-is-this)
+2. [What you can make](#what-you-can-make)
+3. [Quick start](#quick-start)
+4. [How a document works](#how-a-document-works)
+5. [Common tasks](#common-tasks)
+6. [Templates in detail](#templates-in-detail)
+7. [Building blocks](#building-blocks)
+8. [The design](#the-design)
+9. [The `swiss` command](#the-swiss-command)
+10. [Installation in detail](#installation-in-detail)
+11. [Troubleshooting](#troubleshooting)
+12. [For contributors](#for-contributors)
 
 ---
 
-## Installation
+## What is this?
 
-Requirements: [Typst](https://typst.app) **0.15** or newer
-(`brew install typst`) and bash (macOS or Linux).
+**[Typst](https://typst.app)** is a free, open-source program that turns
+a text file into a PDF, much like LaTeX, but fast and far simpler. You write
+`= Introduction` for a heading and `*important*` for bold text, save the
+file, and Typst produces the PDF in a fraction of a second.
+
+**typst-swiss** adds three things on top of Typst:
+
+1. **Ready-made document types** (templates) that share one design: you
+   fill in your name, title and text, the layout follows.
+2. **A command, `swiss`**, that sets up a new document with one line,
+   builds the PDF, and keeps it updated while you write.
+3. **A small editor, `swiss edit`**, that suggests the available settings
+   as you type, so you do not have to look them up.
+
+**Who it is for:** students (thesis, reports, exam summaries), job
+seekers (CV, cover letter), teachers (worksheets with automatic solution
+sheets), researchers (posters, slides), and anyone who wants documents that
+look designed without doing the design every time.
+
+**Why text instead of Word?** The design cannot slowly drift apart:
+headings, spacing and margins are always the same. The content is plain
+text, so it fits in Git, Dropbox or any backup, and a CV in English and
+German can share one structure. Changing one colour or font size changes
+every page at once.
+
+**What you need:** a Mac or a Linux computer, and a little comfort with
+the terminal (typing a few commands). No design or programming skills.
+Windows works with WSL (not tested).
+
+**Your documents stay separate.** This repo holds only the designs and
+tools, no personal content. Your CV or thesis lives in its own folder
+anywhere on your computer and points to the library with one line.
+
+---
+
+## What you can make
+
+| Template | For | What you get |
+|---|---|---|
+| `cv` | curriculum vitae | content in a simple `data.yaml` file; photo; one or two columns; several pages |
+| `letter` | letters, cover letters | address fits Swiss C5/C6 window envelopes (left or right window); fold marks; reference line; several signers |
+| `report` | reports, project papers | title page, contents, numbered chapters, figures, tables, footnotes, bibliography, appendix |
+| `thesis` | Bachelor, Master, Matura thesis | everything in `report`, plus abstracts in several languages, notes in the margin, a declaration of originality |
+| `summary` | exam summaries, cheat sheets | small type in 2–3 columns, as much as possible on few pages |
+| `slides` | presentations | 16:9 or 4:3, section slides, agenda, page numbers, progress bar |
+| `poster` | conference posters | A3 to A0, the A4 design scaled up |
+| `onepager` | fact sheets, project summaries, flyers | big title, key figures in a sidebar, one page |
+| `worksheet` | worksheets, exams | numbered exercises with points, a points table that adds itself up, a solution sheet from the same file |
+| `blank` (`swiss`) | anything else: programmes, invitations, price lists, notes | the design without a fixed structure; you arrange the page from [building blocks](#building-blocks) |
+
+All of them can be in **English, German, French or Italian**. Labels like
+"Contents", "Page" or "Enclosures", dates and hyphenation follow the
+language you set.
+
+---
+
+## Quick start
+
+About ten minutes, once. After that, a new document is one command.
+
+### 1. Install Typst
+
+Typst 0.15 or newer.
 
 ```sh
-git clone <repo-url> ~/projects/typst-swiss
+brew install typst          # macOS (with Homebrew)
+```
+
+On Linux use your package manager, `cargo install --locked typst-cli`, or
+download a binary from the [Typst releases](https://github.com/typst/typst/releases).
+Check with `typst --version`.
+
+### 2. Get typst-swiss
+
+```sh
+git clone https://github.com/lucio-orlando/typst-swiss.git ~/projects/typst-swiss
 ~/projects/typst-swiss/bin/swiss install
 ```
 
-`swiss install` does two things:
-
-1. It **symlinks** the repo into Typst's local package directory:
-   - macOS: `~/Library/Application Support/typst/packages/local/swiss/0.1.0`
-   - Linux: `${XDG_DATA_HOME:-~/.local/share}/typst/packages/local/swiss/0.1.0`
-   - If `TYPST_PACKAGE_PATH` is set, that path is used instead.
-2. It links the CLI to `~/.local/bin/swiss` (skip with
-   `swiss install --no-bin`). If `~/.local/bin` is not on your `PATH`, the
-   script tells you what to add to your shell profile.
-
-Check with `swiss doctor`. Remove with `swiss uninstall`.
-
-### Updating
+`swiss install` makes the library known to Typst and puts the `swiss`
+command into `~/.local/bin`. If that folder is not on your `PATH` yet, it
+prints the line to add to your shell profile (`~/.zshrc` or `~/.bashrc`).
+Open a new terminal afterwards. Optional but handy: Tab completion for the
+command, with one more line in the same file:
 
 ```sh
-git -C ~/projects/typst-swiss pull
+eval "$(swiss completions zsh)"     # in ~/.zshrc (bash: completions bash, in ~/.bashrc)
 ```
 
-Because the package is a symlink, the update takes effect in every project
-immediately. If an update raises the version in `typst.toml` (e.g. to
-`0.2.0`), run `swiss install` once and bump the import in your documents.
-The old link (`…/swiss/0.1.0`) stays in place and also points to the repo,
-i.e. to the new code. To freeze a document on an old release, copy a
-checkout of that tag into the package directory instead.
-
-### Fonts
-
-Inter (Regular, Bold, plus Italic for bibliographies) ships in
-[`fonts/`](fonts) together with its [OFL licence](fonts/OFL.txt).
-`swiss build` / `swiss watch` pass `--font-path` automatically. When calling
-`typst` directly, add `--font-path ~/projects/typst-swiss/fonts`, set
-`TYPST_FONT_PATHS`, or install Inter system-wide. Without Inter the library
-falls back to Helvetica Neue → Helvetica → Arial.
-
----
-
-## CLI `swiss`
-
-```text
-swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
-swiss edit [file|dir]            small editor with swiss completion, builds on save
-swiss build [file|dir] [args]    compile to PDF (default: main.typ)
-swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
-swiss png [file|dir] [args]      export every page as PNG
-swiss open [file|dir]            open the PDF (builds it first if it is missing or old)
-swiss list                       available templates
-
-swiss install [--no-bin]         link the repo as @local/swiss (+ CLI into ~/.local/bin)
-swiss uninstall                  remove the links again
-swiss update                     git pull the library, relink if the version changed
-swiss doctor                     check typst, fonts, package and CLI (exit 1 on problems)
-swiss completions [zsh|bash]     tab completion for your shell
-swiss examples                   rebuild examples/ and the docs/ screenshots
-swiss help [command]             overview, or details on one command
-```
+Check that everything is in place:
 
 ```sh
-swiss new                        # pick a template from a menu, Tab completes the folder
-swiss new cv ~/Documents/cv
-swiss new blank ~/Documents/flyer   # no fixed structure, build your own layout
-cd ~/Documents/cv
-swiss watch --open               # opens the PDF and updates it on every save
-```
-
-Extra arguments are passed straight to Typst, e.g.
-`swiss build main.typ out.pdf --pages 1` or `swiss png --ppi 300`.
-
-Useful ones:
-
-- `swiss build --pdf-standard a-2b` — archival PDF/A, often required when
-  submitting a thesis.
-- `swiss build --pdf-standard ua-1` — accessible, tagged PDF/UA. Typst then
-  insists on alt text for every image (`image(.., alt: "…")`) and equation
-  (`math.equation(alt: "…", block: true, $ … $)`).
-- `swiss build main.typ solutions.pdf --input solutions=true` — the
-  solution sheet of a `worksheet`.
-
-`swiss new` copies the scaffold from [`scaffolds/`](scaffolds), pins the
-import to the current version, and checks everything before it writes: it
-refuses unknown templates (with a "did you mean"), non-empty folders, files
-in the way and folders inside the library repo. Typos in commands get a
-suggestion too, and every command checks for Typst 0.15 or newer.
-
-### Tab completion
-
-Add one line to your shell profile:
-
-```sh
-eval "$(swiss completions zsh)"     # ~/.zshrc
-eval "$(swiss completions bash)"    # ~/.bashrc
-```
-
-Tab then completes commands, template names after `swiss new`, `.typ`
-files and folders, and common Typst flags (`--open`, `--pages`, `--input`,
-`--pdf-standard`, …).
-
-### `swiss edit` — editor with completion
-
-A small terminal editor in the spirit of nano, made for these documents:
-
-```sh
-swiss edit              # main.typ in the current folder
-swiss edit data.yaml    # the CV's data
+swiss doctor
 ```
 
 ```text
- swiss edit  main.typ *                                            Ln 22, Col 5
-14    examiners: ("First Last",),
-15    place: "City",
-16    date: auto,
-17    // logo: path("logo.svg"),
-18     footnotes   "margin"             param  thesis.],
-19     focus       focus(body)       function  Deutsch.]),
-20     format-date format-date(t, d) function
-21     footnote    footnote[body]       typst
-22    fo
- ✓ main.pdf  0.1 s
- footnotes: "margin" (default) | "page"
-^S Save ^Q Quit Tab Complete ^F Find ^G Line ^Z Undo ^K Cut ^U Paste ^O PDF
+  repo      ~/projects/typst-swiss (swiss 0.1.0)
+  typst     0.15.1
+  fonts     Inter (~/projects/typst-swiss/fonts)
+  package   @local/swiss:0.1.0 -> ~/projects/typst-swiss
+  cli       ~/.local/bin/swiss
+  editor    swiss edit (Python 3.9)
 ```
 
-- **Tab completes what fits at the cursor**: functions after `#`
-  (`#side` → `#sidenote[]`; `#thes` → `#show: thesis.with(…)`), the
-  parameters of the call you are in (already used ones are left out), their
-  allowed values (`footnotes:` → `"margin"`, `"page"`), design tokens inside
-  `tokens: ( … )`, the import line, and the keys of a CV `data.yaml`
-  (`sections`, `entries`, `bullets`, …).
-- The line above the shortcuts describes the function or parameter under
-  the cursor. Everything is read from the library source and its `///`
-  comments, so new templates and parameters show up without changes to the
-  editor.
-- **Every save builds the PDF**; errors are marked in the margin, `Ctrl+N`
-  jumps to them, `Ctrl+O` opens the PDF.
-- Keys: `Ctrl+S` save · `Ctrl+Q` quit · `Ctrl+Z`/`Ctrl+Y` undo/redo ·
-  `Ctrl+F` find · `Ctrl+G` go to line · `Ctrl+K`/`Ctrl+U` cut/paste lines ·
-  `Ctrl+D` duplicate line · `F1` all keys. Pasting keeps indentation as is.
-
-Needs `python3` 3.9 or newer (macOS ships it); no packages to install.
-
-### Autocomplete in other editors
-
-For VS Code, Zed, Neovim, Helix and others, use the Typst language server [Tinymist](https://github.com/Myriad-Dreamin/tinymist)
-(extensions for VS Code, Zed, Neovim, Helix and others). It reads the
-installed `@local/swiss` package, so typing `#show: thesis.with(` suggests its
-parameters and shows the documentation comments. Add the fonts in its
-settings (`tinymist.fontPaths`: the repo's `fonts/` folder) to get the same
-output as `swiss build`.
-
-### Tests
+### 3. Make your first document
 
 ```sh
-tests/cli.sh                                                # every command, in a temporary HOME
-python3 -m unittest discover -s tests -p 'editor_test.py'   # completion + typing into the editor
+swiss new letter ~/Documents/my-letter
+cd ~/Documents/my-letter
+swiss watch --open
 ```
 
-CI runs both, `shellcheck` and a build of all examples on Linux and macOS
-for every push.
+- `swiss new letter …` creates the folder with a filled-in starter file,
+  `main.typ`. Run `swiss new` without anything to choose from a menu, and
+  `swiss list` to see all templates.
+- `swiss watch --open` builds `main.pdf`, opens it, and rebuilds it every
+  time you save. Leave it running.
+
+Now open `main.typ` in any text editor (TextEdit in plain-text mode, VS
+Code, nano, …) or with `swiss edit`. Change the name and the text, save, and
+the PDF updates. That is the whole workflow.
+
+### 4. Next steps
+
+- Read [How a document works](#how-a-document-works) to understand the
+  file you just edited (five minutes).
+- Uncomment the options in the starter file: every template lists its
+  most useful settings there as `// comments`.
+- Look up a template in [Templates in detail](#templates-in-detail) for
+  all its settings.
 
 ---
 
-## Design rules and tokens
+## How a document works
 
-All design decisions live in [`src/tokens.typ`](src/tokens.typ):
-
-| Token | Default | Meaning |
-|---|---|---|
-| `unit` | `4mm` | base unit u; all vertical spacing is a multiple of it |
-| `paper` | `"a4"` | paper size |
-| `margin` | `(left: 24mm, right: 12mm, top: 16mm, bottom: 24mm)` | asymmetric margins (6u / 3u / 4u / 6u) |
-| `columns` | `12` | grid columns |
-| `gutter` | `4mm` | column gutter |
-| `font` | `("Inter", "Helvetica Neue", "Helvetica", "Arial")` | one sans-serif, with fallbacks |
-| `mono` | `("DejaVu Sans Mono",)` | code (built into Typst) |
-| `math` | `("New Computer Modern Math",)` | equations (built into Typst) |
-| `cap` | `0.727` | cap height of the font in em (for the baseline grid) |
-| `size` | `(small: 7.5pt, body: 9pt, large: 13pt, display: 28pt)` | the four type sizes |
-| `pitch` | `(small: 0.875, body: 1, large: 1.5, display: 2.75)` | line pitch per size, in u |
-| `ink` / `gray` / `rule` / `tint` | `#111111` / `#6e6e6e` / `#c4c4c4` / `#f2f2f2` | text, secondary text, rules, fills |
-| `accent` | `#e2001a` (red) | the one accent colour |
-| `lang` / `region` | `"en"` / `none` | language: hyphenation, quotes, generated labels (`en`, `de`, `fr`, `it`) |
-| `hyphenate` | `true` | hyphenation in ragged-right text |
-
-Rules the library enforces:
-
-- **Grid:** placement is expressed in columns, never in lengths
-  (`span-row((3, [Label]), (9, [Content]))`).
-- **Baseline grid:** text hangs from its cap height (`top-edge:
-  "cap-height"`); line spacing is `pitch × unit`, so baselines fall on
-  multiples of u.
-- **Type:** Regular and Bold only, at most four sizes. `_emphasis_` is set
-  in the accent colour instead of italics. Italics only appear in
-  bibliographies, where citation styles require them.
-- **Setting:** flush left, ragged right, never centred, never justified.
-
-### Overriding tokens per document
-
-Every template accepts `tokens:` (deep-merged over the defaults, so you
-only list what changes) and `accent:` as a shortcut:
+Every document is a folder with a `main.typ` file (and sometimes a few
+more, like `data.yaml` for the CV or a photo). A `main.typ` has three
+parts:
 
 ```typst
-#show: report.with(
-  title: "…",
-  accent: rgb("#0055a4"),
-  tokens: (
-    size: (body: 9.5pt),            // the other sizes stay
-    font: ("Helvetica Neue",),
-    margin: (left: 30mm),           // top/right/bottom stay
-    lang: "de", region: "ch",       // Swiss German labels and «quotes»
-  ),
+#import "@local/swiss:0.1.0": *        // 1. load the library
+
+#show: report.with(                    // 2. choose a template and fill in its settings
+  title: "Grids and Legibility",
+  authors: ("Max Muster",),
+  date: auto,                          //    auto = today
+  accent: rgb("#0055a4"),              //    blue instead of red
 )
+
+= Introduction                         // 3. your content
+The grid gives every page the *same* order.
 ```
 
-To share one look across several documents, define your own token set:
+1. **The import line** loads typst-swiss. `swiss new` writes it for you.
+2. **The `#show:` line** picks the template (`report`, `cv`, `letter`, …)
+   and its settings, written as `name: value,`. All settings are optional;
+   leave out what you do not need. Lines starting with `//` are comments:
+   remove the `//` to switch an option on.
+3. **Everything after it** is your content, written in Typst markup.
 
-```typst
-// house-style.typ
-#import "@local/swiss:0.1.0": make-tokens
-#let house = make-tokens(accent: rgb("#007a5e"), unit: 3.5mm)
+### Writing text
 
-// main.typ
-#import "@local/swiss:0.1.0": *
-#import "house-style.typ": house
-#show: letter.with(tokens: house, …)
-```
+The few things you need most:
 
-### Showing the grid
+| You write | You get |
+|---|---|
+| `= Heading`, `== Subheading` | headings (numbered in reports and theses) |
+| a blank line | a new paragraph |
+| `*bold*` | **bold** |
+| `_highlight_` | text in the accent colour (this design uses colour instead of italics) |
+| `- item` / `+ item` | bullet list / numbered list |
+| `\` at the end of a line | line break |
+| `#link("https://example.com")[a link]` | a clickable link |
+| `#image("photo.jpg", width: 50%)` | an image from the document folder |
+| `#footnote[More detail.]` | a footnote |
+| `$a^2 + b^2 = c^2$` | maths |
+| `@muster2024` | a citation, with a bibliography file |
+| `name\@example.com` | an e-mail address in the text (a bare `@` starts a citation) |
+| `// note to self` | a comment, not printed |
 
-```typst
-#set page(background: grid-overlay())   // before the #show line!
-#show: cv.with(…)
-```
+The [Typst documentation](https://typst.app/docs/reference/syntax/) has
+the full syntax: tables, figures, maths and more.
 
-In the free document `swiss` it is an option: `show-grid: true`.
+### Settings: values you will see
+
+| Value | Meaning |
+|---|---|
+| `"text"` | a piece of text, read as markup: `"*Bold* name"` works |
+| `[text]` | content, can hold anything: `[Line one \ Line two]` |
+| `auto` | let the template decide (e.g. `date: auto` is today) |
+| `none` | switch off (e.g. `footer: none`) |
+| `true` / `false` | on / off |
+| `("a", "b")` | a list; a list with one item needs a comma: `("a",)` |
+| `(Client: "Muster AG", Year: "2026")` | pairs of label and value |
+| `path("logo.svg")` | a file next to your `main.typ`, for logos, photos and bibliographies (see below) |
+| `rgb("#0055a4")` | a colour |
+| `12mm`, `9pt`, `50%` | lengths |
+
+**Files you pass to a template** (`photo`, `logo`, `bibliography`) are
+written as `path("photo.jpg")`, not just `"photo.jpg"`. A plain string
+would be looked up inside the library instead of in your folder. The
+templates stop with a clear message if you forget.
 
 ---
 
-## Templates
+## Common tasks
 
-All templates work as a show rule (`#show: xyz.with(...)`, followed by the
-content). Strings from YAML or parameters are read as Typst markup
-(`*bold*`, `_accent_`, `#link(...)`).
+**Change the accent colour**
 
-**Paths** (photo, logo, bibliography) must always be passed as
-`path("…")` from your own document, not as plain strings: a string would
-be resolved *inside the package*, `path()` relative to the file it is
-written in.
+```typst
+#show: cv.with(data: data, accent: rgb("#0055a4"))
+```
+
+**Write in German, French or Italian.** Labels, dates, quotes and
+hyphenation follow:
+
+```typst
+#show: letter.with(…, tokens: (lang: "de", region: "ch"))   // «Swiss quotes», 12. März 2026
+```
+
+**Bigger or smaller text**
+
+```typst
+#show: report.with(…, tokens: (size: (body: 10pt)))
+```
+
+**Add a photo or logo**
+
+```typst
+#show: cv.with(data: data, photo: path("photo.jpg"))
+#show: report.with(…, logo: path("logo.svg"))
+```
+
+**A two-column CV** (photo, contact and short sections in a narrow
+column): put those sections under `sidebar:` instead of `sections:` in
+`data.yaml`. See [`cv`](#cv--curriculum-vitae).
+
+**Something no template covers**
+
+```sh
+swiss new blank ~/Documents/programme
+```
+
+This gives you the page, fonts and headings without a fixed structure. You
+arrange the content with [building blocks](#building-blocks) such as
+`span-row((8, [text]), (4, [note]))`: 8 grid columns for the text, 4 for
+the note. Add `show-grid: true` to see the columns while you work. See
+[`swiss`](#swiss--free-document-from-scratch).
+
+**Split a long document into several files**
+
+```typst
+#include "chapters/introduction.typ"
+#include "chapters/method.typ"
+```
+
+The `thesis` starter is already set up like this.
+
+**Citations and a bibliography.** Put your sources in a `.bib` file
+(exported from Zotero, Citavi, Mendeley …), then cite them as `@key`:
+
+```typst
+#show: thesis.with(…, bibliography: path("refs.bib"), citation-style: "apa")
+```
+
+**One look for all your documents**: see
+[Overriding tokens](#overriding-tokens-per-document).
+
+**A PDF for archiving or submission** (PDF/A, often required for theses):
+
+```sh
+swiss build --pdf-standard a-2b
+```
+
+**Images of the pages** (e.g. for a website): `swiss png --ppi 200`.
+
+**The solution sheet of a worksheet**:
+`swiss build main.typ solutions.pdf --input solutions=true`.
+
+---
+
+## Templates in detail
+
+All templates work the same way: `#show: name.with(settings)`, then the
+content. Every setting is optional. Strings from parameters or YAML are
+read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
+passed as `path("…")`.
 
 ### `swiss` — free document, from scratch
 
@@ -764,8 +808,13 @@ fields, and answer space. The same source gives the solution sheet:
 
 ## Building blocks
 
-For your own layouts or additions inside documents. All of them read the
-tokens of the surrounding template.
+Small pieces for your own layouts (with `swiss new blank`) or for additions
+inside any template. They all follow the design of the surrounding
+document: colours, sizes and grid.
+
+The most important one is `span-row`: it puts content side by side on the
+12-column grid. `span-row((8, [Text]), (4, [Note]))` gives the text 8
+columns and the note the remaining 4.
 
 | Function | |
 |---|---|
@@ -790,7 +839,302 @@ tokens of the surrounding template.
 
 ---
 
-## Repo structure
+## The design
+
+The **Swiss Style** (also International Typographic Style) comes from
+Swiss graphic design of the 1950s and 60s: posters, signage and books
+built on a strict grid, with one sans-serif typeface, flush-left text and
+very few colours. It is calm, readable and easy to scan, which is exactly
+what CVs, reports and slides need.
+
+The library turns these ideas into rules every template follows:
+
+- **Grid:** the page has 12 columns. Everything is placed in whole
+  columns, never at arbitrary positions
+  (`span-row((3, [Label]), (9, [Content]))`).
+- **Baseline grid:** all vertical spacing is a multiple of one unit
+  (4 mm), so lines of text sit at the same heights across the page.
+- **Type:** one typeface ([Inter](https://rsms.me/inter/)), Regular and
+  Bold only, at most four sizes. Emphasis uses the accent colour instead
+  of italics (italics appear only in bibliographies, where citation styles
+  require them).
+- **Setting:** flush left, ragged right, never centred, never justified.
+- **Colour:** black and grey, plus a single accent colour (red by default).
+- **Margins:** deliberately asymmetric, wider on the left.
+
+### Tokens
+
+All of these values live in one place, [`src/tokens.typ`](src/tokens.typ),
+as *tokens*. Change a token and every element that uses it follows.
+
+| Token | Default | Meaning |
+|---|---|---|
+| `unit` | `4mm` | base unit u; all vertical spacing is a multiple of it |
+| `paper` | `"a4"` | paper size |
+| `margin` | `(left: 24mm, right: 12mm, top: 16mm, bottom: 24mm)` | asymmetric margins (6u / 3u / 4u / 6u) |
+| `columns` | `12` | grid columns |
+| `gutter` | `4mm` | column gutter |
+| `font` | `("Inter", "Helvetica Neue", "Helvetica", "Arial")` | one sans-serif, with fallbacks |
+| `mono` | `("DejaVu Sans Mono",)` | code (built into Typst) |
+| `math` | `("New Computer Modern Math",)` | equations (built into Typst) |
+| `cap` | `0.727` | cap height of the font in em (for the baseline grid) |
+| `size` | `(small: 7.5pt, body: 9pt, large: 13pt, display: 28pt)` | the four type sizes |
+| `pitch` | `(small: 0.875, body: 1, large: 1.5, display: 2.75)` | line pitch per size, in u |
+| `ink` / `gray` / `rule` / `tint` | `#111111` / `#6e6e6e` / `#c4c4c4` / `#f2f2f2` | text, secondary text, rules, fills |
+| `accent` | `#e2001a` (red) | the one accent colour |
+| `lang` / `region` | `"en"` / `none` | language: hyphenation, quotes, generated labels (`en`, `de`, `fr`, `it`) |
+| `hyphenate` | `true` | hyphenation in ragged-right text |
+
+### Overriding tokens per document
+
+Every template accepts `tokens:` (deep-merged over the defaults, so you
+only list what changes) and `accent:` as a shortcut:
+
+```typst
+#show: report.with(
+  title: "…",
+  accent: rgb("#0055a4"),
+  tokens: (
+    size: (body: 9.5pt),            // the other sizes stay
+    font: ("Helvetica Neue",),
+    margin: (left: 30mm),           // top/right/bottom stay
+    lang: "de", region: "ch",       // Swiss German labels and «quotes»
+  ),
+)
+```
+
+To share one look across several documents, define your own token set:
+
+```typst
+// house-style.typ
+#import "@local/swiss:0.1.0": make-tokens
+#let house = make-tokens(accent: rgb("#007a5e"), unit: 3.5mm)
+
+// main.typ
+#import "@local/swiss:0.1.0": *
+#import "house-style.typ": house
+#show: letter.with(tokens: house, …)
+```
+
+### Showing the grid
+
+```typst
+#set page(background: grid-overlay())   // before the #show line!
+#show: cv.with(…)
+```
+
+In the free document `swiss` it is an option: `show-grid: true`.
+
+---
+
+## The `swiss` command
+
+```text
+swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
+swiss edit [file|dir]            small editor with swiss completion, builds on save
+swiss build [file|dir] [args]    compile to PDF (default: main.typ)
+swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
+swiss png [file|dir] [args]      export every page as PNG
+swiss open [file|dir]            open the PDF (builds it first if it is missing or old)
+swiss list                       available templates
+
+swiss install [--no-bin]         link the repo as @local/swiss (+ CLI into ~/.local/bin)
+swiss uninstall                  remove the links again
+swiss update                     git pull the library, relink if the version changed
+swiss doctor                     check typst, fonts, package and CLI (exit 1 on problems)
+swiss completions [zsh|bash]     tab completion for your shell
+swiss examples                   rebuild examples/ and the docs/ screenshots
+swiss help [command]             overview, or details on one command
+```
+
+```sh
+swiss new                        # pick a template from a menu, Tab completes the folder
+swiss new cv ~/Documents/cv
+swiss new blank ~/Documents/flyer   # no fixed structure, build your own layout
+cd ~/Documents/cv
+swiss watch --open               # opens the PDF and updates it on every save
+```
+
+Extra arguments are passed straight to Typst, e.g.
+`swiss build main.typ out.pdf --pages 1` or `swiss png --ppi 300`.
+
+Useful ones:
+
+- `swiss build --pdf-standard a-2b` — archival PDF/A, often required when
+  submitting a thesis.
+- `swiss build --pdf-standard ua-1` — accessible, tagged PDF/UA. Typst then
+  insists on alt text for every image (`image(.., alt: "…")`) and equation
+  (`math.equation(alt: "…", block: true, $ … $)`).
+- `swiss build main.typ solutions.pdf --input solutions=true` — the
+  solution sheet of a `worksheet`.
+
+`swiss new` copies the scaffold from [`scaffolds/`](scaffolds), pins the
+import to the current version, and checks everything before it writes: it
+refuses unknown templates (with a "did you mean"), non-empty folders, files
+in the way and folders inside the library repo. Typos in commands get a
+suggestion too, and every command checks for Typst 0.15 or newer.
+
+### Tab completion
+
+Add one line to your shell profile:
+
+```sh
+eval "$(swiss completions zsh)"     # ~/.zshrc
+eval "$(swiss completions bash)"    # ~/.bashrc
+```
+
+Tab then completes commands, template names after `swiss new`, `.typ`
+files and folders, and common Typst flags (`--open`, `--pages`, `--input`,
+`--pdf-standard`, …).
+
+### `swiss edit` — editor with completion
+
+A small terminal editor in the spirit of nano, made for these documents.
+You do not need it: any text editor works, `swiss edit` just knows the
+templates and their settings.
+
+```sh
+swiss edit              # main.typ in the current folder
+swiss edit data.yaml    # the CV's data
+```
+
+```text
+ swiss edit  main.typ *                                            Ln 22, Col 5
+14    examiners: ("First Last",),
+15    place: "City",
+16    date: auto,
+17    // logo: path("logo.svg"),
+18     footnotes   "margin"             param  thesis.],
+19     focus       focus(body)       function  Deutsch.]),
+20     format-date format-date(t, d) function
+21     footnote    footnote[body]       typst
+22    fo
+ ✓ main.pdf  0.1 s
+ footnotes: "margin" (default) | "page"
+^S Save ^Q Quit Tab Complete ^F Find ^G Line ^Z Undo ^K Cut ^U Paste ^O PDF
+```
+
+- **Tab completes what fits at the cursor**: functions after `#`
+  (`#side` → `#sidenote[]`; `#thes` → `#show: thesis.with(…)`), the
+  parameters of the call you are in (already used ones are left out), their
+  allowed values (`footnotes:` → `"margin"`, `"page"`), design tokens inside
+  `tokens: ( … )`, the import line, and the keys of a CV `data.yaml`
+  (`sections`, `entries`, `bullets`, …).
+- The line above the shortcuts describes the function or parameter under
+  the cursor. Everything is read from the library source and its `///`
+  comments, so new templates and parameters show up without changes to the
+  editor.
+- **Every save builds the PDF**; errors are marked in the margin, `Ctrl+N`
+  jumps to them, `Ctrl+O` opens the PDF.
+- Keys: `Ctrl+S` save · `Ctrl+Q` quit · `Ctrl+Z`/`Ctrl+Y` undo/redo ·
+  `Ctrl+F` find · `Ctrl+G` go to line · `Ctrl+K`/`Ctrl+U` cut/paste lines ·
+  `Ctrl+D` duplicate line · `F1` all keys. Pasting keeps indentation as is.
+
+Needs `python3` 3.9 or newer (macOS ships it); no packages to install.
+
+### Autocomplete in other editors
+
+For VS Code, Zed, Neovim, Helix and others, use the Typst language server [Tinymist](https://github.com/Myriad-Dreamin/tinymist)
+(extensions for VS Code, Zed, Neovim, Helix and others). It reads the
+installed `@local/swiss` package, so typing `#show: thesis.with(` suggests its
+parameters and shows the documentation comments. Add the fonts in its
+settings (`tinymist.fontPaths`: the repo's `fonts/` folder) to get the same
+output as `swiss build`.
+
+---
+
+## Installation in detail
+
+Requirements: [Typst](https://typst.app) **0.15** or newer, bash (macOS or
+Linux), and for `swiss edit` Python 3.9 or newer (macOS ships it).
+
+`swiss install` does two things:
+
+1. It **symlinks** the repo into Typst's local package directory, which
+   makes `#import "@local/swiss:0.1.0": *` work in any folder:
+   - macOS: `~/Library/Application Support/typst/packages/local/swiss/0.1.0`
+   - Linux: `${XDG_DATA_HOME:-~/.local/share}/typst/packages/local/swiss/0.1.0`
+   - If `TYPST_PACKAGE_PATH` is set, that path is used instead.
+2. It links the CLI to `~/.local/bin/swiss` (skip with
+   `swiss install --no-bin`). If `~/.local/bin` is not on your `PATH`, it
+   tells you what to add to your shell profile.
+
+Running it again is safe. `swiss uninstall` removes both links (only if
+they point to this repo).
+
+### Updating
+
+```sh
+swiss update
+```
+
+This pulls the latest library version. Because the package is a symlink,
+every document uses it immediately. If an update raises the version in
+`typst.toml` (e.g. to `0.2.0`), `swiss update` relinks and tells you;
+bump the import line in your documents when you are ready. The old version
+link stays and also points to the repo, i.e. to the new code. To freeze a
+document on an old release, copy a checkout of that tag into the package
+directory instead.
+
+### Fonts
+
+Inter (Regular, Bold, plus Italic for bibliographies) ships in
+[`fonts/`](fonts) with its [OFL licence](fonts/OFL.txt), so nothing needs
+to be installed. `swiss build`, `watch`, `png` and `edit` add it
+automatically. When calling `typst` directly, add
+`--font-path ~/projects/typst-swiss/fonts`, set `TYPST_FONT_PATHS`, or
+install Inter system-wide. Without Inter the library falls back to
+Helvetica Neue → Helvetica → Arial.
+
+### The Typst web app
+
+The web editor at typst.app cannot see `@local` packages. Upload
+`lib.typ`, the `src/` folder and the fonts into your project there and
+import `#import "lib.typ": *` instead.
+
+---
+
+## Troubleshooting
+
+**`swiss: command not found`**
+`~/.local/bin` is not on your `PATH`. Run
+`~/projects/typst-swiss/bin/swiss install` again: it prints the line to
+add to `~/.zshrc` or `~/.bashrc`. Then open a new terminal.
+
+**`error: package not found (searched for @local/swiss:0.1.0)`**
+The library is not installed for Typst, or the version in the import line
+does not match. Run `swiss install`, then `swiss doctor`, and compare the
+version it shows with your import line.
+
+**`cv: pass the photo as path("photo.jpg") …`**
+Files given to a template must be written as `path("photo.jpg")`, not
+`"photo.jpg"` (see [Settings](#settings-values-you-will-see)).
+
+**`error: file not found (searched at …/photo.jpg)`**
+The file is not where the path says. Paths are relative to the `.typ`
+file in which `path(..)` is written.
+
+**``error: label `<example.ch>` does not exist in the document``**
+An e-mail address in your text: in markup, `@` starts a reference. Write
+`name\@example.com`. A value that is only an address (like the CV
+contact `Email: max@example.ch`) works as it is.
+
+**The PDF does not update.** Is `swiss watch` still running? Typst errors
+appear in that terminal; the PDF keeps the last good version until the
+error is fixed. `swiss edit` marks errors in the margin.
+
+**The fonts look different from the screenshots.** You probably called
+`typst` directly without the bundled fonts. Use `swiss build`, or see
+[Fonts](#fonts).
+
+**Something else.** `swiss doctor` checks Typst, the fonts, the package
+link and the CLI, and says what to do for each problem.
+
+---
+
+## For contributors
+
+### Repo structure
 
 ```text
 typst-swiss/
@@ -810,13 +1154,36 @@ typst-swiss/
 ├── fonts/                Inter + OFL licence
 ├── bin/swiss             CLI
 ├── bin/swiss_edit.py     swiss edit (terminal editor)
-├── tests/                CLI and editor tests
+├── tests/                CLI, template option and editor tests
 └── .github/workflows/    CI: shellcheck, tests, example builds
 ```
 
 The examples import the library relatively (`../../lib.typ`) so they build
-without installation; `swiss examples` handles this with `--root`. Your own
-documents always use `@local/swiss:<version>`.
+without installation; `swiss examples` rebuilds them and the screenshots.
+Documents of your own always use `@local/swiss:<version>`.
+
+### Adding a template
+
+1. `src/templates/<name>.typ` with `#let <name>(…, tokens: (:), accent: auto, body)`.
+   Document it with `///` comments: the first line is the summary, then
+   one `- param: …` line per parameter. Allowed values come first, as
+   `"a" (default) | "b"`, so `swiss edit` can offer them.
+2. Export it in `lib.typ`.
+3. `scaffolds/<name>/main.typ` whose first line is
+   `// swiss:<name> — short description` (shown by `swiss list`).
+4. `examples/<name>/main.typ` with fictional data, then `swiss examples`.
+5. A `tests/options/<name>.typ` that uses the options, and a section in
+   this README.
+
+### Tests
+
+```sh
+tests/cli.sh                                                # every command, in a temporary HOME
+python3 -m unittest discover -s tests -p 'editor_test.py'   # completion + typing into the editor
+```
+
+CI runs both, `shellcheck` and a build of all examples on Linux and macOS
+for every push.
 
 ## Licence
 
