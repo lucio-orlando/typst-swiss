@@ -588,6 +588,10 @@ cmd_examples() {
       info "examples/$name/$name-$suffix.pdf"
     done < <(sed -n 's#^// variant: *##p' "$d/main.typ")
   done
+  # The README banner is set from the example PDFs built above.
+  typst compile --root "$REPO" --font-path "$FONTS" --ppi 180 \
+    "$REPO/docs/hero.typ" "$REPO/docs/hero.png"
+  info "docs/hero.png"
 }
 
 cmd_doctor() {

@@ -1,5 +1,7 @@
 # typst-swiss
 
+![typst-swiss: Swiss Style documents from plain text, with real pages of the CV, letter, report, thesis, slides, poster and other templates](docs/hero.png)
+
 **Clean, consistent PDF documents in the Swiss Style, written as plain
 text.** CVs, letters, reports, theses, slides, posters, fact sheets,
 worksheets, exam summaries, or anything else, all in one design: a
@@ -8,20 +10,11 @@ worksheets, exam summaries, or anything else, all in one design: a
 You write the content. The design and spacing are already done, and every
 document you make looks like it belongs to the same family.
 
-| CV | Report | | Letter | Summary |
-|---|---|---|---|---|
-| ![cv](docs/cv-1.png) | ![report](docs/report-1.png) | ![report](docs/report-3.png) | ![letter](docs/letter-1.png) | ![summary](docs/summary-1.png) |
+![swiss ui: the settings on the left, the CV as a form in the middle, and the page with its grid on the right](docs/screens/swiss-ui.jpg)
 
-| Thesis | | | Poster | One-pager | Worksheet |
-|---|---|---|---|---|---|
-| ![thesis](docs/thesis-1.png) | ![thesis](docs/thesis-5.png) | ![thesis](docs/thesis-7.png) | ![poster](docs/poster-1.png) | ![onepager](docs/onepager-1.png) | ![worksheet](docs/worksheet-1.png) |
-
-| Slides | | | | Your own layout |
-|---|---|---|---|---|
-| ![slides](docs/slides-1.png) | ![slides](docs/slides-4.png) | ![slides](docs/slides-6.png) | ![slides](docs/slides-7.png) | ![blank](docs/blank-1.png) |
-
-Every example above is a real PDF made from a short text file, all with
-fictional data. Open them in [`examples/`](examples).
+**`swiss ui`**, the editor in the browser: every setting a form field, the
+CV as a form, and the pages next to it, updated as you type. Here with the
+grid shown. Prefer a text editor? Every document is a plain `.typ` file.
 
 **Contents**
 
@@ -97,6 +90,21 @@ anywhere on your computer and points to the library with one line.
 All of them can be in **English, German, French or Italian**. Labels like
 "Contents", "Page" or "Enclosures", dates and hyphenation follow the
 language you set.
+
+| CV | Report | | Letter | Summary |
+|---|---|---|---|---|
+| ![cv](docs/cv-1.png) | ![report](docs/report-1.png) | ![report](docs/report-3.png) | ![letter](docs/letter-1.png) | ![summary](docs/summary-1.png) |
+
+| Thesis | | | Poster | One-pager | Worksheet |
+|---|---|---|---|---|---|
+| ![thesis](docs/thesis-1.png) | ![thesis](docs/thesis-5.png) | ![thesis](docs/thesis-7.png) | ![poster](docs/poster-1.png) | ![onepager](docs/onepager-1.png) | ![worksheet](docs/worksheet-1.png) |
+
+| Slides | | | | Your own layout |
+|---|---|---|---|---|
+| ![slides](docs/slides-1.png) | ![slides](docs/slides-4.png) | ![slides](docs/slides-6.png) | ![slides](docs/slides-7.png) | ![blank](docs/blank-1.png) |
+
+Every page here is a real PDF made from a short text file, all with
+fictional data. Open them in [`examples/`](examples).
 
 ---
 
@@ -1024,7 +1032,9 @@ swiss ui ~/Documents/cv  # or any document folder
 swiss ui ~/Documents/new # a new folder: choose a template first
 ```
 
-![swiss ui](docs/screens/swiss-ui.jpg)
+![swiss ui with a report: settings on the left, the text with coloured headings in the middle, the title page on the right](docs/screens/swiss-ui-text.jpg)
+
+The CV form with the grid shown is at the [top of this page](#typst-swiss).
 
 - **Settings** (left): every setting of the template in plain words,
   grouped into Content, Look, Page & layout, Structure and Advanced, with
@@ -1233,7 +1243,7 @@ typst-swiss/
 │                         report, slides, summary, thesis, worksheet
 ├── scaffolds/            starter files per template (for swiss new)
 ├── examples/             examples with fictional data + rendered PDFs
-├── docs/                 README screenshots (swiss examples)
+├── docs/                 README images: hero.typ banner, page screenshots (swiss examples)
 ├── fonts/                Inter + OFL licence
 ├── bin/swiss             CLI
 ├── bin/swiss_edit.py     swiss edit (terminal editor)
@@ -1244,7 +1254,10 @@ typst-swiss/
 ```
 
 The examples import the library relatively (`../../lib.typ`) so they build
-without installation; `swiss examples` rebuilds them and the screenshots.
+without installation; `swiss examples` rebuilds them, the page
+screenshots, and the banner at the top of this README (`docs/hero.typ`,
+set from the example PDFs). The `swiss ui` screenshots in `docs/screens/`
+are taken by hand, at 1440 × 820 and 2× pixel density.
 Documents of your own always use `@local/swiss:<version>`.
 
 ### Adding a template
