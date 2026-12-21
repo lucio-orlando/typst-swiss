@@ -95,6 +95,8 @@ abs_path() {
 }
 
 expand_tilde() {
+  # The patterns match a literal ~ the user typed; it is expanded here.
+  # shellcheck disable=SC2088
   case "$1" in
     "~") printf '%s\n' "$HOME" ;;
     "~/"*) printf '%s/%s\n' "$HOME" "${1#\~/}" ;;

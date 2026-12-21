@@ -16,6 +16,8 @@ export PATH="$HOME/.local/bin:$PATH"
 export NO_COLOR=1
 mkdir -p "$HOME"
 VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$REPO/typst.toml")"
+# Used inside the check '…' conditions, which shellcheck cannot see.
+# shellcheck disable=SC2034
 PKG="$TYPST_PACKAGE_PATH/local/swiss/$VERSION"
 
 pass=0
@@ -113,6 +115,8 @@ run ui nowhere/main.typ;        expect_fail "ui refuses a missing file"
 "$SWISS" ui "$TMP/docs/cv" --no-open > "$TMP/ui.log" 2>&1 < /dev/null &
 UIPID=$!
 for _ in $(seq 1 100); do grep -q "http://" "$TMP/ui.log" && break; sleep 0.1; done
+# Used inside the check '…' conditions, which shellcheck cannot see.
+# shellcheck disable=SC2034
 URL="$(grep -o 'http://[^ ]*' "$TMP/ui.log" | head -n1)"
 OUT="$(cat "$TMP/ui.log")"
 check "ui starts and prints its address" '[ -n "$URL" ]'
