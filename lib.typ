@@ -2,7 +2,7 @@
 //   #import "@local/swiss:0.1.0": *
 
 // Tokens
-#import "src/tokens.typ": defaults, make-tokens, merge, theme, pitch, leading, line-gap
+#import "src/tokens.typ": defaults, make-tokens, merge, scale-tokens, theme, pitch, leading, line-gap
 
 // Grid
 #import "src/grid.typ": span-row, span-width, columns-from, grid-overlay, tracks, hang-width
@@ -10,7 +10,7 @@
 // Components
 #import "src/components.typ": (
   type-size, muted, accent, vu, hrule, label-row, meta-list, marker, tag-line,
-  callout, md, auto-link,
+  callout, stat, split, md, auto-link,
 )
 #import "src/i18n.typ": format-date
 
@@ -21,3 +21,4 @@
 #import "src/templates/letter.typ": letter
 #import "src/templates/summary.typ": summary
 #import "src/templates/thesis.typ": thesis
+#import "src/templates/slides.typ": slides, statement, focus, full-image

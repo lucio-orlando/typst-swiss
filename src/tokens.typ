@@ -85,3 +85,18 @@
 /// distance is exactly `(n + 1)` units: `n = 0` reads as the next line,
 /// `n = 1` as one empty line.
 #let line-gap(t, n, key: "body") = leading(t, key) + t.unit * n
+
+/// Scale every length token by `k` (unit, gutter, margins, type sizes).
+/// Used for large formats: `scale-tokens(t, 2)` turns an A4 design into A2.
+#let scale-tokens(t, k) = {
+  let out = t
+  out.insert("unit", t.unit * k)
+  out.insert("gutter", t.gutter * k)
+  let m = (:)
+  for (key, value) in t.margin { m.insert(key, value * k) }
+  out.insert("margin", m)
+  let s = (:)
+  for (key, value) in t.size { s.insert(key, value * k) }
+  out.insert("size", s)
+  out
+}

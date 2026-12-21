@@ -249,3 +249,23 @@
     },
   )
 }
+
+/// Key figure: a large number with a short label underneath.
+///   #stat("87 %", [of readers preferred the grid layout])
+#let stat(value, label, fill: auto) = context {
+  let t = theme.get()
+  block(breakable: false, below: u(t, 2), {
+    set text(hyphenate: false)
+    stack(spacing: u(t, 0.75),
+      text(size: t.size.display, weight: "bold", fill: if fill == auto { t.accent } else { fill }, top-edge: "cap-height", bottom-edge: "baseline", value),
+      text(size: t.size.small, label),
+    )
+  })
+}
+
+/// Two columns on the grid: `left` columns for the first part, the rest
+/// for the second. `#split(5)[Text][Image]`
+#let split(left, a, b) = context {
+  let t = theme.get()
+  span-row-with(t, (left, a), (t.columns - left, b))
+}

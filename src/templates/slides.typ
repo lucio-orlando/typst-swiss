@@ -1,0 +1,181 @@
+// Slides: 16:9 presentations on the same grid and tokens.
+//
+//   = Section        -> section slide (dark, large number)
+//   == Slide title   -> new slide with that title
+// Everything between two headings is the content of one slide.
+
+#import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
+#import "../grid.typ": span-row-with
+#import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../i18n.typ": format-date
+
+// Presentation defaults; anything in `tokens` still wins.
+#let presentation = (
+  paper: "presentation-16-9",
+  unit: 8mm,
+  gutter: 6mm,
+  margin: (left: 24mm, right: 16mm, top: 14mm, bottom: 18mm),
+  size: (small: 12pt, body: 18pt, large: 28pt, display: 54pt),
+  pitch: (small: 0.625, body: 1, large: 1.375, display: 2.5),
+)
+
+#let _section-state = state("swiss-slides-section", none)
+
+// Pages without running footer: title, section, statement, focus slides.
+#let _plain = <swiss-plain-slide>
+
+// ---- Slide kinds ------------------------------------------------------------
+
+/// A slide with one large statement, set in the display size.
+#let statement(body) = context {
+  let t = theme.get()
+  pagebreak(weak: true)
+  [#metadata(none)#_plain]
+  v(1fr)
+  span-row-with(t, (10, type-size-with(t, "display", weight: "bold", body)))
+  v(1fr)
+  pagebreak(weak: true)
+}
+
+/// A full-bleed accent slide with white text.
+#let focus(body) = context {
+  let t = theme.get()
+  page(fill: t.accent, footer: none, {
+    [#metadata(none)#_plain]
+    set text(fill: white)
+    v(1fr)
+    span-row-with(t, (10, type-size-with(t, "display", weight: "bold", fill: white, body)))
+    v(1fr)
+  })
+}
+
+/// A slide filled edge to edge with an image, optional caption.
+///   #full-image(image("photo.jpg"), caption: [Zurich, 1959])
+#let full-image(img, caption: none) = context {
+  let t = theme.get()
+  page(margin: 0pt, footer: none, {
+    [#metadata(none)#_plain]
+    set image(width: 100%, height: 100%, fit: "cover")
+    img
+    if caption != none {
+      place(bottom + left, dx: t.margin.left, dy: -t.margin.bottom,
+        box(fill: white, inset: u(t, 0.5), text(size: t.size.small, caption)))
+    }
+  })
+}
+
+// ---- Running parts ----------------------------------------------------------
+
+#let _footer(t, title, progress) = context {
+  let n = here().page()
+  if query(_plain).any(m => m.location().page() == n) { return }
+  let total = counter(page).final().first()
+  set text(size: t.size.small, fill: t.gray, hyphenate: false)
+  span-row-with(t,
+    (6, text(weight: "bold", fill: t.ink, md(title))),
+    (4, _section-state.get()),
+    (2, align(end, [#n / #total])),
+  )
+}
+
+#let _progress(t) = context {
+  let n = here().page()
+  let total = counter(page).final().first()
+  if total > 1 and not query(_plain).any(m => m.location().page() == n) {
+    place(bottom + left, rect(width: page.width * n / total, height: 1.5mm, fill: t.accent, stroke: none))
+  }
+}
+
+// ---- Template -------------------------------------------------------------
+
+/// Presentation.
+///
+/// - title, subtitle: shown on the title slide
+/// - author, event: e.g. names / conference or course
+/// - date: auto (today) | datetime | content | none
+/// - logo: path(..) | image(..)
+/// - progress: thin accent progress bar at the bottom
+/// - section-fill: "ink" (default) | "accent" | "none" for section slides
+/// - tokens, accent: design overrides (merged over the presentation defaults)
+#let slides(
+  title: none,
+  subtitle: none,
+  author: none,
+  event: none,
+  date: auto,
+  logo: none,
+  progress: true,
+  section-fill: "ink",
+  tokens: (:),
+  accent: auto,
+  body,
+) = {
+  let t = resolve(merge(presentation, tokens), accent: accent)
+  set document(title: if type(title) == str { title } else { none })
+  show: base.with(t)
+  show: content-rules.with(t)
+  set text(hyphenate: false)
+  set page(
+    footer: _footer(t, title, progress),
+    foreground: if progress { _progress(t) },
+  )
+  set par(spacing: line-gap(t, 0.5))
+  set list(spacing: line-gap(t, 0.25))
+  set enum(spacing: line-gap(t, 0.25))
+  show figure.caption: set text(size: t.size.small, fill: t.gray)
+  show figure: set align(start)
+  set heading(numbering: none)
+  set math.equation(numbering: none)
+
+  // = Section
+  show heading.where(level: 1): it => {
+    _section-state.update(it.body)
+    let fill = if section-fill == "ink" { t.ink } else if section-fill == "accent" { t.accent } else { none }
+    let fg = if fill == none { t.ink } else { white }
+    page(fill: fill, footer: none, context {
+      let num = query(selector(heading.where(level: 1)).before(it.location())).len()
+      [#metadata(none)#_plain]
+      set text(fill: fg)
+      v(1fr)
+      text(size: t.size.large, weight: "bold", fill: if fill == t.accent { white } else { t.accent },
+        if num < 10 { "0" + str(num) } else { str(num) })
+      v(u(t, 1))
+      span-row-with(t, (10, type-size-with(t, "display", weight: "bold", fill: fg, it.body)))
+      v(1fr)
+    })
+  }
+
+  // == Slide title
+  show heading.where(level: 2): it => {
+    pagebreak(weak: true)
+    block(below: u(t, 1.5), {
+      type-size-with(t, "large", weight: "bold", it.body)
+    })
+  }
+  show heading.where(level: 3): it => block(above: u(t, 1), below: u(t, 0.5), text(weight: "bold", fill: t.accent, it.body))
+
+  // ---- Title slide
+  page(footer: none, foreground: none, {
+    [#metadata(none)#_plain]
+    span-row-with(t,
+      (3, if logo != none { if type(logo) == content { logo } else { image(logo, height: u(t, 2), alt: "Logo") } }),
+      (x: 7, span: 6, body: text(size: t.size.small, weight: "bold", if event != none { md(event) })),
+    )
+    v(1fr)
+    hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 1.5))
+    span-row-with(t, (11, {
+      type-size-with(t, "display", weight: "bold", md(title))
+      if subtitle != none {
+        v(u(t, 0.5))
+        type-size-with(t, "large", fill: t.gray, md(subtitle))
+      }
+    }))
+    v(u(t, 2))
+    span-row-with(t,
+      (6, if author != none { md(author) }),
+      (6, text(fill: t.gray, format-date(t, date))),
+    )
+  })
+
+  body
+}
