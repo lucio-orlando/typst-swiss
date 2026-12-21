@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Tests for bin/swiss. Runs in a throw-away HOME and package path, so the
+# real installation is never touched.   Usage: tests/cli.sh
+
+set -uo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+SWISS="$REPO/bin/swiss"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/swiss-test.XXXXXX")"
+TMP="$(cd -P "$TMP" && pwd)"
+trap 'rm -rf "$TMP"' EXIT
+
+export HOME="$TMP/home"
+export TYPST_PACKAGE_PATH="$TMP/packages"
+export PATH="$HOME/.local/bin:$PATH"
+export NO_COLOR=1
+mkdir -p "$HOME"
+VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$REPO/typst.toml")"
+PKG="$TYPST_PACKAGE_PATH/local/swiss/$VERSION"
+
+pass=0
+fail=0
+OUT=""
+CODE=0
+
+run() { # run <args…>: capture output and exit code, never stdin from a tty
+  OUT="$("$SWISS" "$@" 2>&1 < /dev/null)"
+  CODE=$?
+}
+ok() {
+  pass=$((pass + 1))
+  printf '  ok    %s\n' "$1"
+}
+no() {
+  fail=$((fail + 1))
+  printf '  FAIL  %s\n' "$1"
+  printf '%s\n' "$OUT" | sed 's/^/        | /' | head -n 12
+}
+expect_ok()   { if [ "$CODE" -eq 0 ]; then ok "$1"; else no "$1 (exit $CODE)"; fi; }
+expect_fail() { if [ "$CODE" -ne 0 ]; then ok "$1"; else no "$1 (expected failure)"; fi; }
+expect_out()  { case "$OUT" in *"$2"*) ok "$1" ;; *) no "$1 (missing: $2)" ;; esac; }
+check()       { if eval "$2"; then ok "$1"; else no "$1"; fi; }
+
+echo "help and errors"
+run;                    expect_ok "no arguments shows help";        expect_out "help lists new" "swiss new"
+run help build;         expect_ok "help for one command";            expect_out "help build mentions --open" "--open"
+run help completions;   check "help completions is short" '[ "$(printf "%s\n" "$OUT" | wc -l)" -lt 8 ]'
+run --version;          expect_out "version" "swiss $VERSION"
+run biuld;              expect_fail "unknown command fails";         expect_out "typo suggestion" "did you mean 'build'"
+run help nope;          expect_fail "help for unknown command fails"
+run list extra;         expect_fail "list rejects arguments"
+run install --nobin;    expect_fail "install rejects unknown option"; expect_out "install names the option" "--nobin"
+
+echo "install"
+run install --no-bin;   expect_ok "install --no-bin"
+check "package link points to repo" '[ "$(readlink "$PKG")" = "$REPO" ]'
+check "no CLI link with --no-bin" '[ ! -e "$HOME/.local/bin/swiss" ]'
+run install;            expect_ok "install again (idempotent) with CLI"
+check "CLI link created" '[ -L "$HOME/.local/bin/swiss" ]'
+run doctor;             expect_ok "doctor is happy";                  expect_out "doctor shows package" "@local/swiss:$VERSION"
+mkdir -p "$TMP/other-packages/local/swiss/$VERSION"
+OUT="$(TYPST_PACKAGE_PATH="$TMP/other-packages" "$SWISS" install --no-bin 2>&1)"; CODE=$?
+expect_fail "install refuses a real folder in the way"
+
+echo "new"
+for t in $("$SWISS" __templates | cut -d: -f1); do
+  run new "$t" "$TMP/docs/$t"
+  if [ "$CODE" -ne 0 ]; then no "new $t"; continue; fi
+  if (cd "$TMP/docs/$t" && "$SWISS" build >/dev/null 2>&1); then ok "new + build $t"; else OUT="$(cd "$TMP/docs/$t" && "$SWISS" build 2>&1)"; no "new + build $t"; fi
+done
+check "import pinned to version" 'grep -q "@local/swiss:$VERSION" "$TMP/docs/cv/main.typ"'
+run new cvv "$TMP/docs/x";       expect_fail "unknown template fails";      expect_out "template suggestion" "did you mean 'cv'"
+run new ../examples "$TMP/docs/y"; expect_fail "path-like template is rejected"
+check "nothing created for rejected template" '[ ! -e "$TMP/docs/y" ]'
+run new cv "$TMP/docs/cv";       expect_fail "non-empty folder is refused"
+run new cv "$REPO/scratch-test"; expect_fail "folder inside the repo is refused"
+check "no folder left inside the repo" '[ ! -e "$REPO/scratch-test" ]'
+touch "$TMP/docs/afile"
+run new cv "$TMP/docs/afile";    expect_fail "file in the way is refused"
+run new cv;                      expect_fail "missing folder without a terminal fails"
+run new;                         expect_fail "missing template without a terminal fails"
+run new cv "$TMP/a" "$TMP/b";    expect_fail "too many arguments"
+run new cv "$TMP/docs/with space"; expect_ok "folder with a space"
+run new letter "$TMP/docs/deep/er/path"; expect_ok "nested folder is created"
+
+echo "build, png, open"
+cd "$TMP/docs/worksheet" || exit 1
+run build;                               expect_ok "build in folder";    check "main.pdf written" '[ -f main.pdf ]'
+run build main.typ sol.pdf --input solutions=true; expect_ok "build passes typst args"; check "sol.pdf written" '[ -f sol.pdf ]'
+cd "$TMP/docs" || exit 1
+run build cv;                            expect_ok "build with a folder argument"
+check "cv/main.pdf written" '[ -f cv/main.pdf ]'
+run build nothere.typ;                   expect_fail "missing file fails"
+run build "with space";                  expect_ok "build folder with a space"
+run png cv --pages 1;                    expect_ok "png";                check "png written" '[ -f cv/main-1.png ]'
+run open cv extra;                       expect_fail "open rejects extra arguments"
+
+echo "completions"
+run completions zsh;   expect_ok "zsh completions"
+check "zsh script parses" 'printf "%s\n" "$OUT" | zsh -n 2>/dev/null || ! command -v zsh >/dev/null'
+run completions bash;  expect_ok "bash completions"
+check "bash script parses" 'printf "%s\n" "$OUT" | bash -n'
+check "bash completes templates" 'bash -c "eval \"\$(\"$SWISS\" completions bash)\"; COMP_WORDS=(swiss new c); COMP_CWORD=2; _swiss; printf \"%s \" \"\${COMPREPLY[@]}\"" | grep -q "cv"'
+check "bash completes commands" 'bash -c "eval \"\$(\"$SWISS\" completions bash)\"; COMP_WORDS=(swiss bu); COMP_CWORD=1; _swiss; printf \"%s \" \"\${COMPREPLY[@]}\"" | grep -q "build"'
+run completions fish;  expect_fail "unknown shell fails"
+
+echo "uninstall"
+ln -sfn /somewhere/else "$HOME/.local/bin/swiss"
+run uninstall;         expect_ok "uninstall"
+check "package link removed" '[ ! -e "$PKG" ] && [ ! -L "$PKG" ]'
+check "foreign CLI link kept" '[ "$(readlink "$HOME/.local/bin/swiss")" = "/somewhere/else" ]'
+run doctor;            expect_fail "doctor reports the missing package"
+
+echo ""
+echo "$pass passed, $fail failed"
+[ "$fail" -eq 0 ]
