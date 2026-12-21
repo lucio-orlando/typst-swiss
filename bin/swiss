@@ -176,14 +176,20 @@ compile_like() {
 
 cmd_examples() {
   need_typst
-  local d name
+  # Fixed timestamp so rebuilt PDFs only change when their content does.
+  export SOURCE_DATE_EPOCH=1767225600
+  local d name pages
   mkdir -p "$REPO/docs"
+  rm -f "$REPO"/docs/*.png
   for d in "$REPO"/examples/*/; do
     name="$(basename "$d")"
+    # Pages for the README screenshot: "// screenshots: 1,3" in main.typ.
+    pages="$(sed -n 's#^// screenshots: *##p' "$d/main.typ" | head -n1)"
+    pages="${pages:-1}"
     typst compile --root "$REPO" --font-path "$FONTS" "$d/main.typ" "$d/$name.pdf"
-    typst compile --root "$REPO" --font-path "$FONTS" --pages 1 --ppi 100 \
-      "$d/main.typ" "$REPO/docs/$name.png"
-    info "examples/$name/$name.pdf  docs/$name.png"
+    typst compile --root "$REPO" --font-path "$FONTS" --pages "$pages" --ppi 100 \
+      "$d/main.typ" "$REPO/docs/$name-{p}.png"
+    info "examples/$name/$name.pdf  docs/$name-{$pages}.png"
   done
 }
 

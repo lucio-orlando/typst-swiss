@@ -1,3 +1,4 @@
+// screenshots: 1,3
 // Example: report. In your own projects use
 //   #import "@local/swiss:0.1.0": *
 #import "../../lib.typ": *
