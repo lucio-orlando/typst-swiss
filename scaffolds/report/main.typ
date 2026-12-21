@@ -1,4 +1,4 @@
-// swiss:report — report / thesis / project paper
+// swiss:report — report / project paper
 #import "@local/swiss:0.1.0": *
 
 #show: report.with(

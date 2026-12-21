@@ -16,6 +16,14 @@ own folders or repos and import the library:
 |---|---|---|---|---|
 | ![cv](docs/cv-1.png) | ![report](docs/report-1.png) | ![report](docs/report-3.png) | ![letter](docs/letter-1.png) | ![summary](docs/summary-1.png) |
 
+| Thesis (`thesis`) | | | Poster (`poster`) | One-pager (`onepager`) | Worksheet (`worksheet`) |
+|---|---|---|---|---|---|
+| ![thesis](docs/thesis-1.png) | ![thesis](docs/thesis-5.png) | ![thesis](docs/thesis-9.png) | ![poster](docs/poster-1.png) | ![onepager](docs/onepager-1.png) | ![worksheet](docs/worksheet-1.png) |
+
+| Slides (`slides`) | | | |
+|---|---|---|---|
+| ![slides](docs/slides-1.png) | ![slides](docs/slides-4.png) | ![slides](docs/slides-6.png) | ![slides](docs/slides-7.png) |
+
 All examples use fictional data (Max Muster, Lorem Ipsum). The PDFs are in
 [`examples/`](examples).
 
@@ -85,7 +93,18 @@ swiss help
 Extra arguments are passed straight to Typst, e.g.
 `swiss build main.typ out.pdf --pages 1` or `swiss png --ppi 300`.
 
+Useful ones:
+
+- `swiss build main.typ --pdf-standard a-2b` — archival PDF/A, often
+  required when submitting a thesis.
+- `swiss build main.typ --pdf-standard ua-1` — accessible, tagged PDF/UA.
+  Typst then insists on alt text for every image (`image(.., alt: "…")`)
+  and equation (`math.equation(alt: "…", block: true, $ … $)`).
+- `swiss build main.typ solutions.pdf --input solutions=true` — the
+  solution sheet of a `worksheet`.
+
 ```sh
+swiss list           # cv, letter, onepager, poster, report, slides, summary, thesis, worksheet
 swiss new cv ~/Documents/cv
 cd ~/Documents/cv
 swiss watch          # main.pdf updates on every save
@@ -116,7 +135,7 @@ All design decisions live in [`src/tokens.typ`](src/tokens.typ):
 | `pitch` | `(small: 0.875, body: 1, large: 1.5, display: 2.75)` | line pitch per size, in u |
 | `ink` / `gray` / `rule` / `tint` | `#111111` / `#6e6e6e` / `#c4c4c4` / `#f2f2f2` | text, secondary text, rules, fills |
 | `accent` | `#e2001a` (red) | the one accent colour |
-| `lang` / `region` | `"en"` / `none` | language: hyphenation, quotes, generated labels (`en`, `de`, `fr`) |
+| `lang` / `region` | `"en"` / `none` | language: hyphenation, quotes, generated labels (`en`, `de`, `fr`, `it`) |
 | `hyphenate` | `true` | hyphenation in ragged-right text |
 
 Rules the library enforces:
@@ -236,7 +255,7 @@ sections:
 Entries with a `title` or `bullets` get one empty line of space, plain
 label/value rows half a line.
 
-### `report` — report, thesis, project paper
+### `report` — report, project paper
 
 Running text in columns 5–12; chapter numbers, captions and running heads
 hang in the margin column 1–4. Title page, table of contents, numbered
@@ -273,9 +292,91 @@ figures and tables, appendix.
 | `appendix` | `none` | content after the bibliography, numbered A, A.1, … |
 | `hang` | `4` | width of the margin column in grid columns |
 | `chapter-pagebreak` | `false` | start every chapter on a new page |
+| `short-title` | `auto` | shorter title for the running head |
+| `figure-placement` | `none` | `none` (in the text flow), `auto`, `top` or `bottom` (floating) |
+| `footnotes` | `"page"` | `"page"` or `"margin"` (footnotes become sidenotes) |
+| `two-sided` | `false` | mirrored margins for printing; margin column on the outside |
+| `draft` | `false` | line numbers, visible `todo`s, "Draft" in the footer |
+| `abbreviations` | `(:)` | `(UI: "User Interface")` for `abbr("UI")` and a list after the contents |
 
 The appendix can also be switched on manually: `#show: appendix` anywhere
 in the document.
+
+#### Long-form features (`report` and `thesis`)
+
+```typst
+Text#sidenote[A numbered note in the margin column.] continues.
+Text#margin-note[An unnumbered note, e.g. a definition.] continues.
+#todo[Check this number.]         // only visible with draft: true
+
+The #abbr("UI") of …              // first use: "User Interface (UI)", then "UI"
+
+#wide(figure(image("wide.png"), caption: [Uses the margin column too.]))
+#figure(placement: bottom, ..)    // float a single figure
+```
+
+- **Sidenotes** align with the line they belong to, stack when they would
+  overlap and share one numbering with `#footnote` (which becomes a
+  sidenote with `footnotes: "margin"`).
+- **Floating figures** (`figure-placement: auto`) never float above a
+  chapter opening; on such pages they go to the bottom.
+- **Two-sided** documents put the margin column, running heads and page
+  numbers on the outer edge, and empty filler pages before chapters stay
+  blank.
+
+### `thesis` — Bachelor, Master or Matura thesis
+
+The report layout with everything a submission needs: a title page with
+programme, supervisors and examiners; roman-numbered front matter
+(abstracts in several languages, acknowledgements, contents, lists,
+abbreviations); chapters that open on a new page with a large number;
+sidenotes by default; floating figures; bibliography; appendix A, B, …; and
+a declaration of originality with signature lines (texts in en/de/fr/it).
+
+```typst
+#show: thesis.with(
+  kind: "Bachelor Thesis",
+  title: "Typographic Grids in Responsive Interfaces",
+  short-title: "Typographic Grids",
+  authors: ((name: "Max Muster", id: "21-123-456", email: "max@example.ch"),),
+  programme: "BA Visual Communication",
+  institution: "Muster University", department: "School of Design",
+  supervisors: ("Prof. Dr. Erika Beispiel",),
+  place: "Zurich", date: datetime(year: 2026, month: 6, day: 12),
+  abstract: [..], abstracts: (de: [..]),
+  abbreviations: (UI: "User Interface"),
+  bibliography: path("refs.bib"),
+  appendix: include "chapters/appendix.typ",
+  // two-sided: true, draft: true,
+)
+
+#include "chapters/introduction.typ"
+```
+
+| Parameter | Default | |
+|---|---|---|
+| `title`, `subtitle`, `short-title` | `none`, `none`, `auto` | |
+| `kind` | `none` | e.g. `"Master Thesis"` |
+| `authors`, `supervisors`, `examiners` | `()` | string or `(name:, id:, email:)`, or a list of them |
+| `programme`, `institution`, `department` | `none` | |
+| `place`, `date` | `none`, `auto` | "Submitted: Zurich, 12 June 2026" |
+| `logo` | `none` | `path(..)` or `image(..)` |
+| `meta` | `()` | extra `(label, value)` pairs on the title page |
+| `confidential` | `false` | confidentiality mark on the title page |
+| `abstract`, `abstracts` | `none`, `(:)` | abstract, plus others by language: `(de: [..], fr: [..])` |
+| `acknowledgements` | `none` | |
+| `declaration` | `auto` | standard text in the document language, own content or `none` |
+| `declaration-position` | `"back"` | `"back"` or `"front"` |
+| `toc`, `toc-depth` | `true`, `3` | |
+| `figures-list`, `tables-list` | `false` | |
+| `abbreviations` | `(:)` | see `report` |
+| `bibliography`, `citation-style` | `none`, `"apa"` | |
+| `appendix` | `none` | content, numbered A, B, … |
+| `numbering`, `hang` | `"1.1"`, `4` | |
+| `two-sided` | `false` | chapters start on odd pages |
+| `footnotes` | `"margin"` | |
+| `figure-placement` | `auto` | floating |
+| `draft` | `false` | |
 
 ### `letter` — letter, Swiss format
 
@@ -349,6 +450,138 @@ header strip.
 | `numbering` | `none` | e.g. `"1.1"` |
 | `tokens`, `accent` | | merged over the compact defaults |
 
+### `slides` — presentation, 16:9
+
+`= Section` makes a section slide, `== Title` starts a new slide; the
+content between two headings belongs to that slide. A footer with title,
+section and "n / N", and a thin progress bar in the accent colour. Own
+defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
+
+```typst
+#show: slides.with(
+  title: "Grids and Legibility",
+  author: "Max Muster",
+  event: "Design Research Colloquium",
+)
+
+= Results
+== Reading time
+#split(6)[Text left][#stat("−13 %", [reading time])]
+
+#statement[A consistent grid made reading 13 % faster.]
+#focus[Questions?]
+#full-image(image("photo.jpg"), caption: [Zurich, 1959])
+```
+
+| Parameter | Default | |
+|---|---|---|
+| `title`, `subtitle`, `author`, `event` | `none` | title slide |
+| `date` | `auto` | |
+| `logo` | `none` | |
+| `progress` | `true` | progress bar |
+| `section-fill` | `"ink"` | section slides: `"ink"`, `"accent"` or `"none"` |
+| `tokens`, `accent` | | merged over the presentation defaults |
+
+### `poster` — A3 to A0
+
+The A4 design scaled up: every length token (unit, gutter, margins, type
+sizes) is multiplied by the short side of the paper / 210 mm, so an A1
+poster has the proportions of an A4 page. Large title, body in grid-aligned
+columns with numbered sections, footer row for contact and references.
+
+```typst
+#show: poster.with(
+  title: "Typographic Grids in Responsive Interfaces",
+  subtitle: "One sentence with the main finding.",
+  authors: ("Max Muster", "Erika Beispiel"),
+  affiliation: "Muster University \\ School of Design",
+  event: "Design Research Conference 2026",
+  paper: "a1",
+  footer: grid(columns: (1fr, 1fr), [*Contact* \ ..], [*Project* \ ..]),
+)
+```
+
+| Parameter | Default | |
+|---|---|---|
+| `title`, `subtitle`, `authors`, `affiliation` | `none` | |
+| `event`, `date` | `none` | top right |
+| `logo` | `none` | top left |
+| `paper` | `"a1"` | `"a3"`, `"a2"`, `"a1"`, `"a0"` |
+| `landscape` | `false` | |
+| `columns` | `3` | 2, 3, 4 or 6 stay on the 12-column grid |
+| `footer` | `none` | bottom row |
+| `tokens`, `accent` | | applied before scaling |
+
+`scale-tokens(t, k)` is exported for your own large formats.
+
+### `onepager` — fact sheet, project summary
+
+One A4 page: kicker, title and lead at the top, then a sidebar with key
+figures (columns 1–4) next to the text (5–12), or the text in columns.
+
+```typst
+#show: onepager.with(
+  kicker: "Research project · 2026",
+  title: "Typographic Grids in Responsive Interfaces",
+  lead: "How a fixed 12-column system keeps its order on fluid screens.",
+  aside: [#stat("48", [participants]) #stat("−13 %", [reading time])],
+  footer: [Muster University · max\@example.ch],
+  // band: true,     // head on an accent band
+)
+```
+
+| Parameter | Default | |
+|---|---|---|
+| `kicker`, `title`, `lead` | `none` | |
+| `date`, `logo` | `none` | top right |
+| `aside` | `none` | sidebar content; `none` = no sidebar |
+| `aside-span`, `aside-side` | `4`, `"left"` | sidebar width in columns, `"left"` or `"right"` |
+| `columns` | `1` | text columns when there is no sidebar |
+| `footer` | `none` | |
+| `band` | `false` | head in white on the accent colour |
+| `tokens`, `accent` | | |
+
+### `worksheet` — worksheet, exam
+
+Numbered exercises with points, a points table that adds itself up, name
+fields, and answer space. The same source gives the solution sheet:
+`swiss build main.typ solutions.pdf --input solutions=true`.
+
+```typst
+#show: worksheet.with(
+  subject: "Typography", course: "Class 3b",
+  title: "Worksheet 4: Grid systems",
+  duration: "45 min",
+  grade: true,
+)
+
+#exercise(points: 2, title: [Terms])[
+  The space between two columns is called the #blank[gutter].
+]
+#exercise(points: 3)[
+  #choice(correct: (0, 2), columns: 2, [..], [..], [..], [..])
+]
+#exercise(points: 4)[
+  Explain …
+  #solution(lines: 4)[Model answer.]          // writing lines for students
+]
+#exercise(points: 5)[
+  Calculate …
+  #solution(space: squares(40mm))[Working.]   // 5 mm squares for students
+]
+```
+
+| Parameter | Default | |
+|---|---|---|
+| `title`, `subject`, `course` | `none` | |
+| `date`, `duration` | `auto`, `none` | top right |
+| `instructions` | `none` | small note under the head |
+| `fields` | `auto` | fields to fill in; default name and class |
+| `points-table` | `true` | points per exercise, total, empty score row |
+| `grade` | `false` | grade column in the points table |
+| `solutions` | `auto` | `auto` reads `--input solutions=true` |
+| `tokens`, `accent` | | |
+
 ---
 
 ## Building blocks
@@ -364,13 +597,17 @@ tokens of the surrounding template.
 | `meta-list(("City", [Zurich]), ..)` | several compact label rows |
 | `hrule(strength: "hair" \| "regular" \| "heavy")` | full-width rule |
 | `callout(title: ..)[..]` | box with an accent bar |
+| `stat("48", [label])` | key figure: large accent number with a label |
+| `split(6)[a][b]` | two columns: 6 grid columns, then the rest |
+| `sidenote[..]`, `margin-note[..]`, `todo[..]`, `wide[..]`, `abbr("KEY")` | long-form helpers (`report`, `thesis`) |
+| `exercise`, `solution`, `blank`, `choice`, `lines(n)`, `squares(h)` | worksheet helpers |
 | `type-size("large")[..]` | text in one of the four token sizes |
 | `muted[..]`, `accent[..]`, `marker()`, `tag-line(("a", "b"))` | small highlights |
 | `vu(2)` | vertical space of 2u |
 | `cv-section`, `cv-entry` | CV sections by hand |
 | `appendix` | `#show: appendix` |
 | `grid-overlay()` | column and baseline grid overlay |
-| `make-tokens(..)`, `merge(a, b)`, `defaults`, `theme` | tokens |
+| `make-tokens(..)`, `merge(a, b)`, `scale-tokens(t, k)`, `defaults`, `theme` | tokens |
 | `format-date(t, datetime)` | localised date |
 
 ---
@@ -385,8 +622,10 @@ typst-swiss/
 │   ├── tokens.typ        design tokens, merge, baseline metrics
 │   ├── grid.typ          12-column grid, margin column, overlay
 │   ├── components.typ    base setup, rules, label rows, header/footer
-│   ├── i18n.typ          labels and date format (en/de/fr)
-│   └── templates/        cv, report, letter, summary
+│   ├── i18n.typ          labels, declarations, date format (en/de/fr/it)
+│   ├── longform.typ      sidenotes, floats, running heads, two-sided, draft
+│   └── templates/        cv, letter, onepager, poster, report, slides,
+│                         summary, thesis, worksheet
 ├── scaffolds/            starter files per template (for swiss new)
 ├── examples/             examples with fictional data + rendered PDFs
 ├── docs/                 README screenshots (swiss examples)
