@@ -1,0 +1,11 @@
+[package]
+name = "swiss"
+version = "0.1.0"
+entrypoint = "lib.typ"
+authors = ["typst-swiss contributors"]
+license = "MIT"
+description = "Swiss Style (International Typographic Style) documents."
+keywords = ["swiss", "cv", "report", "letter", "grid"]
+categories = ["cv", "report", "layout"]
+compiler = "0.15.0"
+exclude = ["examples", "docs", "scaffolds", "bin", "fonts"]

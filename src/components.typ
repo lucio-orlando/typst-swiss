@@ -1,0 +1,188 @@
+// Shared building blocks used by all templates. Every component reads the
+// active tokens from `theme`, so it matches the surrounding document.
+
+#import "tokens.typ": theme, pitch, leading, u
+#import "grid.typ": span-row-with
+
+// ---- Typography -----------------------------------------------------------
+
+/// Text in one of the four token sizes, with matching leading.
+///   #type-size("small")[Caption text]
+#let type-size-with(t, key, weight: "regular", fill: auto, body) = {
+  set text(
+    size: t.size.at(key),
+    weight: weight,
+    fill: if fill == auto { t.ink } else { fill },
+  )
+  set par(leading: leading(t, key))
+  body
+}
+
+#let type-size(key, weight: "regular", fill: auto, body) = context {
+  type-size-with(theme.get(), key, weight: weight, fill: fill, body)
+}
+
+/// Small grey text, e.g. for meta labels.
+#let muted(body) = context {
+  let t = theme.get()
+  text(fill: t.gray, body)
+}
+
+/// Text in the accent colour.
+#let accent(body) = context text(fill: theme.get().accent, body)
+
+/// Vertical space of `n` units.
+#let vu(n, weak: false) = context v(theme.get().unit * n, weak: weak)
+
+// ---- Rules ----------------------------------------------------------------
+
+/// Full-width horizontal rule.
+///   strength: "hair" (0.5pt grey) | "regular" (0.75pt ink) | "heavy" (2pt)
+#let hrule-with(t, strength: "regular", color: auto, above: 0pt, below: 0pt) = {
+  let (w, c) = if strength == "hair" {
+    (0.5pt, t.rule)
+  } else if strength == "heavy" {
+    (2pt, t.ink)
+  } else {
+    (0.75pt, t.ink)
+  }
+  if color != auto { c = color }
+  block(above: above, below: below, width: 100%, line(length: 100%, stroke: w + c))
+}
+
+#let hrule(strength: "regular", color: auto, above: 0pt, below: 0pt) = context {
+  hrule-with(theme.get(), strength: strength, color: color, above: above, below: below)
+}
+
+// ---- Label / content rows -------------------------------------------------
+
+/// Label in columns 1–`split`, content in the remaining columns.
+/// The label is set bold by default and aligns on the content's first
+/// baseline (both use cap-height top edges).
+#let label-row-with(t, label, body, split: 3, label-style: "bold", gap: auto) = {
+  let lab = if label-style == "bold" {
+    text(weight: "bold", label)
+  } else if label-style == "muted" {
+    text(fill: t.gray, label)
+  } else if label-style == "accent" {
+    text(weight: "bold", fill: t.accent, label)
+  } else {
+    label
+  }
+  block(
+    below: if gap == auto { u(t, 1) } else { gap },
+    above: 0pt,
+    span-row-with(t, (split, lab), (t.columns - split, body)),
+  )
+}
+
+#let label-row(label, body, split: 3, label-style: "bold", gap: auto) = context {
+  label-row-with(theme.get(), label, body, split: split, label-style: label-style, gap: gap)
+}
+
+/// Key/value list laid out as label rows: `#meta-list(("City", [Zurich]), ...)`.
+#let meta-list(..pairs, split: 3, label-style: "muted") = context {
+  let t = theme.get()
+  for (k, v) in pairs.pos() {
+    label-row-with(t, k, v, split: split, label-style: label-style, gap: u(t, 0.25))
+  }
+}
+
+// ---- Small elements -------------------------------------------------------
+
+/// A filled accent square — the Swiss "bullet".
+#let marker(size: auto) = context {
+  let t = theme.get()
+  let s = if size == auto { t.size.body * t.cap } else { size }
+  box(width: s, height: s, fill: t.accent)
+}
+
+/// Inline tags separated by a middle dot.
+#let tag-line(tags, sep: [ · ]) = context {
+  let t = theme.get()
+  text(fill: t.gray, tags.map(x => [#x]).join(sep))
+}
+
+/// Turn a markup string from YAML into content. Content passes through.
+#let md(value) = {
+  if value == none { none }
+  else if type(value) == str { eval(value, mode: "markup") }
+  else { value }
+}
+
+/// Make e-mail addresses and URLs clickable.
+#let auto-link(value) = {
+  if type(value) != str { return value }
+  if value.contains("@") and not value.contains(" ") {
+    link("mailto:" + value, value)
+  } else if value.starts-with("http://") or value.starts-with("https://") {
+    link(value, value.trim("https://", at: start).trim("http://", at: start))
+  } else if value.starts-with("+") {
+    link("tel:" + value.replace(" ", ""), value)
+  } else {
+    value
+  }
+}
+
+// ---- Header / footer ------------------------------------------------------
+
+/// Footer: hair rule, left/right slots in small type, page number right.
+/// `numbering`: none | "1" | "1 / 1" (with total)
+#let footer-with(t, left: none, right: none, numbering: "1 / 1", hide-single: false) = context {
+  let n = counter(page).get().first()
+  let total = counter(page).final().first()
+  if hide-single and total <= 1 { return }
+  let num = if numbering == none { none } else if numbering == "1 / 1" {
+    [#n / #total]
+  } else { [#n] }
+  set text(size: t.size.small, fill: t.gray)
+  set par(leading: leading(t, "small"))
+  hrule-with(t, strength: "hair", below: u(t, 0.5))
+  span-row-with(t,
+    (6, left),
+    (4, right),
+    (2, align(end, text(fill: t.ink, weight: "bold", num))),
+  )
+}
+
+/// Header: small type, left/right slots, hair rule below.
+#let header-with(t, left: none, right: none, skip-first: true) = context {
+  if skip-first and counter(page).get().first() == 1 { return }
+  set text(size: t.size.small, fill: t.gray)
+  set par(leading: leading(t, "small"))
+  span-row-with(t, (3, text(weight: "bold", fill: t.ink, left)), (9, right))
+  hrule-with(t, strength: "hair", above: u(t, 0.5))
+}
+
+// ---- Base document setup --------------------------------------------------
+
+/// Common set rules: page, text, paragraphs, links, lists, emphasis.
+#let base(t, body) = {
+  theme.update(t)
+  set page(paper: t.paper, margin: t.margin)
+  set text(
+    font: t.font,
+    size: t.size.body,
+    fill: t.ink,
+    lang: t.lang,
+    region: t.region,
+    hyphenate: t.hyphenate,
+    top-edge: "cap-height",
+    bottom-edge: "baseline",
+  )
+  // Ragged right, never justified, never centred.
+  set par(
+    justify: false,
+    leading: leading(t, "body"),
+    spacing: leading(t, "body") + pitch(t, "body"),
+  )
+  set align(start)
+  // Regular + Bold only: emphasis becomes the accent colour, not italic.
+  show emph: it => text(fill: t.accent, it.body)
+  show strong: set text(weight: "bold")
+  show link: set text(fill: t.ink)
+  set list(marker: text(fill: t.accent)[–], indent: 0pt, body-indent: 0.6em, spacing: leading(t, "body"))
+  set enum(indent: 0pt, body-indent: 0.6em, spacing: leading(t, "body"))
+  show raw: set text(font: t.mono, size: t.size.small * 1.05, top-edge: "cap-height", bottom-edge: "baseline")
+  body
+}

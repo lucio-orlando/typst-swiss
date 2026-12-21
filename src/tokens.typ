@@ -1,0 +1,86 @@
+// Design tokens — the single source of truth for every template.
+//
+// Every template accepts `tokens: (..)`, a (partial) dictionary that is
+// deep-merged over these defaults, so a document can change e.g. only
+// `size: (body: 10pt)` without touching the library.
+
+#let defaults = (
+  // Base unit. All vertical rhythm is expressed in multiples of it.
+  unit: 4mm,
+
+  // Page and grid. Margins are deliberately asymmetric (6u / 3u).
+  paper: "a4",
+  margin: (left: 24mm, right: 12mm, top: 16mm, bottom: 24mm),
+  columns: 12,
+  gutter: 4mm,
+
+  // Typeface: one sans-serif family, Regular + Bold only.
+  font: ("Inter", "Helvetica Neue", "Helvetica", "Arial"),
+  mono: ("DejaVu Sans Mono",),
+  // Cap height of the main font in em, used to hang text on the
+  // baseline grid (Inter: 0.727, Helvetica: 0.717).
+  cap: 0.727,
+
+  // Four sizes, no more.
+  size: (small: 7.5pt, body: 9pt, large: 13pt, display: 28pt),
+  // Line pitch (baseline-to-baseline) per size, in units.
+  pitch: (small: 0.875, body: 1, large: 1.5, display: 2.75),
+
+  // Colour: black, grey, one accent.
+  ink: rgb("#111111"),
+  gray: rgb("#6e6e6e"),
+  rule: rgb("#c4c4c4"),
+  tint: rgb("#f2f2f2"),
+  accent: rgb("#e2001a"),
+
+  // Language (affects hyphenation, quotes, auto-generated captions).
+  lang: "en",
+  region: none,
+  hyphenate: true,
+)
+
+/// Recursively merge `over` into `base`. Nested dictionaries are merged
+/// key by key, every other value replaces the default.
+#let merge(base, over) = {
+  let out = base
+  for (key, value) in over {
+    if (
+      key in out and type(out.at(key)) == dictionary and type(value) == dictionary
+    ) {
+      out.insert(key, merge(out.at(key), value))
+    } else {
+      out.insert(key, value)
+    }
+  }
+  out
+}
+
+/// Build a complete token set: `make-tokens(accent: blue, size: (body: 10pt))`.
+#let make-tokens(..over) = merge(defaults, over.named())
+
+/// Resolve the `tokens` and `accent` arguments every template receives.
+#let resolve(tokens, accent: auto) = {
+  let t = merge(defaults, tokens)
+  if accent != auto { t.insert("accent", accent) }
+  t
+}
+
+// The active token set, written by every template on entry so that
+// components used inside a document pick up the document's tokens.
+#let theme = state("swiss-theme", defaults)
+
+// ---- Derived metrics ----------------------------------------------------
+
+/// Baseline-to-baseline distance for a size key.
+#let pitch(t, key) = t.unit * t.pitch.at(key)
+
+/// `par.leading` that yields `pitch(t, key)` with cap-height top edges.
+#let leading(t, key) = pitch(t, key) - t.cap * t.size.at(key)
+
+/// Vertical space of `n` units.
+#let u(t, n) = t.unit * n
+
+/// Gap to put between two blocks of body text so that the baseline
+/// distance is exactly `(n + 1)` units: `n = 0` reads as the next line,
+/// `n = 1` as one empty line.
+#let line-gap(t, n, key: "body") = leading(t, key) + t.unit * n

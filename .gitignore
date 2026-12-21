@@ -1,0 +1,10 @@
+# Rendered output: only examples/ and docs/ keep their PDFs/PNGs
+*.pdf
+*.png
+!examples/**/*.pdf
+!docs/**/*.png
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

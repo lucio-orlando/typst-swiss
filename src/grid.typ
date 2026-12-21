@@ -1,0 +1,74 @@
+// The 12-column grid.
+//
+// Placement is always expressed in grid columns, never in lengths:
+//   #span-row((3, [Label]), (9, [Content]))
+//   #span-row((x: 4, span: 9, body: [Indented]))
+// Columns are counted from 1, like on a layout sheet.
+
+#import "tokens.typ": theme
+
+/// Column track list for a grid with `t.columns` equal columns.
+#let tracks(t) = (1fr,) * t.columns
+
+/// Width of `n` columns (including the gutters between them) for a given
+/// total width. Use inside `layout(size => ...)` for exact boxes.
+#let span-width(t, n, total) = {
+  let col = (total - (t.columns - 1) * t.gutter) / t.columns
+  col * n + t.gutter * (n - 1)
+}
+
+// Turn a cell spec into a grid.cell.
+//   (n, body)                 -> next n columns
+//   (x: 4, span: 9, body: ..) -> columns 4..12
+#let _cell(spec) = {
+  if type(spec) == dictionary {
+    grid.cell(
+      x: spec.at("x", default: 1) - 1,
+      colspan: spec.at("span", default: 1),
+      spec.at("body", default: none),
+    )
+  } else {
+    let (n, body) = spec
+    grid.cell(colspan: n, body)
+  }
+}
+
+/// Grid row with explicit tokens. See `span-row` for the themed version.
+#let span-row-with(t, ..cells, row-gutter: 0pt, breakable: true) = {
+  block(breakable: breakable, width: 100%, grid(
+    columns: tracks(t),
+    column-gutter: t.gutter,
+    row-gutter: row-gutter,
+    ..cells.pos().map(_cell),
+  ))
+}
+
+/// One row of the 12-column grid using the active document tokens.
+#let span-row(..cells, row-gutter: 0pt, breakable: true) = context {
+  span-row-with(theme.get(), ..cells, row-gutter: row-gutter, breakable: breakable)
+}
+
+/// Content restricted to columns `from`..`to` (inclusive).
+#let columns-from(from, to: auto, body) = context {
+  let t = theme.get()
+  let end = if to == auto { t.columns } else { to }
+  span-row-with(t, (x: from, span: end - from + 1, body: body))
+}
+
+/// Debug overlay: draws the column grid and the baseline grid on every
+/// page. Use as `#set page(background: grid-overlay())` after the template.
+#let grid-overlay(t: auto, color: rgb(0, 160, 255, 40)) = context {
+  let t = if t == auto { theme.get() } else { t }
+  let m = t.margin
+  let w = page.width - m.left - m.right
+  let col = (w - (t.columns - 1) * t.gutter) / t.columns
+  for i in range(t.columns) {
+    place(dx: m.left + i * (col + t.gutter), dy: 0pt,
+      rect(width: col, height: page.height, fill: color, stroke: none))
+  }
+  let y = m.top
+  while y < page.height {
+    place(dx: 0pt, dy: y, line(length: page.width, stroke: 0.2pt + color.opacify(40%)))
+    y += t.unit
+  }
+}
