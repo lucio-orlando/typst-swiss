@@ -1,0 +1,22 @@
+// swiss:letter — letter for C5/C6 window envelopes
+#import "@local/swiss:0.1.0": *
+
+#show: letter.with(
+  sender: (
+    name: "First Last",
+    address: ("Street 1", "0000 City"),
+    contact: (Phone: "+41 00 000 00 00", Email: "name@example.com"),
+  ),
+  recipient: ("Company Ltd", "Ms First Last", "Street 2", "0000 City"),
+  place: "City",
+  date: auto,
+  subject: "Subject",
+  closing: "Kind regards",
+  // signature: image("signature.png", height: 12mm),
+  // enclosures: ("CV",),
+  window: "right", // or "left"
+)
+
+Dear Ms Last
+
+Letter text.

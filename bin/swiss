@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# swiss — small CLI around the typst-swiss library.
+# Works with the bash 3.2 that ships with macOS and with Linux.
+
+set -euo pipefail
+
+# ---- Locate the repository (follows symlinks, e.g. ~/.local/bin/swiss) -----
+resolve() {
+  local p="$1"
+  while [ -L "$p" ]; do
+    local dir target
+    dir="$(cd -P "$(dirname "$p")" && pwd)"
+    target="$(readlink "$p")"
+    case "$target" in /*) p="$target" ;; *) p="$dir/$target" ;; esac
+  done
+  cd -P "$(dirname "$p")" && pwd
+}
+BIN_DIR="$(resolve "${BASH_SOURCE[0]}")"
+REPO="$(cd "$BIN_DIR/.." && pwd)"
+FONTS="$REPO/fonts"
+NAME="$(sed -n 's/^name *= *"\(.*\)"/\1/p' "$REPO/typst.toml" | head -n1)"
+VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$REPO/typst.toml" | head -n1)"
+
+# ---- Output helpers ---------------------------------------------------------
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  B=$'\033[1m'; R=$'\033[31m'; G=$'\033[90m'; N=$'\033[0m'
+else
+  B=""; R=""; G=""; N=""
+fi
+say()  { printf '%s\n' "$*"; }
+info() { printf '%s▪%s %s\n' "$R" "$N" "$*"; }
+die()  { printf '%serror:%s %s\n' "$R" "$N" "$*" >&2; exit 1; }
+
+need_typst() {
+  command -v typst >/dev/null 2>&1 || die "typst not found — install it first (e.g. brew install typst)."
+}
+
+# Typst's local package directory ({data-dir}/typst/packages).
+package_root() {
+  if [ -n "${TYPST_PACKAGE_PATH:-}" ]; then
+    printf '%s\n' "$TYPST_PACKAGE_PATH"
+    return
+  fi
+  case "$(uname -s)" in
+    Darwin) printf '%s\n' "$HOME/Library/Application Support/typst/packages" ;;
+    *)      printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/typst/packages" ;;
+  esac
+}
+package_dir() { printf '%s/local/%s/%s\n' "$(package_root)" "$NAME" "$VERSION"; }
+
+templates() {
+  local d
+  for d in "$REPO"/scaffolds/*/; do basename "$d"; done
+}
+
+# ---- Commands ---------------------------------------------------------------
+cmd_help() {
+  cat <<EOF
+${B}swiss${N} ${G}$VERSION${N} — Swiss Style documents with Typst
+
+${B}Usage${N}
+  swiss install [--no-bin]     link this repo as @local/$NAME:$VERSION
+                               (and the CLI into ~/.local/bin)
+  swiss uninstall              remove both links again
+  swiss new <template> <dir>   start a document from a template
+  swiss build [file] [args]    compile to PDF (default: main.typ)
+  swiss watch [file] [args]    recompile on every change
+  swiss png [file] [args]      export every page as PNG (<name>-<n>.png)
+  swiss list                   show available templates
+  swiss examples               rebuild examples/ and docs/ screenshots
+  swiss doctor                 show paths and check the installation
+  swiss help                   this text
+
+Extra [args] are passed to typst, e.g. ${G}swiss build cv.typ out.pdf --pages 1${N}.
+The bundled Inter fonts are always added via --font-path.
+
+${B}Examples${N}
+  swiss new cv ~/Documents/lebenslauf && cd ~/Documents/lebenslauf && swiss watch
+EOF
+}
+
+cmd_install() {
+  local with_bin=1
+  [ "${1:-}" = "--no-bin" ] && with_bin=0
+  local target
+  target="$(package_dir)"
+  mkdir -p "$(dirname "$target")"
+  if [ -L "$target" ]; then
+    rm "$target"
+  elif [ -e "$target" ]; then
+    die "$target exists and is not a symlink — remove it first."
+  fi
+  ln -s "$REPO" "$target"
+  info "package  @local/$NAME:$VERSION -> $REPO"
+  say  "         ${G}$target${N}"
+
+  if [ "$with_bin" = 1 ]; then
+    local bindir="$HOME/.local/bin"
+    mkdir -p "$bindir"
+    if [ -e "$bindir/swiss" ] && [ ! -L "$bindir/swiss" ]; then
+      say "${R}skip:${N}    $bindir/swiss exists and is not a symlink — left untouched."
+    else
+      ln -sfn "$REPO/bin/swiss" "$bindir/swiss"
+      info "cli      $bindir/swiss"
+    fi
+    case ":$PATH:" in
+      *":$bindir:"*) ;;
+      *) say "         ${G}add to your shell profile:${N} export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
+    esac
+  fi
+  say ""
+  say "Update later with ${B}git -C \"$REPO\" pull${N} — the symlink picks it up immediately."
+}
+
+cmd_uninstall() {
+  local target
+  target="$(package_dir)"
+  if [ -L "$target" ]; then rm "$target"; info "removed $target"; fi
+  if [ -L "$HOME/.local/bin/swiss" ]; then rm "$HOME/.local/bin/swiss"; info "removed ~/.local/bin/swiss"; fi
+}
+
+cmd_list() {
+  local t desc
+  for t in $(templates); do
+    desc="$(sed -n '1s#^// swiss:[a-z]* — ##p' "$REPO/scaffolds/$t/main.typ")"
+    printf '  %s%-9s%s %s\n' "$B" "$t" "$N" "$desc"
+  done
+}
+
+cmd_new() {
+  local template="${1:-}" dest="${2:-}"
+  [ -n "$template" ] && [ -n "$dest" ] || die "usage: swiss new <template> <dir>   (templates: $(templates | tr '\n' ' '))"
+  [ -d "$REPO/scaffolds/$template" ] || die "unknown template '$template' — try: swiss list"
+
+  mkdir -p "$dest"
+  dest="$(cd "$dest" && pwd -P)"
+  case "$dest/" in
+    "$(cd "$REPO" && pwd -P)/"*) die "please create documents outside the library repo ($REPO)." ;;
+  esac
+  if [ -n "$(ls -A "$dest" 2>/dev/null)" ]; then
+    die "$dest is not empty."
+  fi
+
+  cp -R "$REPO/scaffolds/$template/." "$dest/"
+  # Pin the import to the version of this checkout.
+  local f
+  for f in "$dest"/*.typ; do
+    sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$VERSION#g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+  done
+  info "created $template in $dest"
+  ls -1 "$dest" | sed 's/^/    /'
+  if [ ! -e "$(package_dir)" ]; then
+    say "${R}note:${N} package not installed yet — run ${B}swiss install${N} first."
+  fi
+  say ""
+  say "next:  cd \"$dest\" && swiss watch"
+}
+
+# Pick the input file: first arg if it ends in .typ, else main.typ.
+compile_like() {
+  local mode="$1"; shift
+  need_typst
+  local file="main.typ"
+  if [ $# -gt 0 ] && [ "${1%.typ}" != "$1" ]; then file="$1"; shift; fi
+  [ -f "$file" ] || die "$file not found (run inside a document folder or pass a file)."
+  case "$mode" in
+    build) typst compile --font-path "$FONTS" "$file" "$@" && info "${file%.typ}.pdf" ;;
+    watch) exec typst watch --font-path "$FONTS" "$file" "$@" ;;
+    png)
+      local out="${file%.typ}-{p}.png"
+      if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then out="$1"; shift; fi
+      typst compile --font-path "$FONTS" --format png "$file" "$out" "$@" && info "${out/\{p\}/*}"
+      ;;
+  esac
+}
+
+cmd_examples() {
+  need_typst
+  local d name
+  mkdir -p "$REPO/docs"
+  for d in "$REPO"/examples/*/; do
+    name="$(basename "$d")"
+    typst compile --root "$REPO" --font-path "$FONTS" "$d/main.typ" "$d/$name.pdf"
+    typst compile --root "$REPO" --font-path "$FONTS" --pages 1 --ppi 100 \
+      "$d/main.typ" "$REPO/docs/$name.png"
+    info "examples/$name/$name.pdf  docs/$name.png"
+  done
+}
+
+cmd_doctor() {
+  say "repo      $REPO"
+  say "version   $NAME $VERSION"
+  say "packages  $(package_root)"
+  local target; target="$(package_dir)"
+  if [ -L "$target" ]; then
+    say "link      $target -> $(readlink "$target")"
+  else
+    say "link      ${R}missing${N} (run swiss install)"
+  fi
+  if command -v typst >/dev/null 2>&1; then
+    say "typst     $(typst --version)"
+    local fonts; fonts="$(typst fonts --font-path "$FONTS")"
+    case "$fonts" in
+      *Inter*) say "fonts     Inter ok ($FONTS)" ;;
+      *) say "fonts     ${R}Inter not found${N}" ;;
+    esac
+  else
+    say "typst     ${R}not installed${N}"
+  fi
+}
+
+main() {
+  local cmd="${1:-help}"
+  [ $# -gt 0 ] && shift
+  case "$cmd" in
+    install)        cmd_install "$@" ;;
+    uninstall)      cmd_uninstall ;;
+    new)            cmd_new "$@" ;;
+    build|b)        compile_like build "$@" ;;
+    watch|w)        compile_like watch "$@" ;;
+    png)            compile_like png "$@" ;;
+    list|ls)        cmd_list ;;
+    examples)       cmd_examples ;;
+    doctor)         cmd_doctor ;;
+    version|-v|--version) say "$NAME $VERSION" ;;
+    help|-h|--help) cmd_help ;;
+    *) die "unknown command '$cmd' — see: swiss help" ;;
+  esac
+}
+
+main "$@"

@@ -1,0 +1,37 @@
+name: First Last
+role: Job title / role
+# photo: photo.jpg
+
+contact:
+  Email: name@example.com
+  Phone: +41 00 000 00 00
+  City: 0000 City
+
+profile: >-
+  Two or three sentences about you. Strings are Typst markup:
+  *bold*, _accent_, #link("https://example.com")[links].
+
+sections:
+  - title: Experience
+    entries:
+      - date: 2024–present
+        title: Position
+        org: Company
+        location: City
+        text: Short description.
+        bullets:
+          - Result or responsibility
+          - Another point
+
+  - title: Education
+    entries:
+      - date: 2020–2024
+        title: Degree
+        org: School
+        location: City
+
+  - title: Skills
+    entries:
+      - label: Area
+        text: Tool, tool, tool
+        tags: [Optional, tags]
