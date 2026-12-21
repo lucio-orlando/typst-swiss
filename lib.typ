@@ -22,3 +22,4 @@
 #import "src/templates/summary.typ": summary
 #import "src/templates/thesis.typ": thesis
 #import "src/templates/slides.typ": slides, statement, focus, full-image
+#import "src/templates/poster.typ": poster
