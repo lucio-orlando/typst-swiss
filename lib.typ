@@ -23,3 +23,4 @@
 #import "src/templates/thesis.typ": thesis
 #import "src/templates/slides.typ": slides, statement, focus, full-image
 #import "src/templates/poster.typ": poster
+#import "src/templates/onepager.typ": onepager

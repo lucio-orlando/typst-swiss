@@ -1,0 +1,32 @@
+// swiss:onepager — one-page fact sheet with key figures
+#import "@local/swiss:0.1.0": *
+
+#show: onepager.with(
+  kicker: "Category · 2026",
+  title: "Title of the one-pager",
+  lead: "One or two sentences that say what this page is about.",
+  date: auto,
+  // band: true,          // accent band behind the head
+  // logo: path("logo.svg"),
+  aside: [
+    #stat("42", [a key figure])
+    #stat("7 %", [another key figure])
+
+    *Contact* \
+    First Last
+  ],
+  // aside: none, columns: 2,   // no sidebar, two text columns instead
+  footer: [Organisation · name\@example.com · example.com],
+)
+
+= Background
+
+#lorem(60)
+
+= Approach
+
+#lorem(60)
+
+= Results
+
+#lorem(50)
