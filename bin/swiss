@@ -5,21 +5,27 @@
 set -euo pipefail
 
 # ---- Locate the repository (follows symlinks, e.g. ~/.local/bin/swiss) -----
-resolve() {
-  local p="$1"
+resolve_dir() {
+  local p="$1" dir target
   while [ -L "$p" ]; do
-    local dir target
     dir="$(cd -P "$(dirname "$p")" && pwd)"
     target="$(readlink "$p")"
     case "$target" in /*) p="$target" ;; *) p="$dir/$target" ;; esac
   done
   cd -P "$(dirname "$p")" && pwd
 }
-BIN_DIR="$(resolve "${BASH_SOURCE[0]}")"
-REPO="$(cd "$BIN_DIR/.." && pwd)"
+REPO="$(cd "$(resolve_dir "${BASH_SOURCE[0]}")/.." && pwd -P)"
 FONTS="$REPO/fonts"
-NAME="$(sed -n 's/^name *= *"\(.*\)"/\1/p' "$REPO/typst.toml" | head -n1)"
-VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$REPO/typst.toml" | head -n1)"
+
+[ -f "$REPO/typst.toml" ] || { printf 'swiss: %s/typst.toml not found\n' "$REPO" >&2; exit 1; }
+toml_value() { sed -n "s/^$1 *= *\"\(.*\)\"/\1/p" "$REPO/typst.toml" | head -n1; }
+NAME="$(toml_value name)"
+VERSION="$(toml_value version)"
+MIN_TYPST="$(toml_value compiler)"
+MIN_TYPST="${MIN_TYPST:-0.15.0}"
+
+COMMANDS="install uninstall update new build watch png open list examples doctor completions version help"
+TYPST_FLAGS="--open --pages --ppi --input --pdf-standard --format --root --diagnostic-format"
 
 # ---- Output helpers ---------------------------------------------------------
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
@@ -27,12 +33,73 @@ if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
 else
   B=""; R=""; G=""; N=""
 fi
+if [ -t 2 ] && [ -z "${NO_COLOR:-}" ]; then E=$'\033[31m'; EN=$'\033[0m'; else E=""; EN=""; fi
 say()  { printf '%s\n' "$*"; }
 info() { printf '%s▪%s %s\n' "$R" "$N" "$*"; }
-die()  { printf '%serror:%s %s\n' "$R" "$N" "$*" >&2; exit 1; }
+warn() { printf '%snote:%s %s\n' "$E" "$EN" "$*" >&2; }
+die()  { printf '%serror:%s %s\n' "$E" "$EN" "$*" >&2; exit 1; }
+
+# Closest word (edit distance ≤ 2) among the remaining arguments, for typos.
+closest() {
+  local word="$1"; shift
+  printf '%s\n' "$@" | awk -v w="$word" '
+    function lev(a, b,   i, j, la, lb, c, d, x) {
+      la = length(a); lb = length(b)
+      for (i = 0; i <= la; i++) d[i, 0] = i
+      for (j = 0; j <= lb; j++) d[0, j] = j
+      for (i = 1; i <= la; i++) for (j = 1; j <= lb; j++) {
+        c = substr(a, i, 1) == substr(b, j, 1) ? 0 : 1
+        x = d[i-1, j] + 1
+        if (d[i, j-1] + 1 < x) x = d[i, j-1] + 1
+        if (d[i-1, j-1] + c < x) x = d[i-1, j-1] + c
+        d[i, j] = x
+      }
+      return d[la, lb]
+    }
+    { s = lev(w, $0); if (best == "" || s < bs) { best = $0; bs = s } }
+    END { if (best != "" && bs <= 2) print best }'
+}
+
+# version_ge 0.15.1 0.15.0  ->  true
+version_ge() {
+  local IFS=. i a b
+  local -a x y
+  read -r -a x <<< "$1"
+  read -r -a y <<< "$2"
+  for i in 0 1 2; do
+    a="${x[$i]:-0}"; a="${a%%[!0-9]*}"; a="${a:-0}"
+    b="${y[$i]:-0}"; b="${b%%[!0-9]*}"; b="${b:-0}"
+    [ "$a" -gt "$b" ] && return 0
+    [ "$a" -lt "$b" ] && return 1
+  done
+  return 0
+}
+
+typst_version() { typst --version 2>/dev/null | awk '{print $2}'; }
 
 need_typst() {
   command -v typst >/dev/null 2>&1 || die "typst not found — install it first (e.g. brew install typst)."
+  local v; v="$(typst_version)"
+  version_ge "$v" "$MIN_TYPST" || die "typst $v is too old — $NAME needs $MIN_TYPST or newer (brew upgrade typst)."
+}
+
+# Absolute, symlink-free path of a file or folder that may not exist yet.
+abs_path() {
+  local p="$1" rest=""
+  case "$p" in /*) ;; *) p="$PWD/$p" ;; esac
+  while [ ! -d "$p" ]; do
+    rest="/$(basename "$p")$rest"
+    p="$(dirname "$p")"
+  done
+  printf '%s%s\n' "$(cd -P "$p" && pwd)" "$rest"
+}
+
+expand_tilde() {
+  case "$1" in
+    "~") printf '%s\n' "$HOME" ;;
+    "~/"*) printf '%s/%s\n' "$HOME" "${1#\~/}" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
 }
 
 # Typst's local package directory ({data-dir}/typst/packages).
@@ -47,45 +114,164 @@ package_root() {
   esac
 }
 package_dir() { printf '%s/local/%s/%s\n' "$(package_root)" "$NAME" "$VERSION"; }
+bin_link() { printf '%s\n' "$HOME/.local/bin/swiss"; }
+
+# Where a symlink points, as an absolute path (empty if it is not a link).
+link_target() {
+  [ -L "$1" ] || return 0
+  local t; t="$(readlink "$1")"
+  case "$t" in /*) ;; *) t="$(dirname "$1")/$t" ;; esac
+  if [ -e "$t" ]; then abs_path "$t"; else printf '%s\n' "$t"; fi
+}
 
 templates() {
   local d
-  for d in "$REPO"/scaffolds/*/; do basename "$d"; done
+  for d in "$REPO"/scaffolds/*/; do
+    if [ -f "$d/main.typ" ]; then basename "$d"; fi
+  done
+  return 0
 }
+is_template() {
+  local t
+  for t in $(templates); do [ "$t" = "$1" ] && return 0; done
+  return 1
+}
+template_desc() { sed -n '1s#^// swiss:[a-z]* — ##p' "$REPO/scaffolds/$1/main.typ"; }
 
-# ---- Commands ---------------------------------------------------------------
-cmd_help() {
-  cat <<EOF
+# ---- Help ---------------------------------------------------------------------
+usage() {
+  case "${1:-}" in
+    install) cat <<EOF
+${B}swiss install${N} [--no-bin]
+  Link this repo as the Typst package @local/$NAME:$VERSION and the CLI into
+  ~/.local/bin. --no-bin skips the CLI link. Safe to run again.
+EOF
+    ;;
+    uninstall) cat <<EOF
+${B}swiss uninstall${N}
+  Remove the package and CLI links again (only if they point to this repo).
+EOF
+    ;;
+    update) cat <<EOF
+${B}swiss update${N}
+  git pull the library (fast-forward only) and relink if the version changed.
+EOF
+    ;;
+    new) cat <<EOF
+${B}swiss new${N} [<template>] [<dir>]
+  Start a document from a template. Without arguments it asks for both;
+  the folder prompt completes paths with Tab. Templates: swiss list
+EOF
+    ;;
+    build|b|watch|w|png) cat <<EOF
+${B}swiss build | watch | png${N} [file.typ | dir] [typst args]
+  build: compile to PDF · watch: recompile on every change · png: one PNG per page
+  Default file: main.typ (in the given folder). Extra args go to typst, e.g.
+    swiss watch --open                     open the PDF and keep it updated
+    swiss build main.typ out.pdf --pages 1
+    swiss build --pdf-standard a-2b        archival PDF/A
+    swiss build --input solutions=true     worksheet with solutions
+EOF
+    ;;
+    open) cat <<EOF
+${B}swiss open${N} [file.typ | dir]
+  Open the PDF in the default viewer (builds it first if it is missing or old).
+EOF
+    ;;
+    completions) cat <<EOF
+${B}swiss completions${N} [zsh | bash]
+  Print the tab-completion script. Add one line to your shell profile:
+    zsh:   eval "\$(swiss completions zsh)"      # ~/.zshrc
+    bash:  eval "\$(swiss completions bash)"     # ~/.bashrc
+EOF
+    ;;
+    list|ls) cat <<EOF
+${B}swiss list${N}
+  Show the available templates.
+EOF
+    ;;
+    doctor) cat <<EOF
+${B}swiss doctor${N}
+  Check typst, fonts, the package link and the CLI. Exits 1 on problems.
+EOF
+    ;;
+    examples) cat <<EOF
+${B}swiss examples${N}
+  Rebuild examples/*/*.pdf and the docs/ screenshots (library development).
+EOF
+    ;;
+    version) say "${B}swiss version${N}"; say "  Print the library version." ;;
+    *) cat <<EOF
 ${B}swiss${N} ${G}$VERSION${N} — Swiss Style documents with Typst
 
 ${B}Usage${N}
-  swiss install [--no-bin]     link this repo as @local/$NAME:$VERSION
-                               (and the CLI into ~/.local/bin)
-  swiss uninstall              remove both links again
-  swiss new <template> <dir>   start a document from a template
-  swiss build [file] [args]    compile to PDF (default: main.typ)
-  swiss watch [file] [args]    recompile on every change
-  swiss png [file] [args]      export every page as PNG (<name>-<n>.png)
-  swiss list                   show available templates
-  swiss examples               rebuild examples/ and docs/ screenshots
-  swiss doctor                 show paths and check the installation
-  swiss help                   this text
+  swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
+  swiss build [file|dir] [args]    compile to PDF (default: main.typ)
+  swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
+  swiss png [file|dir] [args]      export every page as PNG
+  swiss open [file|dir]            open the PDF
+  swiss list                       available templates
 
-Extra [args] are passed to typst, e.g. ${G}swiss build cv.typ out.pdf --pages 1${N}.
-The bundled Inter fonts are always added via --font-path.
+  swiss install [--no-bin]         link the repo as @local/$NAME:$VERSION (+ CLI)
+  swiss uninstall                  remove the links again
+  swiss update                     pull the latest library version
+  swiss doctor                     check the installation
+  swiss completions [zsh|bash]     tab completion for your shell
+  swiss examples                   rebuild examples/ and docs/ (library development)
+  swiss help [command]             this text, or details on one command
 
-${B}Examples${N}
-  swiss new cv ~/Documents/lebenslauf && cd ~/Documents/lebenslauf && swiss watch
+Extra [args] are passed to typst; the bundled Inter fonts are always added.
+
+${B}Example${N}
+  swiss new cv ~/Documents/cv && cd ~/Documents/cv && swiss watch --open
 EOF
+    ;;
+  esac
 }
 
+unknown_command() {
+  local s
+  # shellcheck disable=SC2086
+  s="$(closest "$1" $COMMANDS)"
+  die "unknown command '$1'${s:+ — did you mean '$s'?} (see: swiss help)"
+}
+
+cmd_help() {
+  if [ $# -eq 0 ]; then usage; return; fi
+  case " $COMMANDS b w ls " in
+    *" $1 "*) usage "$1" ;;
+    *) unknown_command "$1" ;;
+  esac
+}
+
+# Fail on unexpected arguments: no_args <command> "$@"
+no_args() {
+  local c="$1"; shift
+  case "${1:-}" in
+    "") return 0 ;;
+    -h|--help) usage "$c"; exit 0 ;;
+    *) die "swiss $c takes no arguments (got '$1')" ;;
+  esac
+}
+
+# ---- Commands ---------------------------------------------------------------
 cmd_install() {
   local with_bin=1
-  [ "${1:-}" = "--no-bin" ] && with_bin=0
-  local target
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --no-bin) with_bin=0 ;;
+      -h|--help) usage install; return ;;
+      *) die "unknown option '$1' for swiss install (see: swiss help install)" ;;
+    esac
+    shift
+  done
+
+  local target old
   target="$(package_dir)"
   mkdir -p "$(dirname "$target")"
   if [ -L "$target" ]; then
+    old="$(link_target "$target")"
+    [ "$old" = "$REPO" ] || warn "relinking $target (was: $old)"
     rm "$target"
   elif [ -e "$target" ]; then
     die "$target exists and is not a symlink — remove it first."
@@ -95,90 +281,213 @@ cmd_install() {
   say  "         ${G}$target${N}"
 
   if [ "$with_bin" = 1 ]; then
-    local bindir="$HOME/.local/bin"
+    local link bindir
+    link="$(bin_link)"
+    bindir="$(dirname "$link")"
     mkdir -p "$bindir"
-    if [ -e "$bindir/swiss" ] && [ ! -L "$bindir/swiss" ]; then
-      say "${R}skip:${N}    $bindir/swiss exists and is not a symlink — left untouched."
+    if [ -e "$link" ] && [ ! -L "$link" ]; then
+      warn "$link exists and is not a symlink — left untouched."
     else
-      ln -sfn "$REPO/bin/swiss" "$bindir/swiss"
-      info "cli      $bindir/swiss"
+      ln -sfn "$REPO/bin/swiss" "$link"
+      info "cli      $link"
     fi
     case ":$PATH:" in
       *":$bindir:"*) ;;
-      *) say "         ${G}add to your shell profile:${N} export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
+      *) say "         ${G}add to your shell profile:${N} export PATH=\"$bindir:\$PATH\"" ;;
     esac
   fi
   say ""
-  say "Update later with ${B}git -C \"$REPO\" pull${N} — the symlink picks it up immediately."
+  say "Tab completion: add ${B}eval \"\$(swiss completions $(default_shell))\"${N} to your shell profile."
+  say "Update later with ${B}swiss update${N}."
 }
 
 cmd_uninstall() {
-  local target
+  no_args uninstall "$@"
+  local target link
   target="$(package_dir)"
-  if [ -L "$target" ]; then rm "$target"; info "removed $target"; fi
-  if [ -L "$HOME/.local/bin/swiss" ]; then rm "$HOME/.local/bin/swiss"; info "removed ~/.local/bin/swiss"; fi
+  link="$(bin_link)"
+  if [ -L "$target" ]; then
+    if [ "$(link_target "$target")" = "$REPO" ]; then rm "$target"; info "removed $target"
+    else warn "$target points to another checkout — left untouched."; fi
+  fi
+  if [ -L "$link" ]; then
+    if [ "$(link_target "$link")" = "$REPO/bin/swiss" ]; then rm "$link"; info "removed $link"
+    else warn "$link points elsewhere — left untouched."; fi
+  fi
+}
+
+cmd_update() {
+  no_args update "$@"
+  command -v git >/dev/null 2>&1 || die "git not found."
+  [ -d "$REPO/.git" ] || die "$REPO is not a git checkout — update it by hand."
+  git -C "$REPO" pull --ff-only
+  local new; new="$(toml_value version)"
+  if [ "$new" != "$VERSION" ]; then
+    info "version $VERSION -> $new"
+    "$REPO/bin/swiss" install --no-bin
+    warn "documents still import @local/$NAME:$VERSION — bump them to $new when you are ready."
+  else
+    info "$NAME $VERSION is up to date"
+  fi
 }
 
 cmd_list() {
-  local t desc
+  no_args list "$@"
+  local t
   for t in $(templates); do
-    desc="$(sed -n '1s#^// swiss:[a-z]* — ##p' "$REPO/scaffolds/$t/main.typ")"
-    printf '  %s%-9s%s %s\n' "$B" "$t" "$N" "$desc"
+    printf '  %s%-10s%s %s\n' "$B" "$t" "$N" "$(template_desc "$t")"
   done
+}
+
+# Interactive template menu: menu on stderr, choice on stdout.
+pick_template() {
+  local t i=0 choice
+  local -a all
+  for t in $(templates); do all[i]="$t"; i=$((i + 1)); done
+  {
+    say "${B}Template${N}"
+    i=0
+    for t in "${all[@]}"; do
+      i=$((i + 1))
+      printf '  %2d  %s%-10s%s %s\n' "$i" "$B" "$t" "$N" "$(template_desc "$t")"
+    done
+    printf 'number or name: '
+  } >&2
+  read -r choice || exit 1
+  case "$choice" in
+    ''|*[!0-9]*) printf '%s\n' "$choice" ;;
+    *)
+      if [ "$choice" -lt 1 ] || [ "$choice" -gt "${#all[@]}" ]; then die "no template number $choice."; fi
+      printf '%s\n' "${all[$((choice - 1))]}"
+      ;;
+  esac
 }
 
 cmd_new() {
-  local template="${1:-}" dest="${2:-}"
-  [ -n "$template" ] && [ -n "$dest" ] || die "usage: swiss new <template> <dir>   (templates: $(templates | tr '\n' ' '))"
-  [ -d "$REPO/scaffolds/$template" ] || die "unknown template '$template' — try: swiss list"
+  local template="" dest=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -h|--help) usage new; return ;;
+      -*) die "unknown option '$1' for swiss new" ;;
+      *)
+        if [ -z "$template" ]; then template="$1"
+        elif [ -z "$dest" ]; then dest="$1"
+        else die "too many arguments — usage: swiss new <template> <dir>"; fi
+        ;;
+    esac
+    shift
+  done
 
-  mkdir -p "$dest"
-  dest="$(cd "$dest" && pwd -P)"
-  case "$dest/" in
-    "$(cd "$REPO" && pwd -P)/"*) die "please create documents outside the library repo ($REPO)." ;;
-  esac
-  if [ -n "$(ls -A "$dest" 2>/dev/null)" ]; then
-    die "$dest is not empty."
+  local interactive=0
+  if [ -t 0 ] && [ -t 2 ]; then interactive=1; fi
+  if [ -z "$template" ]; then
+    [ "$interactive" = 1 ] || die "usage: swiss new <template> <dir>   (templates: $(templates | tr '\n' ' '))"
+    template="$(pick_template)"
   fi
+  if ! is_template "$template"; then
+    local s
+    # shellcheck disable=SC2046
+    s="$(closest "$template" $(templates))"
+    die "unknown template '$template'${s:+ — did you mean '$s'?} (see: swiss list)"
+  fi
+  if [ -z "$dest" ]; then
+    [ "$interactive" = 1 ] || die "usage: swiss new $template <dir>"
+    printf 'folder [./%s]: ' "$template" >&2
+    read -e -r dest || exit 1
+    dest="${dest:-$template}"
+  fi
+  dest="$(expand_tilde "$dest")"
 
-  cp -R "$REPO/scaffolds/$template/." "$dest/"
+  # Check everything before creating anything.
+  local abs; abs="$(abs_path "$dest")"
+  case "$abs/" in
+    "$REPO/"*) die "please create documents outside the library repo ($REPO)." ;;
+  esac
+  if [ -e "$abs" ] && [ ! -d "$abs" ]; then die "$abs exists and is not a folder."; fi
+  if [ -d "$abs" ] && [ -n "$(ls -A "$abs")" ]; then die "$abs is not empty."; fi
+
+  mkdir -p "$abs"
+  abs="$(cd -P "$abs" && pwd)"
+  case "$abs/" in
+    "$REPO/"*) rmdir "$abs" 2>/dev/null || true; die "please create documents outside the library repo ($REPO)." ;;
+  esac
+
+  cp -R "$REPO/scaffolds/$template/." "$abs/"
+  find "$abs" -name .DS_Store -exec rm -f {} +
   # Pin the import to the version of this checkout.
   local f
-  find "$dest" -name '*.typ' | while IFS= read -r f; do
-    sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$VERSION#g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
-  done
-  info "created $template in $dest"
-  (cd "$dest" && find . -type f | sed 's#^\./#    #' | sort)
-  if [ ! -e "$(package_dir)" ]; then
-    say "${R}note:${N} package not installed yet — run ${B}swiss install${N} first."
-  fi
+  while IFS= read -r f; do
+    sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$VERSION#g" "$f" > "$f.tmp"
+    mv "$f.tmp" "$f"
+  done < <(find "$abs" -name '*.typ')
+
+  info "created $template in $abs"
+  (cd "$abs" && find . -type f | sed 's#^\./#    #' | sort)
+  [ -e "$(package_dir)" ] || warn "package not installed yet — run swiss install first."
   say ""
-  say "next:  cd \"$dest\" && swiss watch"
+  say "next:  cd \"$abs\" && swiss watch --open"
 }
 
-# Pick the input file: first arg if it ends in .typ, else main.typ.
+# Input file: the first arg if it is a .typ file or a folder (-> folder/main.typ).
+# Sets SRC and NSHIFT (number of args consumed).
+SRC=""
+NSHIFT=0
+pick_source() {
+  SRC="main.typ"
+  NSHIFT=0
+  if [ $# -gt 0 ]; then
+    case "$1" in
+      -*) ;;
+      *.typ) SRC="$1"; NSHIFT=1 ;;
+      *) if [ -d "$1" ]; then SRC="${1%/}/main.typ"; NSHIFT=1; fi ;;
+    esac
+  fi
+  [ -f "$SRC" ] || die "$SRC not found (run inside a document folder or pass a file)."
+}
+
 compile_like() {
   local mode="$1"; shift
+  case "${1:-}" in -h|--help) usage "$mode"; return ;; esac
   need_typst
-  local file="main.typ"
-  if [ $# -gt 0 ] && [ "${1%.typ}" != "$1" ]; then file="$1"; shift; fi
-  [ -f "$file" ] || die "$file not found (run inside a document folder or pass a file)."
+  pick_source "$@"
+  shift "$NSHIFT"
   case "$mode" in
-    build) typst compile --font-path "$FONTS" "$file" "$@" && info "${file%.typ}.pdf" ;;
-    watch) exec typst watch --font-path "$FONTS" "$file" "$@" ;;
+    build) typst compile --font-path "$FONTS" "$SRC" "$@" && info "${SRC%.typ}.pdf" ;;
+    watch) exec typst watch --font-path "$FONTS" "$SRC" "$@" ;;
     png)
-      local out="${file%.typ}-{p}.png"
+      local out="${SRC%.typ}-{p}.png"
       if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then out="$1"; shift; fi
-      typst compile --font-path "$FONTS" --format png "$file" "$out" "$@" && info "${out/\{p\}/*}"
+      typst compile --font-path "$FONTS" --format png "$SRC" "$out" "$@" && info "${out/\{p\}/*}"
+      ;;
+  esac
+}
+
+cmd_open() {
+  case "${1:-}" in -h|--help) usage open; return ;; esac
+  pick_source "$@"
+  shift "$NSHIFT"
+  [ $# -eq 0 ] || die "swiss open takes only a file or a folder."
+  local pdf="${SRC%.typ}.pdf"
+  if [ ! -f "$pdf" ] || [ "$SRC" -nt "$pdf" ]; then
+    need_typst
+    typst compile --font-path "$FONTS" "$SRC"
+    info "$pdf"
+  fi
+  case "$(uname -s)" in
+    Darwin) open "$pdf" ;;
+    *)
+      command -v xdg-open >/dev/null 2>&1 || die "xdg-open not found — open $pdf by hand."
+      xdg-open "$pdf" >/dev/null 2>&1 &
       ;;
   esac
 }
 
 cmd_examples() {
+  no_args examples "$@"
   need_typst
   # Fixed timestamp so rebuilt PDFs only change when their content does.
   export SOURCE_DATE_EPOCH=1767225600
-  local d name pages
+  local d name pages suffix vargs
   mkdir -p "$REPO/docs"
   rm -f "$REPO"/docs/*.png
   for d in "$REPO"/examples/*/; do
@@ -191,52 +500,167 @@ cmd_examples() {
       "$d/main.typ" "$REPO/docs/$name-{p}.png"
     info "examples/$name/$name.pdf  docs/$name-{$pages}.png"
     # Extra builds: "// variant: <suffix> <typst args>" in main.typ.
-    sed -n 's#^// variant: *##p' "$d/main.typ" | while read -r suffix vargs; do
+    while read -r suffix vargs; do
       # shellcheck disable=SC2086
       typst compile --root "$REPO" --font-path "$FONTS" $vargs "$d/main.typ" "$d/$name-$suffix.pdf"
       info "examples/$name/$name-$suffix.pdf"
-    done
+    done < <(sed -n 's#^// variant: *##p' "$d/main.typ")
   done
 }
 
 cmd_doctor() {
-  say "repo      $REPO"
-  say "version   $NAME $VERSION"
-  say "packages  $(package_root)"
-  local target; target="$(package_dir)"
-  if [ -L "$target" ]; then
-    say "link      $target -> $(readlink "$target")"
-  else
-    say "link      ${R}missing${N} (run swiss install)"
-  fi
+  no_args doctor "$@"
+  local problems=0 target cli v
+  row() { printf '  %-9s %s%s%s\n' "$1" "$2" "$3" "$N"; }
+  ok()  { row "$1" "" "$2"; }
+  bad() { row "$1" "$R" "$2"; problems=$((problems + 1)); }
+
+  ok repo "$REPO ($NAME $VERSION)"
   if command -v typst >/dev/null 2>&1; then
-    say "typst     $(typst --version)"
-    local fonts; fonts="$(typst fonts --font-path "$FONTS")"
-    case "$fonts" in
-      *Inter*) say "fonts     Inter ok ($FONTS)" ;;
-      *) say "fonts     ${R}Inter not found${N}" ;;
+    v="$(typst_version)"
+    if version_ge "$v" "$MIN_TYPST"; then ok typst "$v"
+    else bad typst "$v — needs $MIN_TYPST or newer"; fi
+    case "$(typst fonts --font-path "$FONTS")" in
+      *Inter*) ok fonts "Inter ($FONTS)" ;;
+      *) bad fonts "Inter not found in $FONTS" ;;
     esac
   else
-    say "typst     ${R}not installed${N}"
+    bad typst "not installed (brew install typst)"
   fi
+
+  target="$(package_dir)"
+  if [ "$(link_target "$target")" = "$REPO" ]; then ok package "@local/$NAME:$VERSION -> $REPO"
+  elif [ -L "$target" ]; then bad package "$target points to $(link_target "$target") — run swiss install"
+  else bad package "not installed — run swiss install"; fi
+
+  cli="$(command -v swiss 2>/dev/null || true)"
+  if [ -z "$cli" ]; then bad cli "swiss is not on your PATH — run swiss install"
+  elif [ "$(resolve_dir "$cli")/swiss" = "$REPO/bin/swiss" ]; then ok cli "$cli"
+  else bad cli "$cli belongs to another checkout"; fi
+
+  if command -v tinymist >/dev/null 2>&1; then ok editor "tinymist (autocomplete in .typ files)"
+  else row editor "$G" "optional: Tinymist editor extension for autocomplete in .typ files"; fi
+
+  if [ "$problems" -gt 0 ]; then die "$problems problem(s) found."; fi
+}
+
+default_shell() {
+  case "$(basename "${SHELL:-bash}")" in zsh) say zsh ;; *) say bash ;; esac
+}
+
+cmd_completions() {
+  local sh="${1:-$(default_shell)}"
+  case "$sh" in
+    -h|--help) usage completions ;;
+    zsh) cat <<'EOF'
+#compdef swiss
+# swiss tab completion for zsh:  eval "$(swiss completions zsh)"
+_swiss() {
+  local -a cmds tpls flags
+  cmds=(
+    'new:start a document from a template'
+    'build:compile to PDF'
+    'watch:recompile on every change'
+    'png:export pages as PNG'
+    'open:open the PDF'
+    'list:available templates'
+    'install:link the package and CLI'
+    'uninstall:remove the links'
+    'update:pull the latest library'
+    'doctor:check the installation'
+    'completions:print a completion script'
+    'examples:rebuild the examples'
+    'version:print the version'
+    'help:show help'
+  )
+  flags=(--open --pages --ppi --input --pdf-standard --format --root --diagnostic-format)
+  if (( CURRENT == 2 )); then
+    _describe 'command' cmds
+    return
+  fi
+  case $words[2] in
+    new)
+      if (( CURRENT == 3 )); then
+        tpls=(${(f)"$(swiss __templates 2>/dev/null)"})
+        _describe 'template' tpls
+      else
+        _files -/
+      fi ;;
+    build|b|watch|w|png)
+      if [[ $PREFIX == -* ]]; then compadd -a flags; else _files -g '*.typ'; fi ;;
+    open) _files -g '*.typ' ;;
+    install) compadd -- --no-bin ;;
+    completions) compadd zsh bash ;;
+    help) _describe 'command' cmds ;;
+  esac
+}
+if [[ $funcstack[1] == _swiss ]]; then
+  _swiss "$@"
+else
+  (( $+functions[compdef] )) || { autoload -Uz compinit && compinit -i; }
+  compdef _swiss swiss
+fi
+EOF
+    ;;
+    bash) cat <<EOF
+# swiss tab completion for bash:  eval "\$(swiss completions bash)"
+_swiss() {
+  local cur="\${COMP_WORDS[COMP_CWORD]}" cmd="\${COMP_WORDS[1]:-}"
+  COMPREPLY=()
+  if [ "\$COMP_CWORD" -eq 1 ]; then
+    COMPREPLY=( \$(compgen -W "$COMMANDS" -- "\$cur") )
+    return
+  fi
+  case "\$cmd" in
+    new)
+      if [ "\$COMP_CWORD" -eq 2 ]; then
+        COMPREPLY=( \$(compgen -W "\$(swiss __templates 2>/dev/null | cut -d: -f1)" -- "\$cur") )
+      else
+        COMPREPLY=( \$(compgen -d -- "\$cur") )
+      fi ;;
+    build|b|watch|w|png|open)
+      case "\$cur" in
+        -*) COMPREPLY=( \$(compgen -W "$TYPST_FLAGS" -- "\$cur") ) ;;
+        *)  COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
+      esac ;;
+    install) COMPREPLY=( \$(compgen -W "--no-bin" -- "\$cur") ) ;;
+    completions) COMPREPLY=( \$(compgen -W "zsh bash" -- "\$cur") ) ;;
+    help) COMPREPLY=( \$(compgen -W "$COMMANDS" -- "\$cur") ) ;;
+  esac
+}
+complete -o filenames -F _swiss swiss
+EOF
+    ;;
+    *) die "unknown shell '$sh' — use zsh or bash." ;;
+  esac
+}
+
+# Hidden helper for the completion scripts: "name:description" per template.
+cmd_templates() {
+  local t
+  for t in $(templates); do printf '%s:%s\n' "$t" "$(template_desc "$t")"; done
 }
 
 main() {
   local cmd="${1:-help}"
-  [ $# -gt 0 ] && shift
+  if [ $# -gt 0 ]; then shift; fi
   case "$cmd" in
     install)        cmd_install "$@" ;;
-    uninstall)      cmd_uninstall ;;
+    uninstall)      cmd_uninstall "$@" ;;
+    update)         cmd_update "$@" ;;
     new)            cmd_new "$@" ;;
     build|b)        compile_like build "$@" ;;
     watch|w)        compile_like watch "$@" ;;
     png)            compile_like png "$@" ;;
-    list|ls)        cmd_list ;;
-    examples)       cmd_examples ;;
-    doctor)         cmd_doctor ;;
+    open)           cmd_open "$@" ;;
+    list|ls)        cmd_list "$@" ;;
+    examples)       cmd_examples "$@" ;;
+    doctor)         cmd_doctor "$@" ;;
+    completions)    cmd_completions "$@" ;;
+    __templates)    cmd_templates ;;
     version|-v|--version) say "$NAME $VERSION" ;;
-    help|-h|--help) cmd_help ;;
-    *) die "unknown command '$cmd' — see: swiss help" ;;
+    help|-h|--help) cmd_help "$@" ;;
+    *) unknown_command "$cmd" ;;
   esac
 }
 

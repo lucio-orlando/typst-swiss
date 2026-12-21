@@ -78,16 +78,27 @@ falls back to Helvetica Neue → Helvetica → Arial.
 ## CLI `swiss`
 
 ```text
-swiss install [--no-bin]     link the repo as @local/swiss (+ CLI into ~/.local/bin)
-swiss uninstall              remove the links again
-swiss new <template> <dir>   start a new document from a template
-swiss build [file] [args]    compile to PDF (default: main.typ)
-swiss watch [file] [args]    recompile on every change
-swiss png [file] [args]      export every page as PNG
-swiss list                   available templates
-swiss examples               rebuild examples/ and the docs/ screenshots
-swiss doctor                 check paths and installation
-swiss help
+swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
+swiss build [file|dir] [args]    compile to PDF (default: main.typ)
+swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
+swiss png [file|dir] [args]      export every page as PNG
+swiss open [file|dir]            open the PDF (builds it first if it is missing or old)
+swiss list                       available templates
+
+swiss install [--no-bin]         link the repo as @local/swiss (+ CLI into ~/.local/bin)
+swiss uninstall                  remove the links again
+swiss update                     git pull the library, relink if the version changed
+swiss doctor                     check typst, fonts, package and CLI (exit 1 on problems)
+swiss completions [zsh|bash]     tab completion for your shell
+swiss examples                   rebuild examples/ and the docs/ screenshots
+swiss help [command]             overview, or details on one command
+```
+
+```sh
+swiss new                        # pick a template from a menu, Tab completes the folder
+swiss new cv ~/Documents/cv
+cd ~/Documents/cv
+swiss watch --open               # opens the PDF and updates it on every save
 ```
 
 Extra arguments are passed straight to Typst, e.g.
@@ -95,24 +106,51 @@ Extra arguments are passed straight to Typst, e.g.
 
 Useful ones:
 
-- `swiss build main.typ --pdf-standard a-2b` — archival PDF/A, often
-  required when submitting a thesis.
-- `swiss build main.typ --pdf-standard ua-1` — accessible, tagged PDF/UA.
-  Typst then insists on alt text for every image (`image(.., alt: "…")`)
-  and equation (`math.equation(alt: "…", block: true, $ … $)`).
+- `swiss build --pdf-standard a-2b` — archival PDF/A, often required when
+  submitting a thesis.
+- `swiss build --pdf-standard ua-1` — accessible, tagged PDF/UA. Typst then
+  insists on alt text for every image (`image(.., alt: "…")`) and equation
+  (`math.equation(alt: "…", block: true, $ … $)`).
 - `swiss build main.typ solutions.pdf --input solutions=true` — the
   solution sheet of a `worksheet`.
 
+`swiss new` copies the scaffold from [`scaffolds/`](scaffolds), pins the
+import to the current version, and checks everything before it writes: it
+refuses unknown templates (with a "did you mean"), non-empty folders, files
+in the way and folders inside the library repo. Typos in commands get a
+suggestion too, and every command checks for Typst 0.15 or newer.
+
+### Tab completion
+
+Add one line to your shell profile:
+
 ```sh
-swiss list           # cv, letter, onepager, poster, report, slides, summary, thesis, worksheet
-swiss new cv ~/Documents/cv
-cd ~/Documents/cv
-swiss watch          # main.pdf updates on every save
+eval "$(swiss completions zsh)"     # ~/.zshrc
+eval "$(swiss completions bash)"    # ~/.bashrc
 ```
 
-`swiss new` copies the scaffold from [`scaffolds/`](scaffolds), pins the
-import to the current version and refuses to write into non-empty folders
-or into the library repo itself.
+Tab then completes commands, template names after `swiss new`, `.typ`
+files and folders, and common Typst flags (`--open`, `--pages`, `--input`,
+`--pdf-standard`, …).
+
+### Autocomplete inside `.typ` files
+
+For completion of `swiss` functions and parameters while writing, use the
+Typst language server [Tinymist](https://github.com/Myriad-Dreamin/tinymist)
+(extensions for VS Code, Zed, Neovim, Helix and others). It reads the
+installed `@local/swiss` package, so typing `#show: thesis.with(` suggests its
+parameters and shows the documentation comments. Add the fonts in its
+settings (`tinymist.fontPaths`: the repo's `fonts/` folder) to get the same
+output as `swiss build`.
+
+### Tests
+
+```sh
+tests/cli.sh      # runs every command in a temporary HOME; the real install is untouched
+```
+
+CI runs the tests, `shellcheck` and a build of all examples on Linux and
+macOS for every push.
 
 ---
 
@@ -630,7 +668,9 @@ typst-swiss/
 ├── examples/             examples with fictional data + rendered PDFs
 ├── docs/                 README screenshots (swiss examples)
 ├── fonts/                Inter + OFL licence
-└── bin/swiss             CLI
+├── bin/swiss             CLI
+├── tests/cli.sh          CLI tests
+└── .github/workflows/    CI: shellcheck, tests, example builds
 ```
 
 The examples import the library relatively (`../../lib.typ`) so they build
