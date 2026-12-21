@@ -1,0 +1,424 @@
+// Shared engine for long documents (report, thesis).
+//
+// Body text runs next to a margin column of `hang` grid columns. In
+// one-sided mode the margin column is on the left; in two-sided mode it is
+// on the outside of each spread (right on odd pages, left on even pages).
+// Heading numbers, captions, sidenotes and running heads use that column.
+
+#import "tokens.typ": theme, u, pitch, leading, line-gap
+#import "grid.typ": span-row-with, hang-relative, hang-width
+#import "components.typ": hrule-with, type-size-with, md
+#import "i18n.typ": str-for, format-date
+
+// Active long-form layout, written by the templates on entry.
+//   hang: columns of the margin column (0 = none)
+//   two-sided: mirror margins for printing
+//   footnotes: "page" | "margin"
+//   draft: show todos, line numbers, draft footer
+#let layout = state("swiss-layout", (hang: 0, two-sided: false, footnotes: "page", draft: false))
+
+// ---- Geometry -------------------------------------------------------------
+
+/// Page margins for a long-form layout.
+#let page-margin(t, hang, two-sided) = {
+  let h = hang-relative(t, hang)
+  if two-sided {
+    (inside: t.margin.left, outside: t.margin.right + h, top: t.margin.top, bottom: t.margin.bottom)
+  } else {
+    t.margin + (left: t.margin.left + h)
+  }
+}
+
+/// Margin-column geometry on the current page (needs context).
+/// Returns (side: "left" | "right", hang: width incl. gutter,
+/// x: absolute x of the column, width: column width).
+#let geometry(t, l) = {
+  let pw = page.width
+  let h = if l.hang > 0 { hang-width(t, l.hang, pw) } else { 0pt }
+  let w = h - t.gutter
+  // Typst puts odd physical pages on the right of a spread.
+  let side = if l.two-sided and calc.odd(here().page()) { "right" } else { "left" }
+  let x = if side == "right" {
+    pw - t.margin.right - w
+  } else if l.two-sided {
+    t.margin.right
+  } else {
+    t.margin.left
+  }
+  (side: side, hang: h, x: x, width: w)
+}
+
+/// `side` in the margin column next to `body` (captions, heading numbers).
+#let side-row(t, side, body) = context {
+  let g = geometry(t, layout.get())
+  if g.hang == 0pt { return body }
+  if g.side == "left" {
+    pad(left: -g.hang, grid(columns: (g.width, 1fr), column-gutter: t.gutter, side, body))
+  } else {
+    pad(right: -g.hang, grid(columns: (1fr, g.width), column-gutter: t.gutter, body, side))
+  }
+}
+
+/// Extend `body` over the margin column (full 12-column width).
+#let full(t, body) = context {
+  let g = geometry(t, layout.get())
+  if g.hang == 0pt { body }
+  else if g.side == "left" { pad(left: -g.hang, body) }
+  else { pad(right: -g.hang, body) }
+}
+
+// ---- Margin notes ---------------------------------------------------------
+
+// Every margin note records its natural position and height. A note's
+// final position is derived from the natural positions of the notes before
+// it on the same page, which keeps the layout stable between iterations.
+#let _stack(notes, gap) = {
+  let bottom = none
+  for n in notes {
+    let y = if bottom == none { n.y } else { calc.max(n.y, bottom + gap) }
+    bottom = y + n.h
+  }
+  bottom
+}
+
+// Place `note` in the margin column, aligned with the current line.
+#let _margin-place(t, note, fallback: true) = context {
+  let l = layout.get()
+  let g = geometry(t, l)
+  if g.hang == 0pt {
+    // No margin column: fall back to a regular footnote (never from inside
+    // the footnote show rule, which would recurse).
+    return if fallback { footnote(note) }
+  }
+  let pos = here().position()
+  let styled = block(width: g.width, {
+    set text(size: t.size.small, hyphenate: false)
+    set par(leading: leading(t, "small"), spacing: leading(t, "small") + u(t, 0.5))
+    set par.line(numbering: none)
+    note
+  })
+  let height = measure(styled).height
+  let gap = u(t, 0.75)
+  // Baseline of the note's first line on the baseline of the text line.
+  let natural = pos.y - t.cap * t.size.small
+  let earlier = query(selector(<swiss-note>).before(here(), inclusive: false))
+    .map(m => m.value)
+    .filter(v => v.page == pos.page)
+  let bottom = _stack(earlier, gap)
+  let y = if bottom == none { natural } else { calc.max(natural, bottom + gap) }
+  let limit = page.height - t.margin.bottom - height
+  if y > limit { y = limit }
+  box(width: 0pt, place(top + left, dx: g.x - pos.x, dy: y - pos.y, styled))
+  [#metadata((page: pos.page, y: natural, h: height))<swiss-note>]
+}
+
+// Number marker in the text and in the note.
+#let _note-number(t, n) = text(weight: "bold", fill: t.accent, n)
+
+/// Numbered note in the margin column. Shares its numbering with
+/// footnotes, so mixing both keeps one sequence.
+#let sidenote(body) = {
+  counter(footnote).step()
+  context {
+    let t = theme.get()
+    let n = counter(footnote).display()
+    super(_note-number(t, n))
+    _margin-place(t, [#_note-number(t, n)#h(0.5em)#body])
+  }
+}
+
+/// Unnumbered note in the margin column.
+#let margin-note(body) = context _margin-place(theme.get(), body)
+
+/// A to-do note: shown in the margin in draft mode, invisible otherwise.
+#let todo(body) = context {
+  let t = theme.get()
+  if layout.get().draft {
+    _margin-place(t, block(
+      fill: t.accent, inset: u(t, 0.5), width: 100%,
+      text(fill: white, weight: "bold", body),
+    ))
+  }
+}
+
+// ---- Figures --------------------------------------------------------------
+
+#let _caption(t, it) = {
+  set text(size: t.size.small, hyphenate: false)
+  set par(leading: leading(t, "small"))
+  if it.caption != none {
+    text(weight: "bold", [#it.supplement #context it.counter.display(it.numbering)])
+    linebreak()
+    it.caption.body
+  }
+}
+
+/// Figure layout: caption in the margin column (or below when `wide`),
+/// floating if the figure has a placement.
+#let figure-layout(t, it, wide: false) = {
+  let inner = block(above: line-gap(t, 1), below: line-gap(t, 1), breakable: it.kind == table, {
+    set align(start)
+    if wide {
+      full(t, {
+        it.body
+        if it.caption != none {
+          v(u(t, 0.75))
+          block(width: 50%, _caption(t, it))
+        }
+      })
+    } else {
+      side-row(t, _caption(t, it), it.body)
+    }
+  })
+  if it.placement == none { inner }
+  else { place(it.placement, float: true, scope: it.scope, clearance: u(t, 2), inner) }
+}
+
+/// Use the full width including the margin column:
+///   #wide(figure(image(..), caption: [..]))   or   #wide[any content]
+#let wide(body) = context {
+  let t = theme.get()
+  show figure: it => figure-layout(t, it, wide: true)
+  if type(body) == content and body.func() == figure { body } else { full(t, body) }
+}
+
+// ---- Headings -------------------------------------------------------------
+
+/// `style`: "rule" (report: rule + hanging number) or "opening" (thesis:
+/// chapters start on a new page with a large number).
+#let heading-layout(t, it, style: "rule", inline: false, two-sided: false) = {
+  let num = if it.numbering != none { counter(heading).display(it.numbering) }
+  set text(hyphenate: false)
+  let pair(n, title) = if inline {
+    if n == none { title } else { grid(columns: (auto, 1fr), column-gutter: t.gutter, n, title) }
+  } else {
+    side-row(t, n, title)
+  }
+
+  if it.level == 1 and style == "opening" {
+    // Markers around the break let `blank-page` find empty filler pages.
+    [#metadata(none)<swiss-before-break>]
+    pagebreak(weak: true, to: if two-sided { "odd" })
+    [#metadata(none)<swiss-chapter-break>]
+    block(above: 0pt, below: u(t, 6), sticky: true, {
+      v(u(t, 10))
+      full(t, hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2)))
+      if inline {
+        if num != none {
+          type-size-with(t, "display", weight: "bold", fill: t.accent, num)
+          v(u(t, 1))
+        }
+        type-size-with(t, "display", weight: "bold", it.body)
+      } else {
+        side-row(t,
+          type-size-with(t, "display", weight: "bold", fill: t.accent, num),
+          type-size-with(t, "display", weight: "bold", it.body),
+        )
+      }
+    })
+  } else if it.level == 1 {
+    block(above: u(t, 4), below: line-gap(t, 1), sticky: true, {
+      full(t, hrule-with(t, strength: "regular", below: u(t, 1)))
+      pair(
+        type-size-with(t, "large", weight: "bold", fill: t.accent, num),
+        type-size-with(t, "large", weight: "bold", it.body),
+      )
+    })
+  } else if it.level == 2 and style == "opening" {
+    block(above: u(t, 4), below: line-gap(t, 1), sticky: true, {
+      full(t, hrule-with(t, strength: "hair", below: u(t, 1)))
+      pair(
+        type-size-with(t, "large", weight: "bold", fill: t.accent, num),
+        type-size-with(t, "large", weight: "bold", it.body),
+      )
+    })
+  } else {
+    let level-2 = it.level == 2 or (it.level == 3 and style == "opening")
+    block(above: u(t, 2.5), below: line-gap(t, 0.5), sticky: true, pair(
+      text(weight: "bold", fill: if level-2 { t.ink } else { t.gray }, num),
+      text(weight: "bold", it.body),
+    ))
+  }
+}
+
+// ---- Outline ----------------------------------------------------------------
+
+#let outline-entry(t, it) = {
+  let is-heading = it.element.func() == heading
+  let top = is-heading and it.level == 1
+  let num-col = if is-heading { 3em } else { 6em }
+  block(above: if top { u(t, 1.5) } else { line-gap(t, 0) }, below: 0pt,
+    link(it.element.location(), grid(
+      columns: (num-col, 1fr, 3em),
+      column-gutter: 0pt,
+      text(weight: if top { "bold" } else { "regular" }, fill: if top { t.accent } else { t.gray }, it.prefix()),
+      text(weight: if top { "bold" } else { "regular" }, it.body()),
+      align(end, text(number-width: "tabular", it.page())),
+    )),
+  )
+}
+
+// ---- Running heads ----------------------------------------------------------
+
+/// True on pages left empty by `pagebreak(to: "odd")` before a chapter
+/// (needs context).
+#let blank-page() = {
+  let p = here().page()
+  let before = query(<swiss-before-break>)
+  let after = query(<swiss-chapter-break>)
+  range(calc.min(before.len(), after.len())).any(i => (
+    before.at(i).location().page() < p and p < after.at(i).location().page()
+  ))
+}
+
+/// Header with the document title and the current chapter.
+#let running-header(t, title, hide-on-chapter: false, skip: 1) = context {
+  if counter(page).get().first() <= skip and not hide-on-chapter { return }
+  if blank-page() { return }
+  let all = query(heading.where(level: 1)).filter(h => h.outlined)
+  let pg = here().page()
+  let on-page = all.filter(h => h.location().page() == pg)
+  if hide-on-chapter and on-page.len() > 0 { return }
+  let before = all.filter(h => h.location().page() < pg)
+  let current = if on-page.len() > 0 { on-page.first().body }
+    else if before.len() > 0 { before.last().body }
+  let l = layout.get()
+  let g = geometry(t, l)
+  set text(size: t.size.small, fill: t.gray)
+  full(t, {
+    if g.side == "right" {
+      span-row-with(t,
+        (12 - l.hang, current),
+        (l.hang, align(end, text(weight: "bold", fill: t.ink, md(title)))),
+      )
+    } else {
+      span-row-with(t,
+        (calc.max(l.hang, 3), text(weight: "bold", fill: t.ink, md(title))),
+        (12 - calc.max(l.hang, 3), current),
+      )
+    }
+    hrule-with(t, strength: "hair", above: u(t, 0.5))
+  })
+}
+
+/// Footer with the page number on the outer edge (and a draft note).
+#let running-footer(t) = context {
+  if blank-page() { return }
+  let l = layout.get()
+  let g = geometry(t, l)
+  let num = text(fill: t.ink, weight: "bold", counter(page).display())
+  let note = if l.draft {
+    text(fill: t.accent, weight: "bold")[Draft · #format-date(t, auto)]
+  }
+  set text(size: t.size.small, fill: t.gray)
+  full(t, {
+    hrule-with(t, strength: "hair", below: u(t, 0.5))
+    if g.side == "right" {
+      span-row-with(t, (10, note), (2, align(end, num)))
+    } else if l.two-sided {
+      span-row-with(t, (2, num), (10, note))
+    } else {
+      span-row-with(t, (10, note), (2, align(end, num)))
+    }
+  })
+}
+
+// ---- Abbreviations ----------------------------------------------------------
+
+#let _abbr-table = state("swiss-abbreviations", (:))
+
+/// Abbreviation: the first use prints "Long Form (KEY)", later uses "KEY".
+/// Define the table with the template's `abbreviations:` argument.
+#let abbr(key) = context {
+  let table = _abbr-table.get()
+  let long = table.at(key, default: none)
+  let earlier = query(selector(<swiss-abbr>).before(here())).filter(m => m.value == key)
+  if long == none or earlier.len() > 0 { key } else { [#md(long) (#key)] }
+  [#metadata(key)<swiss-abbr>]
+}
+
+/// List of abbreviations as label rows, sorted by key.
+#let abbreviation-list(t, table, title: auto) = {
+  heading(numbering: none, if title == auto { str-for(t, "abbreviations") } else { title })
+  for key in table.keys().sorted() {
+    block(below: line-gap(t, 0), {
+      grid(columns: (6em, 1fr), column-gutter: t.gutter, text(weight: "bold", key), md(table.at(key)))
+    })
+  }
+}
+
+// ---- Appendix ---------------------------------------------------------------
+
+/// Switch to appendix numbering: `#show: appendix`. Headings become A, A.1.
+#let appendix(body, title: auto, pagebreak: true) = context {
+  let t = theme.get()
+  if pagebreak { std.pagebreak(weak: true) }
+  counter(heading).update(0)
+  set heading(numbering: "A.1", supplement: str-for(t, "appendix"))
+  let tl = if title == auto { str-for(t, "appendix") } else { title }
+  if tl != none {
+    heading(numbering: none, outlined: true, tl)
+  }
+  body
+}
+
+// ---- Setup --------------------------------------------------------------------
+
+/// Apply the long-form rules. `cfg` keys: hang, two-sided, footnotes,
+/// draft, figure-placement, numbering, heading-style ("rule" | "opening"),
+/// citation-style, abbreviations.
+#let longform(t, cfg, body) = {
+  let l = (
+    hang: cfg.hang,
+    two-sided: cfg.two-sided,
+    footnotes: cfg.footnotes,
+    draft: cfg.draft,
+  )
+  layout.update(l)
+  _abbr-table.update(cfg.abbreviations)
+  // In two-sided mode heading numbers would land in the right margin on
+  // odd pages; set them inline instead.
+  let inline = cfg.two-sided or cfg.hang == 0
+
+  // Headings
+  set heading(numbering: cfg.numbering)
+  show heading: it => heading-layout(t, it, style: cfg.heading-style, inline: inline, two-sided: cfg.two-sided)
+
+  // Figures
+  set figure(gap: 0pt, placement: cfg.figure-placement)
+  show figure: it => figure-layout(t, it)
+  show figure.where(kind: table): set figure.caption(position: top)
+
+  // Footnotes in the margin column
+  show footnote: it => if cfg.footnotes == "margin" and cfg.hang > 0 {
+    context {
+      let n = counter(footnote).display()
+      super(_note-number(t, n))
+      _margin-place(t, [#_note-number(t, n)#h(0.5em)#it.body], fallback: false)
+    }
+  } else { it }
+  show footnote.entry: it => if cfg.footnotes == "margin" and cfg.hang > 0 { none } else { it }
+  set footnote.entry(separator: none) if cfg.footnotes == "margin" and cfg.hang > 0
+
+  // Draft: line numbers for review
+  // Line numbers go to the side without the margin column where possible.
+  set par.line(
+    numbering: if cfg.draft { n => text(size: t.size.small, fill: t.gray, str(n)) },
+    number-margin: if cfg.two-sided or cfg.hang == 0 { start } else { end },
+    number-clearance: t.gutter / 2,
+  )
+
+  // Outlines
+  set outline(indent: 0pt)
+  show outline.entry: it => outline-entry(t, it)
+
+  // Bibliography
+  set std.bibliography(style: cfg.citation-style, title: str-for(t, "bibliography"))
+  show std.bibliography: set text(size: t.size.small)
+  show std.bibliography: set par(leading: leading(t, "small"))
+  show std.bibliography: it => {
+    show emph: e => text(style: "italic", e.body)
+    it
+  }
+  body
+}

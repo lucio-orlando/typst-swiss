@@ -5,15 +5,10 @@
 // margin column.
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
-#import "../grid.typ": span-row-with, hang-relative, hang-width, hang-row
-#import "../components.typ": base, content-rules, hrule-with, type-size-with, md, footer-with
+#import "../grid.typ": span-row-with
+#import "../components.typ": base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": str-for, format-date
-
-// ---- Pieces that need the page width (always used in context) -------------
-
-#let _hang(t, n, side, body) = context hang-row(t, n, side, body, page.width)
-
-#let _full(t, n, body) = context pad(left: -hang-width(t, n, page.width), body)
+#import "../longform.typ": longform, page-margin, running-header, running-footer, abbreviation-list, appendix as _appendix-fn
 
 // ---- Title page -----------------------------------------------------------
 
@@ -81,78 +76,6 @@
   })
 }
 
-// ---- Styling of model elements --------------------------------------------
-
-#let _heading(t, hang, it) = {
-  let num = if it.numbering != none { counter(heading).display(it.numbering) }
-  if it.level == 1 {
-    block(above: u(t, 4), below: line-gap(t, 1), sticky: true, {
-      _full(t, hang, hrule-with(t, strength: "regular", below: u(t, 1)))
-      set text(hyphenate: false)
-      _hang(t, hang,
-        type-size-with(t, "large", weight: "bold", fill: t.accent, num),
-        type-size-with(t, "large", weight: "bold", it.body),
-      )
-    })
-  } else {
-    block(above: u(t, 2.5), below: line-gap(t, 0.5), sticky: true, {
-      set text(hyphenate: false)
-      _hang(t, hang,
-        text(weight: "bold", fill: if it.level == 2 { t.ink } else { t.gray }, num),
-        text(weight: "bold", it.body),
-      )
-    })
-  }
-}
-
-#let _caption(t, it) = {
-  set text(size: t.size.small, hyphenate: false)
-  set par(leading: leading(t, "small"))
-  if it.caption != none {
-    text(weight: "bold", [#it.supplement #context it.counter.display(it.numbering)])
-    linebreak()
-    it.caption.body
-  }
-}
-
-#let _figure(t, hang, it) = {
-  block(above: line-gap(t, 1), below: line-gap(t, 1), breakable: it.kind == table, {
-    set align(start)
-    _hang(t, hang, _caption(t, it), it.body)
-  })
-}
-
-#let _outline-entry(t, it) = {
-  let is-heading = it.element.func() == heading
-  let top = is-heading and it.level == 1
-  let num-col = if is-heading { 3em } else { 6em }
-  block(above: if top { u(t, 1.5) } else { line-gap(t, 0) }, below: 0pt,
-    link(it.element.location(), grid(
-      columns: (num-col, 1fr, 3em),
-      column-gutter: 0pt,
-      text(weight: if top { "bold" } else { "regular" }, fill: if top { t.accent } else { t.gray }, it.prefix()),
-      text(weight: if top { "bold" } else { "regular" }, it.body()),
-      align(end, text(number-width: "tabular", it.page())),
-    )),
-  )
-}
-
-// ---- Appendix ---------------------------------------------------------------
-
-/// Switch to appendix numbering: `#show: appendix` (or use the template's
-/// `appendix:` argument). Headings become "A", "A.1", …
-#let _appendix(body, title: auto, pagebreak: true) = context {
-  let t = theme.get()
-  if pagebreak { std.pagebreak(weak: true) }
-  counter(heading).update(0)
-  set heading(numbering: "A.1", supplement: str-for(t, "appendix"))
-  let tl = if title == auto { str-for(t, "appendix") } else { title }
-  if tl != none {
-    heading(numbering: none, outlined: true, tl)
-  }
-  body
-}
-
 // ---- Template -------------------------------------------------------------
 
 /// Report, thesis, project paper.
@@ -172,6 +95,11 @@
 /// - appendix: content placed after the bibliography with A.1 numbering
 /// - hang: number of columns for the hanging margin (default 4)
 /// - chapter-pagebreak: start every level-1 heading on a new page
+/// - figure-placement: none (in the flow) | auto | top | bottom
+/// - footnotes: "page" | "margin" (as sidenotes in the margin column)
+/// - two-sided: mirrored margins, margin column on the outside
+/// - draft: line numbers, visible todos, "Draft" in the footer
+/// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` + a list
 /// - tokens, accent: design overrides
 #let report(
   title: none,
@@ -192,6 +120,11 @@
   appendix: none,
   hang: 4,
   chapter-pagebreak: false,
+  figure-placement: none,
+  footnotes: "page",
+  two-sided: false,
+  draft: false,
+  abbreviations: (:),
   tokens: (:),
   accent: auto,
   body,
@@ -206,58 +139,28 @@
   )
   show: base.with(t)
 
-  // Body in columns hang+1..12.
-  let margin = t.margin + (left: t.margin.left + hang-relative(t, hang))
   set page(
-    margin: margin,
-    header: context {
-      if counter(page).get().first() <= 1 { return }
-      // Chapter starting on this page, else the last one before it.
-      let all = query(heading.where(level: 1)).filter(h => h.outlined)
-      let pg = here().page()
-      let on-page = all.filter(h => h.location().page() == pg)
-      let before = all.filter(h => h.location().page() < pg)
-      let current = if on-page.len() > 0 { on-page.first().body }
-        else if before.len() > 0 { before.last().body }
-      set text(size: t.size.small, fill: t.gray)
-      _full(t, hang, {
-        span-row-with(t,
-          (hang, text(weight: "bold", fill: t.ink, md(title))),
-          (12 - hang, current),
-        )
-        hrule-with(t, strength: "hair", above: u(t, 0.5))
-      })
-    },
-    footer: _full(t, hang, footer-with(t, left: none, right: none, numbering: "1")),
+    margin: page-margin(t, hang, two-sided),
+    numbering: "1",
+    header: running-header(t, title),
+    footer: running-footer(t),
   )
-
-  // Headings
-  set heading(numbering: numbering)
-  show heading: it => _heading(t, hang, it)
   show heading.where(level: 1): it => {
     if chapter-pagebreak { pagebreak(weak: true) }
     it
   }
-
-  // Figures, tables, code
-  set figure(gap: 0pt)
-  show figure: it => _figure(t, hang, it)
-  show figure.where(kind: table): set figure.caption(position: top)
   show: content-rules.with(t)
-
-  // Outlines
-  set outline(indent: 0pt)
-  show outline.entry: it => _outline-entry(t, it)
-
-  // Bibliography
-  set std.bibliography(style: citation-style, title: str-for(t, "bibliography"))
-  show std.bibliography: set text(size: t.size.small)
-  show std.bibliography: set par(leading: leading(t, "small"))
-  // Citation styles rely on italics for titles; keep them there.
-  show std.bibliography: it => {
-    show emph: e => text(style: "italic", e.body)
-    it
-  }
+  show: longform.with(t, (
+    hang: hang,
+    two-sided: two-sided,
+    footnotes: footnotes,
+    draft: draft,
+    figure-placement: figure-placement,
+    numbering: numbering,
+    heading-style: "rule",
+    citation-style: citation-style,
+    abbreviations: abbreviations,
+  ))
 
   // ---- Front matter
   if title-page {
@@ -273,7 +176,8 @@
   if tables-list {
     outline(title: str-for(t, "tables"), target: figure.where(kind: table))
   }
-  if toc or figures-list or tables-list { pagebreak(weak: true) }
+  if abbreviations.len() > 0 { abbreviation-list(t, abbreviations) }
+  if toc or figures-list or tables-list or abbreviations.len() > 0 { pagebreak(weak: true) }
 
   // ---- Main matter
   body
@@ -283,10 +187,8 @@
     if type(bibliography) == content { bibliography } else { std.bibliography(bibliography) }
   }
   if appendix != none {
-    // `appendix` is the argument here; the function is `_appendix`.
-    _appendix(appendix)
+    // `appendix` is the argument here; call the module's function.
+    (_appendix-fn)(appendix)
   }
 }
 
-/// Public name of the appendix switch: `#show: appendix`.
-#let appendix = _appendix
