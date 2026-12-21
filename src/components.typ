@@ -2,7 +2,7 @@
 // active tokens from `theme`, so it matches the surrounding document.
 
 #import "tokens.typ": theme, pitch, leading, u, line-gap
-#import "grid.typ": span-row-with
+#import "grid.typ": span-row-with, preview-grid
 
 // ---- Typography -----------------------------------------------------------
 
@@ -165,6 +165,8 @@
 #let base(t, body) = {
   theme.update(t)
   set page(paper: t.paper, margin: t.margin)
+  // Grid overlay for previews only (swiss ui); PDFs are unchanged.
+  set page(foreground: preview-grid(t)) if sys.inputs.at("swiss-grid", default: "") == "true"
   set text(
     font: t.font,
     size: t.size.body,

@@ -75,6 +75,12 @@
   }
 }
 
+/// The grid overlay when the document is built with
+/// `--input swiss-grid=true` (the "Grid" switch of swiss ui), else none.
+#let preview-grid(t) = {
+  if sys.inputs.at("swiss-grid", default: "") == "true" { grid-overlay(t: t) }
+}
+
 // ---- Hanging column -------------------------------------------------------
 // Templates with a "hang" (report) set body text in columns n+1..12 and
 // push numbers, captions and running heads out into columns 1..n.

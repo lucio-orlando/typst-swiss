@@ -5,7 +5,7 @@
 // Everything between two headings is the content of one slide.
 
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
-#import "../grid.typ": span-row-with
+#import "../grid.typ": span-row-with, preview-grid
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": format-date, str-for
 
@@ -142,7 +142,7 @@
   set text(hyphenate: false)
   set page(
     footer: if footer != none { _footer(t, if footer == auto { title } else { footer }, slide-numbers) },
-    foreground: if progress { _progress(t) },
+    foreground: { if progress { _progress(t) }; preview-grid(t) },
   )
   set par(spacing: line-gap(t, 0.5))
   set list(spacing: line-gap(t, 0.25))
@@ -180,7 +180,7 @@
   show heading.where(level: 3): it => block(above: u(t, 1), below: u(t, 0.5), text(weight: "bold", fill: t.accent, it.body))
 
   // ---- Title slide
-  page(footer: none, foreground: none, {
+  page(footer: none, foreground: preview-grid(t), {
     [#metadata(none)#_plain]
     span-row-with(t,
       (3, if logo != none { if type(logo) == content { logo } else { image(logo, height: u(t, 2), alt: "Logo") } }),

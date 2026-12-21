@@ -225,6 +225,22 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertTrue(svg.startswith(b"<svg"))
 
+    def test_grid_only_in_the_preview(self):
+        def page():
+            _, b = self.call("/api/build")
+            return self.call("/api/page?v=%d&n=1" % b["pages_version"])[1]
+        plain = page()
+        def pdf():
+            with open(os.path.join(self.doc, "main.pdf"), "rb") as f:
+                return f.read()
+        before = pdf()
+        code, b = self.call("/api/grid", {"on": True})
+        self.assertEqual((code, b["state"]), (200, "ok"))
+        self.assertGreater(len(page()), len(plain))
+        self.assertEqual(pdf(), before)
+        self.call("/api/grid", {"on": False})
+        self.assertEqual(len(page()), len(plain))
+
     def test_errors_are_reported(self):
         _, d = self.call("/api/doc?file=main.typ")
         code, r = self.call("/api/save", {"file": "main.typ", "mtime": d["mtime"], "body": d["body"] + "\n#nope\n"})

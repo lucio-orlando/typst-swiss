@@ -379,6 +379,8 @@ class Session:
         self.version = 0
         self.build = {"state": "none", "pages": 0, "errors": [], "seconds": 0, "version": 0}
         self.signature = None
+        self.grid = False  # preview with the column and baseline grid
+        self.pdf_signature = None
         self.open_target(target)
 
     # ---- files --------------------------------------------------------------
@@ -518,11 +520,12 @@ class Session:
             return self.mtime(path)
 
     # ---- build ----------------------------------------------------------------
-    def compile(self, force=False):
+    def compile(self, force=False, grid_only=False):
         with self.lock:
             if self.main is None:
                 return self.build
-            sig = self._signature()
+            doc_sig = self._signature()
+            sig = (self.grid, doc_sig)
             if not force and sig == self.signature:
                 return self.build
             self.signature = sig
@@ -535,13 +538,18 @@ class Session:
                 base += ["--root", repo]
             t0 = time.time()
             try:
-                p = subprocess.run(base + ["--format", "svg", self.main,
+                preview = ["--input", "swiss-grid=true"] if self.grid else []
+                p = subprocess.run(base + preview + ["--format", "svg", self.main,
                                            os.path.join(out_dir, "page-{0p}.svg")],
                                    capture_output=True, text=True, timeout=120, cwd=self.dir)
                 out, ok = p.stderr + p.stdout, p.returncode == 0
-                if ok:
+                pdf = os.path.splitext(self.main)[0] + ".pdf"
+                if ok and (force and not grid_only or doc_sig != self.pdf_signature
+                           or not os.path.exists(pdf)):
+                    # the PDF never shows the preview grid, so switching it skips this
                     subprocess.run(base + [self.main], capture_output=True, text=True,
                                    timeout=120, cwd=self.dir)
+                    self.pdf_signature = doc_sig
             except FileNotFoundError:
                 out, ok = "error: typst not found", False
             except subprocess.TimeoutExpired:
@@ -803,6 +811,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     with open(s.resolve(b["file"]), encoding="utf-8") as f:
                         args = arg_values(f.read(), s.templates)
                 return self._send(200, {"mtime": mtime, "build": s.compile(), "args": args})
+            if method == "POST" and path == "/api/grid":
+                s.grid = bool(self._json_body().get("on"))
+                return self._send(200, s.compile(force=True, grid_only=True))
             if method == "POST" and path == "/api/data":
                 b = self._json_body()
                 mtime = s.save_data(b["file"], b.get("mtime"), b["value"])

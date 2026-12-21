@@ -932,6 +932,13 @@ To share one look across several documents, define your own token set:
 
 In the free document `swiss` it is an option: `show-grid: true`.
 
+Without touching the file, every template draws the grid when it is
+compiled with an input, which is what the Grid button in `swiss ui` does:
+
+```sh
+typst compile --input swiss-grid=true main.typ grid.pdf
+```
+
 ---
 
 ## The `swiss` command
@@ -1005,19 +1012,31 @@ swiss ui ~/Documents/new # a new folder: choose a template first
 
 ![swiss ui](docs/screens/swiss-ui.jpg)
 
-- **Settings** (left): every setting of the template, with its
-  explanation. Choices are menus, on/off is a checkbox, the accent colour
-  has a picker, files like a photo or logo have a "Choose file…" button
-  (the file is copied into the document folder). Settings already in the
-  file are listed first; "× reset" goes back to the default.
-- **Text** (middle): the content with buttons for headings, bold, accent,
+- **Settings** (left): every setting of the template in plain words,
+  grouped into Content, Look, Page & layout, Structure and Advanced, with
+  a search field. Few choices are buttons, longer lists a menu, on/off a
+  switch; dates have a date picker, the accent colour has swatches and a
+  picker, and the language is one click. Files like a photo or logo have a
+  "Choose…" button or can be dropped on the field (the file is copied into
+  the document folder). A red mark shows what is set in the file; "Reset"
+  goes back to the default.
+- **Text** (middle): the content, coloured as you type (headings, bold,
+  accent, functions, comments), with buttons for headings, bold, accent,
   lists, links, images, footnotes and page breaks, and an "Insert" menu
-  with all [building blocks](#building-blocks). Errors appear below the text
-  with their line; click one to jump there.
-- **Data**: for the CV, `data.yaml` as a form: fields, sections and
-  entries with buttons to add, move and remove them.
+  with a search over all [building blocks](#building-blocks). Drop or paste
+  an image to add it as a figure. Errors appear below the text and are
+  underlined in it; click one to jump there.
+- **CV data**: for the CV, `data.yaml` as a form. Sections and entries fold
+  to one line each (date, title, organisation), bullet points are a list
+  (Enter adds the next one), entries move up and down.
 - **Preview** (right): the pages, rebuilt less than a second after you
-  stop typing. "Open PDF" opens `main.pdf` in your viewer.
+  stop typing, with page arrows and zoom. **Grid** draws the document's 12
+  columns and baseline grid over the pages, so you can see what lines up;
+  the PDF stays without it. "Open PDF" opens `main.pdf` in your viewer.
+
+The panes can be resized by dragging the lines between them. In a narrow
+window, Settings, Write and Preview become tabs at the top. The editor
+takes on the accent colour of your document.
 
 There is no save button: every change is written to the files straight
 away, and `main.pdf` is kept up to date. `swiss ui` changes only the
