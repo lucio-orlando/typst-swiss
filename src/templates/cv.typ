@@ -1,11 +1,12 @@
 // CV.
 //
 // Data-driven (YAML) or written by hand with `cv-section` / `cv-entry`.
-// Layout, three edges: section titles and the photo in columns 1–3, dates
-// and contact labels in columns 4–5, everything else from column 6, which
-// keeps lines near 70 characters. With a `sidebar` list in the data, the
-// page splits into a narrow column (photo, contact, sidebar sections) and a
-// wide one (name, profile, sections).
+// Layout: the name across the top above a heavy rule, then the photo in
+// columns 1–3 beside the role and the contact. The sections follow on three
+// edges: titles in columns 1–3, dates in columns 4–5, everything else from
+// column 6, which keeps lines near 70 characters. With a `sidebar` list in
+// the data, the page splits into a narrow column (photo, contact, sidebar
+// sections) and a wide one (name, profile, sections).
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, span-width
@@ -171,48 +172,66 @@
   }
 }
 
-#let _contact(t, contact) = {
+// Contact for the single-column header: label over value, flowing through
+// columns 4–12 in cells of three page columns. A value too wide for its cell
+// is set on several lines at its commas, or else takes six columns. A YAML
+// list as value gives the lines directly.
+#let _contact-grid(t, contact, total) = {
   if contact == none or contact.len() == 0 { return none }
-  let pairs = if type(contact) == dictionary {
-    contact.pairs()
-  } else {
-    contact.map(c => (c.label, c.value))
-  }
-  grid(
-    columns: (1fr,) * 3,
-    column-gutter: t.gutter,
-    row-gutter: u(t, 1),
-    ..pairs.map(((k, v)) => {
+  let pairs = if type(contact) == dictionary { contact.pairs() } else { contact.map(c => (c.label, c.value)) }
+  let cell-w = span-width(t, 3, total)
+  let fits(lines) = lines.all(l => measure(text(size: t.size.body, hyphenate: false, md(l))).width <= cell-w)
+  let cells = pairs.map(((k, v)) => {
+    let lines = if type(v) == array { v } else { (v,) }
+    let span = 3
+    if not fits(lines) {
+      let parts = if type(v) == str { v.split(", ") } else { lines }
+      if fits(parts) { lines = parts } else { span = 6 }
+    }
+    grid.cell(colspan: span, {
       set text(hyphenate: false)
-      set par(leading: leading(t, "small"))
+      set par(leading: leading(t, "body"))
       text(size: t.size.small, fill: t.gray, k)
       linebreak()
-      auto-link(v)
+      lines.map(l => auto-link(if type(l) == str { l } else { md(l) })).join(linebreak())
     })
+  })
+  grid(
+    columns: (1fr,) * (t.columns - _title-columns),
+    column-gutter: t.gutter,
+    row-gutter: u(t, 2),
+    ..cells,
   )
 }
 
+// Name across the page above a heavy rule; below it the photo in columns
+// 1–3, beside it the role at the top edge of the photo and the contact
+// ending at its bottom edge.
 #let _header(t, data, photo, split) = {
   let name = data.at("name", default: "")
   let role = data.at("role", default: none)
-  let tm = (..t, columns: t.columns - _title-columns)
-  let main = {
-    set text(hyphenate: false)
-    type-size-with(t, "display", weight: "bold", md(name))
-    if role != none {
-      v(u(t, 1), weak: true)
-      block(type-size-with(t, "large", fill: t.gray, md(role)))
-    }
-    let contact = data.at("contact", default: none)
-    if contact != none and contact.len() > 0 {
-      v(u(t, 2), weak: true)
-      let pairs = if type(contact) == dictionary { contact.pairs() } else { contact.map(c => (c.label, c.value)) }
-      for (k, v) in pairs {
-        label-row-with(tm, text(fill: t.gray, k), auto-link(v), label-style: "plain", split: split, gap: leading(t, "body"))
-      }
-    }
+  let total = page.width - t.margin.left - t.margin.right
+  block(below: 0pt, text(hyphenate: false, type-size-with(t, "display", weight: "bold", md(name))))
+  v(u(t, 2))
+  hrule-with(t, strength: "heavy")
+  v(u(t, 2))
+  let p = _photo(photo)
+  let role-block = if role != none {
+    block(below: 0pt, text(hyphenate: false, type-size-with(t, "large", md(role))))
   }
-  span-row-with(t, (_title-columns, _photo(photo)), (t.columns - _title-columns, main))
+  let contact = _contact-grid(t, data.at("contact", default: none), total)
+  let main = if p != none {
+    // Height of the photo: three columns wide, 4:5.
+    let h = span-width(t, _title-columns, total) * 1.25
+    let w = span-width(t, t.columns - _title-columns, total)
+    let need = measure(width: w, { role-block; v(u(t, 3)); contact }).height
+    block(height: calc.max(h, need), width: 100%, { role-block; v(1fr); contact })
+  } else {
+    role-block
+    if role != none and contact != none { v(u(t, 3)) }
+    contact
+  }
+  span-row-with(t, (_title-columns, p), (t.columns - _title-columns, main), breakable: false)
 }
 
 // Single-column layout: header across, labels in columns 1–3.
@@ -221,8 +240,8 @@
   v(u(t, 2))
 
   let profile = data.at("profile", default: none)
-  hrule-with(t, strength: "heavy", below: u(t, 1))
   if profile != none {
+    hrule-with(t, strength: "hair", below: u(t, 1))
     label-row-with(
       t,
       _title(t, data.at("profile-title", default: str-for(t, "profile"))),
@@ -233,11 +252,8 @@
     )
   }
 
-  let first = profile == none
   for s in data.at("sections", default: ()) + side-sections {
-    // Right under the heavy rule no second rule.
-    _section(t, s, split: split, hang: true, rule: not first)
-    first = false
+    _section(t, s, split: split, hang: true)
   }
 }
 
