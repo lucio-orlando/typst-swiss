@@ -24,7 +24,7 @@ VERSION="$(toml_value version)"
 MIN_TYPST="$(toml_value compiler)"
 MIN_TYPST="${MIN_TYPST:-0.15.0}"
 
-COMMANDS="install uninstall update new edit ui build watch png open list examples doctor completions version help"
+COMMANDS="install uninstall update fonts new edit ui build watch png open list examples doctor completions version help"
 TYPST_FLAGS="--open --pages --ppi --input --pdf-standard --format --root --diagnostic-format"
 
 # ---- Output helpers ---------------------------------------------------------
@@ -117,6 +117,17 @@ package_root() {
 }
 package_dir() { printf '%s/local/%s/%s\n' "$(package_root)" "$NAME" "$VERSION"; }
 bin_link() { printf '%s\n' "$HOME/.local/bin/swiss"; }
+
+# The user's own font folder, which typst searches without --font-path.
+font_dir() {
+  if [ -n "${SWISS_FONT_DIR:-}" ]; then printf '%s\n' "$SWISS_FONT_DIR"; return; fi
+  case "$(uname -s)" in
+    Darwin) printf '%s\n' "$HOME/Library/Fonts" ;;
+    *)      printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/fonts" ;;
+  esac
+}
+# True when a plain `typst compile` (no --font-path) finds Inter.
+inter_available() { typst fonts 2>/dev/null | grep -x 'Inter' >/dev/null; }
 
 # Where a symlink points, as an absolute path (empty if it is not a link).
 link_target() {
@@ -211,6 +222,15 @@ ${B}swiss list${N}
   Show the available templates.
 EOF
     ;;
+    fonts) cat <<EOF
+${B}swiss fonts${N} [install | uninstall | status]
+  The templates use Inter, which ships in fonts/. swiss build always adds it;
+  a plain ${B}typst compile${N} (or another editor) only finds it when it is
+  installed. install copies it into your font folder, uninstall removes
+  those copies again, status (default) shows where it stands.
+    folder: $(font_dir)
+EOF
+    ;;
     doctor) cat <<EOF
 ${B}swiss doctor${N}
   Check typst, fonts, the package link and the CLI. Exits 1 on problems.
@@ -238,6 +258,7 @@ ${B}Usage${N}
   swiss install [--no-bin]         link the repo as @local/$NAME:$VERSION (+ CLI)
   swiss uninstall                  remove the links again
   swiss update                     pull the latest library version
+  swiss fonts [install|uninstall]  install Inter so plain typst finds it too
   swiss doctor                     check the installation
   swiss completions [zsh|bash]     tab completion for your shell
   swiss examples                   rebuild examples/ and docs/ (library development)
@@ -318,6 +339,9 @@ cmd_install() {
       *":$bindir:"*) ;;
       *) say "         ${G}add to your shell profile:${N} export PATH=\"$bindir:\$PATH\"" ;;
     esac
+  fi
+  if command -v typst >/dev/null 2>&1 && ! inter_available; then
+    say "         ${G}plain typst does not find Inter:${N} swiss fonts install"
   fi
   say ""
   say "Tab completion: add ${B}eval \"\$(swiss completions $(default_shell))\"${N} to your shell profile."
@@ -594,6 +618,52 @@ cmd_examples() {
   info "docs/hero.png"
 }
 
+cmd_fonts() {
+  local action="${1:-status}" dir f name n=0
+  case "$action" in -h|--help) usage fonts; return ;; esac
+  [ $# -le 1 ] || die "swiss fonts takes one argument (got '$*')"
+  dir="$(font_dir)"
+  case "$action" in
+    install)
+      mkdir -p "$dir"
+      for f in "$FONTS"/*.ttf; do
+        name="$(basename "$f")"
+        if [ -e "$dir/$name" ]; then
+          if cmp -s "$f" "$dir/$name"; then say "  ${G}already installed${N} $name"
+          else warn "$dir/$name exists and differs — left untouched."; fi
+        else
+          cp "$f" "$dir/$name"; info "installed $dir/$name"; n=$((n + 1))
+        fi
+      done
+      if [ -z "${SWISS_FONT_DIR:-}" ] && command -v typst >/dev/null 2>&1 && ! inter_available; then
+        warn "typst does not list Inter yet — check with: typst fonts | grep Inter"
+      fi
+      ;;
+    uninstall)
+      for f in "$FONTS"/*.ttf; do
+        name="$(basename "$f")"
+        [ -e "$dir/$name" ] || continue
+        # Only our own copies: an Inter installed some other way stays.
+        if cmp -s "$f" "$dir/$name"; then rm "$dir/$name"; info "removed $dir/$name"; n=$((n + 1))
+        else warn "$dir/$name differs from the bundled font — left untouched."; fi
+      done
+      [ "$n" -gt 0 ] || say "Nothing to remove in $dir."
+      ;;
+    status)
+      for f in "$FONTS"/*.ttf; do
+        name="$(basename "$f")"
+        if cmp -s "$f" "$dir/$name" 2>/dev/null; then say "  installed  $dir/$name"
+        else say "  ${G}missing    $dir/$name${N}"; fi
+      done
+      if command -v typst >/dev/null 2>&1; then
+        if inter_available; then say "Plain typst finds Inter."
+        else say "Plain typst does not find Inter: run ${B}swiss fonts install${N} (swiss build works either way)."; fi
+      fi
+      ;;
+    *) die "unknown action '$action' for swiss fonts — use install, uninstall or status" ;;
+  esac
+}
+
 cmd_doctor() {
   no_args doctor "$@"
   local problems=0 target cli v
@@ -610,6 +680,10 @@ cmd_doctor() {
       *Inter*) ok fonts "Inter ($FONTS)" ;;
       *) bad fonts "Inter not found in $FONTS" ;;
     esac
+    # Not a problem for swiss build, but plain typst and other editors fall
+    # back to another font without it.
+    if inter_available; then ok "" "Inter installed, plain typst finds it too"
+    else row "" "$R" "plain typst does not find Inter — run swiss fonts install"; fi
   else
     bad typst "not installed (brew install typst)"
   fi
@@ -661,6 +735,7 @@ _swiss() {
     'install:link the package and CLI'
     'uninstall:remove the links'
     'update:pull the latest library'
+    'fonts:install the Inter font for plain typst'
     'doctor:check the installation'
     'completions:print a completion script'
     'examples:rebuild the examples'
@@ -687,6 +762,7 @@ _swiss() {
     ui)
       if [[ $PREFIX == -* ]]; then compadd -- --port --no-open; else _files -g '*.typ'; fi ;;
     install) compadd -- --no-bin ;;
+    fonts) compadd install uninstall status ;;
     completions) compadd zsh bash ;;
     help) _describe 'command' cmds ;;
   esac
@@ -727,6 +803,7 @@ _swiss() {
         *)  COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
       esac ;;
     install) COMPREPLY=( \$(compgen -W "--no-bin" -- "\$cur") ) ;;
+    fonts) COMPREPLY=( \$(compgen -W "install uninstall status" -- "\$cur") ) ;;
     completions) COMPREPLY=( \$(compgen -W "zsh bash" -- "\$cur") ) ;;
     help) COMPREPLY=( \$(compgen -W "$COMMANDS" -- "\$cur") ) ;;
   esac
@@ -751,6 +828,7 @@ main() {
     install)        cmd_install "$@" ;;
     uninstall)      cmd_uninstall "$@" ;;
     update)         cmd_update "$@" ;;
+    fonts)          cmd_fonts "$@" ;;
     new)            cmd_new "$@" ;;
     edit|e)         cmd_edit "$@" ;;
     ui)             cmd_ui "$@" ;;

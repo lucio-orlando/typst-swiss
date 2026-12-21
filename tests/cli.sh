@@ -60,6 +60,21 @@ check "no CLI link with --no-bin" '[ ! -e "$HOME/.local/bin/swiss" ]'
 run install;            expect_ok "install again (idempotent) with CLI"
 check "CLI link created" '[ -L "$HOME/.local/bin/swiss" ]'
 run doctor;             expect_ok "doctor is happy";                  expect_out "doctor shows package" "@local/swiss:$VERSION"
+
+echo "fonts"
+export SWISS_FONT_DIR="$TMP/fonts"
+run fonts;              expect_ok "fonts status";                     expect_out "fonts status lists missing files" "missing"
+run fonts install;      expect_ok "fonts install"
+check "fonts copied" '[ -f "$SWISS_FONT_DIR/Inter-Regular.ttf" ] && [ -f "$SWISS_FONT_DIR/Inter-Bold.ttf" ]'
+run fonts install;      expect_ok "fonts install again";              expect_out "fonts install is idempotent" "already installed"
+OUT="$(TYPST_FONT_PATHS="$SWISS_FONT_DIR" "$SWISS" fonts status 2>&1)"; CODE=$?
+expect_out "typst finds the installed fonts" "Plain typst finds Inter."
+printf 'x' > "$SWISS_FONT_DIR/Inter-Bold.ttf"
+run fonts uninstall;    expect_ok "fonts uninstall"
+check "own copy removed" '[ ! -e "$SWISS_FONT_DIR/Inter-Regular.ttf" ]'
+check "other file kept" '[ -f "$SWISS_FONT_DIR/Inter-Bold.ttf" ]'
+run fonts nope;         expect_fail "fonts rejects unknown action"
+run fonts install now;  expect_fail "fonts rejects extra arguments"
 mkdir -p "$TMP/other-packages/local/swiss/$VERSION"
 OUT="$(TYPST_PACKAGE_PATH="$TMP/other-packages" "$SWISS" install --no-bin 2>&1)"; CODE=$?
 expect_fail "install refuses a real folder in the way"
@@ -131,6 +146,27 @@ for f in "$REPO"/tests/options/*.typ; do
   expect_ok "options: $(basename "$f" .typ)"
   check "options: $(basename "$f" .typ) has no warnings" '[ -z "$OUT" ]'
 done
+# Reading order as text extraction (application tracking systems) sees it:
+# pdftotext, or PDFKit on macOS; skipped when neither is there.
+pdf_text() {
+  if command -v pdftotext >/dev/null 2>&1; then pdftotext "$1" -
+  elif command -v osascript >/dev/null 2>&1; then
+    osascript -l JavaScript -e 'ObjC.import("PDFKit"); function run(a) {
+      return $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(a[0])).string.js }' "$1"
+  fi
+}
+typst compile --root "$REPO" --font-path "$REPO/fonts" "$REPO/tests/options/cv-ats.typ" "$TMP/ats.pdf" 2>/dev/null
+OUT="$(pdf_text "$TMP/ats.pdf" 2>/dev/null)"
+if [ -z "$OUT" ]; then
+  printf '  skip  ats: no pdftotext or PDFKit\n'
+else
+  for e in "First title:First Company, 08/2023 – 07/2025" "Second title:Second Company, 01/2020 – 07/2023" "Third title:2024"; do
+    check "ats: ${e%%:*} is followed by its date" 'printf "%s\n" "$OUT" | grep -A1 -F "${e%%:*}" | grep -qF "${e#*:}"'
+  done
+  check "ats: label and text on one line" 'printf "%s\n" "$OUT" | grep -qF "Expert Typesetting"'
+  check "ats: no hyphenated line ends" '! printf "%s\n" "$OUT" | grep -q "[a-z]-$"'
+fi
+
 bad() { # bad <name> <template call>: an invalid option must fail with a message
   printf '#import "%s/lib.typ": *\n#show: %s\nText\n' "$REPO" "$2" > "$TMP/bad.typ"
   OUT="$(typst compile --root / --font-path "$REPO/fonts" "$TMP/bad.typ" "$TMP/bad.pdf" 2>&1)"; CODE=$?
@@ -139,6 +175,7 @@ bad() { # bad <name> <template call>: an invalid option must fail with a message
 bad "cv sidebar side"        'cv.with(data: (name: "X", sidebar: ((title: "A"),)), sidebar: "top")'
 bad "cv profile size"        'cv.with(data: (name: "X"), profile-size: "huge")'
 bad "cv label columns"       'cv.with(data: (name: "X"), label-columns: 7)'
+bad "cv dates"               'cv.with(data: (name: "X"), dates: "left")'
 bad "thesis chapter style"   'thesis.with(title: "X", chapter-style: "fancy")'
 bad "slides aspect"          'slides.with(title: "X", aspect: "21-9")'
 bad "worksheet answer style" 'worksheet.with(title: "X", answer-style: "dots")'

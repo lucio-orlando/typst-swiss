@@ -37,6 +37,8 @@
 ///   text:     paragraph (markup string or content)
 ///   bullets:  array of markup strings / content
 ///   tags:     array, rendered as "A · B · C"
+/// split: grid columns of the date; 0 sets the date inline instead, after
+/// org and location on the grey line under the title (dates: "inline").
 #let cv-entry-with(t, e, split: 2) = {
   let left = e.at("date", default: e.at("label", default: none))
   let title = e.at("title", default: none)
@@ -64,6 +66,29 @@
   }
   // Rich entries (with a title) get one empty line, simple rows half a line.
   let rich = title != none or bullets.len() > 0
+
+  // Inline: one column, so text extraction (application tracking systems)
+  // reads every date together with its entry.
+  if split == 0 {
+    let meta = sub.map(md) + if left != none { (text(number-width: "tabular", md(left)),) } else { () }
+    return block(below: line-gap(t, if rich { 1 } else { 0.5 }), breakable: false, {
+      set par(spacing: line-gap(t, 0.5))
+      if title != none {
+        par({
+          strong(md(title))
+          if meta.len() > 0 { linebreak(); text(fill: t.gray, meta.join(", ")) }
+        })
+        if body != none { par(md(body)) }
+      } else {
+        // A label row (skills, languages): label and text in one line.
+        let lead = if meta.len() > 0 { text(fill: t.gray, meta.join(", ")) }
+        if body != none { par({ lead; if lead != none [ ]; md(body) }) }
+        else if lead != none { par(lead) }
+      }
+      if bullets.len() > 0 { list(..bullets.map(md)) }
+      if tags.len() > 0 { par(text(fill: t.gray, tags.map(md).join([ · ]))) }
+    })
+  }
   // A note (no date, no title) also takes the date columns.
   if left == none and title == none {
     return block(below: line-gap(t, 1), breakable: false, right)
@@ -101,7 +126,11 @@
   })
 }
 
-#let cv-entry(..e) = context cv-entry-with(theme.get(), e.named())
+// Date columns chosen by `cv` (label-columns, dates), so entries written by
+// hand line up with the generated ones.
+#let _split = state("swiss-cv-split", 2)
+
+#let cv-entry(..e) = context cv-entry-with(theme.get(), e.named(), split: _split.get())
 
 // Columns the section titles take when they hang beside the entries.
 #let _title-columns = 3
@@ -280,6 +309,9 @@
 ///   that separates it from the main part (4–8)
 /// - label-columns: auto | int. Grid columns for dates and labels; auto
 ///   takes 2, or 3 when the widest date does not fit in 2.
+/// - dates: "column" (default) | "inline". inline sets each date on the grey
+///   line under its title and label rows as one line, all in one column:
+///   for upload forms whose text extraction (ATS) mixes up columns.
 /// - profile-size: "large" (default) | "body". "body" for a longer profile.
 /// - ..body: extra content appended after the generated sections
 #let cv(
@@ -291,6 +323,7 @@
   sidebar: "left",
   sidebar-columns: 4,
   label-columns: auto,
+  dates: "column",
   profile-size: "large",
   ..body,
 ) = {
@@ -303,6 +336,9 @@
     footer-with(t, left: data.at("name", default: none), right: data.at("role", default: none), hide-single: true)
   } else { footer })
   show: base.with(t)
+  // No hyphenation: a split word ("environ-ment") is lost to the keyword
+  // search of application tracking systems.
+  set text(hyphenate: false)
 
   let side-sections = data.at("sidebar", default: ())
   if side-sections == none { side-sections = () }
@@ -311,6 +347,9 @@
   }
   if sidebar-columns < 4 or sidebar-columns > t.columns - 4 {
     panic("cv: sidebar-columns must be between 4 and " + str(t.columns - 4))
+  }
+  if dates not in ("column", "inline") {
+    panic("cv: dates must be \"column\" or \"inline\", got " + repr(dates))
   }
   if profile-size not in ("large", "body") {
     panic("cv: profile-size must be \"large\" or \"body\", got " + repr(profile-size))
@@ -321,17 +360,18 @@
   }
   // auto: two columns for the dates, three when the widest date needs them.
   // Sidebar sections only count when they join the main column.
-  let dates = (data.at("sections", default: ()) + if has-side { () } else { side-sections })
+  let date-texts = (data.at("sections", default: ()) + if has-side { () } else { side-sections })
     .map(s => s.at("entries", default: ()).map(e => e.at("date", default: e.at("label", default: none))))
     .flatten()
     .filter(d => d != none)
 
   context {
-  let split = if label-columns != auto { label-columns } else {
+  let split = if dates == "inline" { 0 } else if label-columns != auto { label-columns } else {
     let total = page.width - t.margin.left - t.margin.right
-    let widest = calc.max(0pt, ..dates.map(d => measure(text(number-width: "tabular", md(d))).width))
+    let widest = calc.max(0pt, ..date-texts.map(d => measure(text(number-width: "tabular", md(d))).width))
     if widest > span-width(t, 2, total) { 3 } else { 2 }
   }
+  _split.update(split)
   if has-side {
     // Two columns, both aligned to the page grid: the inner tokens get the
     // column count of their part, so every inner column is a page column.
@@ -358,7 +398,6 @@
         type-size-with(t, "large", fill: t.gray, md(role))
       }
       v(u(t, 3))
-      set text(hyphenate: auto)
       let profile = data.at("profile", default: none)
       if profile != none {
         hrule-with(t, strength: "heavy", below: u(t, 1))

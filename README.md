@@ -144,6 +144,7 @@ eval "$(swiss completions zsh)"     # in ~/.zshrc (bash: completions bash, in ~/
 Check that everything is in place:
 
 ```sh
+swiss fonts install   # optional: so a plain `typst compile` finds Inter too
 swiss doctor
 ```
 
@@ -151,6 +152,7 @@ swiss doctor
   repo      ~/projects/typst-swiss (swiss 0.1.0)
   typst     0.15.1
   fonts     Inter (~/projects/typst-swiss/fonts)
+            Inter installed, plain typst finds it too
   package   @local/swiss:0.1.0 -> ~/projects/typst-swiss
   cli       ~/.local/bin/swiss
   editor    swiss edit (Python 3.9)
@@ -443,6 +445,7 @@ sidebar:             # narrow column
 | `sidebar` | `"left"` | side of the narrow column when the data has `sidebar` sections: `"left"`, `"right"`, or `none` to list them after the others in one column |
 | `sidebar-columns` | `4` | width of the narrow column in grid columns, including the empty column before the main part (4–8) |
 | `label-columns` | `auto` | grid columns for dates and labels (auto: 2); 3 for long dates like "September 2021–today" |
+| `dates` | `"column"` | `"inline"` sets each date on the grey line under its title and label rows as one line, in one column, for upload forms (see below) |
 | `profile-size` | `"large"` | `"large"` or `"body"` for a longer profile |
 | `footer` | `auto` | `auto` (multi-page only), `none` or custom content |
 | `tokens`, `accent` | | see above |
@@ -475,6 +478,19 @@ sections:
 
 Entries with a `title` or `bullets` get one empty line of space, plain
 label/value rows half a line.
+
+**Upload forms (ATS).** Many job portals read the text out of your PDF to
+fill in their form. Most of them read by position, and a date column next
+to the entries looks to them like a separate column of text: the dates can
+end up detached from their jobs. The PDF is tagged, which helps the ones
+that read tags, but for upload forms build a second copy with
+`dates: "inline"`: every date then sits on the grey line under its title
+("Company, 08/2023 – 07/2025") and label rows read as one line. The CV
+never hyphenates, so no keyword is split across two lines.
+
+```typst
+#show: cv.with(data: data, photo: path(data.photo), dates: "inline")
+```
 
 ### `report` — report, project paper
 
@@ -986,6 +1002,7 @@ swiss list                       available templates
 swiss install [--no-bin]         link the repo as @local/swiss (+ CLI into ~/.local/bin)
 swiss uninstall                  remove the links again
 swiss update                     git pull the library, relink if the version changed
+swiss fonts [install|uninstall]  copy Inter into your font folder for plain typst, or remove it
 swiss doctor                     check typst, fonts, package and CLI (exit 1 on problems)
 swiss completions [zsh|bash]     tab completion for your shell
 swiss examples                   rebuild examples/ and the docs/ screenshots
@@ -1137,8 +1154,8 @@ For VS Code, Zed, Neovim, Helix and others, use the Typst language server [Tinym
 (extensions for VS Code, Zed, Neovim, Helix and others). It reads the
 installed `@local/swiss` package, so typing `#show: thesis.with(` suggests its
 parameters and shows the documentation comments. Add the fonts in its
-settings (`tinymist.fontPaths`: the repo's `fonts/` folder) to get the same
-output as `swiss build`.
+settings (`tinymist.fontPaths`: the repo's `fonts/` folder), or run
+`swiss fonts install`, to get the same output as `swiss build`.
 
 ---
 
@@ -1179,12 +1196,19 @@ directory instead.
 ### Fonts
 
 Inter (Regular and Bold) ships in [`fonts/`](fonts) with its
-[OFL licence](fonts/OFL.txt), so nothing needs to be installed.
-`swiss build`, `watch`, `png`, `edit` and `ui` add it automatically. When
-calling `typst` directly, add `--font-path ~/projects/typst-swiss/fonts`,
-set `TYPST_FONT_PATHS`, or install Inter system-wide. Without Inter, Typst
-warns `unknown font family: inter` and sets the text in its default
-serif: add the font path and the warning goes away. To use another face,
+[OFL licence](fonts/OFL.txt). `swiss build`, `watch`, `png`, `edit` and
+`ui` add it automatically. A plain `typst compile`, Tinymist or another
+editor only finds it when it is installed:
+
+```sh
+swiss fonts install     # copies it into ~/Library/Fonts (Linux: ~/.local/share/fonts)
+swiss fonts             # shows whether plain typst finds it
+swiss fonts uninstall   # removes those copies again (an Inter from elsewhere stays)
+```
+
+Without Inter, Typst warns `unknown font family: inter` and sets the text
+in its default serif. Instead of installing, you can also pass
+`--font-path ~/projects/typst-swiss/fonts` or set `TYPST_FONT_PATHS`. To use another face,
 set `tokens: (font: ("Helvetica Neue",), cap: 0.717)`.
 
 ### The Typst web app

@@ -37,6 +37,11 @@ jobs:
           curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${{ matrix.asset }}.tar.xz" | tar -xJ
           echo "$PWD/${{ matrix.asset }}" >> "$GITHUB_PATH"
 
+      # pdftotext checks the reading order of the CV (macOS uses PDFKit).
+      - name: Install pdftotext
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y -qq poppler-utils
+
       - name: Lint the CLI
         if: runner.os == 'Linux'
         run: shellcheck -S warning bin/swiss tests/cli.sh
