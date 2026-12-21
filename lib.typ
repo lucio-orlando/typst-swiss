@@ -9,3 +9,4 @@
 #import "src/templates/cv.typ": cv, cv-section, cv-entry
 #import "src/templates/report.typ": report, appendix
 #import "src/i18n.typ": format-date
+#import "src/templates/letter.typ": letter
