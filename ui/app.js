@@ -1234,25 +1234,94 @@ function hlInline(s) {
   return out;
 }
 
-function wrapSelection(before, after, placeholder = "") {
+// Replace a range through the browser's editing commands, so ⌘Z undoes it.
+function replaceRange(a, b, text) {
   const ta = $("#body");
-  const { selectionStart: a, selectionEnd: b, value } = ta;
-  const sel = value.slice(a, b) || placeholder;
   ta.focus();
-  ta.setRangeText(before + sel + after, a, b, "end");
-  if (a === b) ta.setSelectionRange(a + before.length, a + before.length + sel.length);
+  ta.setSelectionRange(a, b);
+  let ok = false;
+  try {
+    ok = text ? document.execCommand("insertText", false, text) : (a === b || document.execCommand("delete"));
+  } catch (e) { ok = false; }
+  if (!ok) ta.setRangeText(text, a, b, "end");
+}
+
+const WORD = /[\p{L}\p{N}'’-]/u;
+
+// Bold, accent, footnote …: like a word processor. A selection is wrapped
+// and stays selected; with no selection the word at the cursor is wrapped
+// and the cursor stays in it; on an empty spot the cursor goes between the
+// markers. Pressed again on wrapped text, the markers come off.
+function wrapSelection(before, after) {
+  const ta = $("#body");
+  const v = ta.value;
+  let a = ta.selectionStart, b = ta.selectionEnd;
+  const caret = a === b ? a : null;
+  if (caret !== null) {
+    while (a > 0 && WORD.test(v[a - 1])) a--;
+    while (b < v.length && WORD.test(v[b])) b++;
+  }
+  const inner = v.slice(a, b);
+  // already wrapped, markers outside the text: *word*
+  if (v.slice(a - before.length, a) === before && v.slice(b, b + after.length) === after && (inner || caret !== null)) {
+    replaceRange(a - before.length, b + after.length, inner);
+    if (caret !== null) ta.setSelectionRange(caret - before.length, caret - before.length);
+    else ta.setSelectionRange(a - before.length, b - before.length);
+    return bodyChanged();
+  }
+  // already wrapped, markers inside the selection
+  if (caret === null && inner.length > before.length + after.length && inner.startsWith(before) && inner.endsWith(after)) {
+    const text = inner.slice(before.length, inner.length - after.length);
+    replaceRange(a, b, text);
+    ta.setSelectionRange(a, a + text.length);
+    return bodyChanged();
+  }
+  replaceRange(a, b, before + inner + after);
+  if (caret !== null) {
+    const at = inner ? caret + before.length : a + before.length;
+    ta.setSelectionRange(at, at);
+  } else {
+    ta.setSelectionRange(a + before.length, a + before.length + inner.length);
+  }
   bodyChanged();
 }
 
+// Headings and lists: switch the line prefix on or off for every line of
+// the selection; the cursor (or the selection) stays on the same text.
 function prefixLines(prefix, strip) {
   const ta = $("#body");
   const v = ta.value;
-  const a = v.lastIndexOf("\n", ta.selectionStart - 1) + 1;
-  let b = v.indexOf("\n", ta.selectionEnd);
+  const s0 = ta.selectionStart, s1 = ta.selectionEnd;
+  const a = v.lastIndexOf("\n", s0 - 1) + 1;
+  let b = v.indexOf("\n", s1);
   if (b < 0) b = v.length;
-  const lines = v.slice(a, b).split("\n").map((l) => (l.startsWith(prefix) ? l.replace(strip, "") : prefix + l.replace(strip, "")));
-  ta.focus();
-  ta.setRangeText(lines.join("\n"), a, b, "select");
+  const old = v.slice(a, b).split("\n");
+  // on, unless every line with text already has the prefix
+  const filled = old.filter((l) => l.trim());
+  const turnOn = !filled.length || !filled.every((l) => l.startsWith(prefix));
+  const edits = old.map((l) => {
+    const m = l.match(strip);
+    const cut = m ? m[0].length : 0;
+    const add = turnOn && (l.trim() || old.length === 1) ? prefix : "";
+    return { cut, add, text: add + l.slice(cut) };
+  });
+  // where does an old position end up?
+  const map = (pos) => {
+    let start = a, shift = 0;
+    for (const [i, e] of edits.entries()) {
+      const end = start + old[i].length;
+      if (pos <= end) {
+        const col = pos - start;
+        return pos + shift + (col <= e.cut ? e.add.length - col : e.add.length - e.cut);
+      }
+      shift += e.add.length - e.cut;
+      start = end + 1;
+    }
+    return pos + shift;
+  };
+  const n0 = map(s0), n1 = map(s1);
+  replaceRange(a, b, edits.map((e) => e.text).join("\n"));
+  ta.setSelectionRange(n0, n1);
   bodyChanged();
 }
 
@@ -1261,9 +1330,9 @@ function insertText(text) {
   const i = text.indexOf("\u0000");
   const clean = text.replace("\u0000", "");
   const a = ta.selectionStart;
-  ta.focus();
-  ta.setRangeText(clean, a, ta.selectionEnd, "end");
-  if (i >= 0) ta.setSelectionRange(a + i, a + i);
+  replaceRange(a, ta.selectionEnd, clean);
+  const at = i >= 0 ? a + i : a + clean.length;
+  ta.setSelectionRange(at, at);
   bodyChanged();
 }
 
@@ -1272,17 +1341,38 @@ const figure = (name) => '\n#figure(\n  image("' + name + '", width: 100%),\n  c
 const COMMANDS = {
   h1: () => prefixLines("= ", /^=+\s*/),
   h2: () => prefixLines("== ", /^=+\s*/),
-  bold: () => wrapSelection("*", "*", "bold text"),
-  accent: () => wrapSelection("_", "_", "text in the accent colour"),
+  bold: () => wrapSelection("*", "*"),
+  accent: () => wrapSelection("_", "_"),
   list: () => prefixLines("- ", /^[-+]\s+/),
   enum: () => prefixLines("+ ", /^[-+]\s+/),
+  // A selected address becomes the link; selected text becomes the link
+  // text, and the cursor waits after https:// for the address.
   link: () => {
     const ta = $("#body");
-    const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
-    if (/^https?:\/\//.test(sel)) wrapSelection('#link("', '")');
-    else wrapSelection('#link("https://")[', "]", "link text");
+    const v = ta.value;
+    let a = ta.selectionStart, b = ta.selectionEnd;
+    if (a === b) {   // the word at the cursor becomes the link text
+      while (a > 0 && WORD.test(v[a - 1])) a--;
+      while (b < v.length && WORD.test(v[b])) b++;
+    }
+    const sel = v.slice(a, b);
+    if (/^https?:\/\/\S+$/.test(sel)) {
+      replaceRange(a, b, '#link("' + sel + '")');
+      const at = a + sel.length + 9;
+      ta.setSelectionRange(at, at);
+    } else {
+      replaceRange(a, b, '#link("https://")[' + sel + "]");
+      ta.setSelectionRange(a + 15, a + 15);
+    }
+    bodyChanged();
   },
-  footnote: () => wrapSelection("#footnote[", "]", "Footnote text."),
+  // The footnote goes at the cursor (after a selection), the cursor inside it.
+  footnote: () => {
+    const ta = $("#body");
+    const b = ta.selectionEnd;
+    ta.setSelectionRange(b, b);
+    insertText("#footnote[\u0000]");
+  },
   pagebreak: () => insertText("\n#pagebreak()\n"),
   image: () => pickFile((name) => insertText(figure(name))),
 };
