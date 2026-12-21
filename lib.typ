@@ -24,3 +24,4 @@
 #import "src/templates/slides.typ": slides, statement, focus, full-image
 #import "src/templates/poster.typ": poster
 #import "src/templates/onepager.typ": onepager
+#import "src/templates/worksheet.typ": worksheet, exercise, solution, blank, choice, lines, squares, points-overview

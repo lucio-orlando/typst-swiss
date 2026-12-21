@@ -190,6 +190,12 @@ cmd_examples() {
     typst compile --root "$REPO" --font-path "$FONTS" --pages "$pages" --ppi 100 \
       "$d/main.typ" "$REPO/docs/$name-{p}.png"
     info "examples/$name/$name.pdf  docs/$name-{$pages}.png"
+    # Extra builds: "// variant: <suffix> <typst args>" in main.typ.
+    sed -n 's#^// variant: *##p' "$d/main.typ" | while read -r suffix vargs; do
+      # shellcheck disable=SC2086
+      typst compile --root "$REPO" --font-path "$FONTS" $vargs "$d/main.typ" "$d/$name-$suffix.pdf"
+      info "examples/$name/$name-$suffix.pdf"
+    done
   done
 }
 

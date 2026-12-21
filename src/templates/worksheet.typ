@@ -1,0 +1,239 @@
+// Worksheet / exam: numbered exercises with points, answer space and an
+// optional solution sheet from the same source.
+//
+//   swiss build main.typ                          -> student version
+//   swiss build main.typ --input solutions=true   -> with solutions
+
+#import "../tokens.typ": resolve, theme, u, line-gap
+#import "../grid.typ": span-row-with
+#import "../components.typ": base, content-rules, hrule-with, type-size-with, md, footer-with
+#import "../i18n.typ": format-date, str-for
+
+#let _solutions = state("swiss-solutions", false)
+#let _exercise = counter("swiss-exercise")
+#let _label-span = 2
+
+/// Whether solutions are shown (use inside `context`).
+#let solutions-shown() = _solutions.get()
+
+// ---- Answer space -----------------------------------------------------------
+
+/// `n` empty writing lines, 2 units (8 mm) apart.
+#let lines(n) = context {
+  let t = theme.get()
+  block(above: u(t, 1), below: u(t, 1), breakable: true, {
+    for _ in range(n) {
+      v(u(t, 2), weak: false)
+      line(length: 100%, stroke: 0.4pt + t.rule)
+    }
+  })
+}
+
+/// A box with a 5 mm square grid for calculations and sketches.
+#let squares(height, size: 5mm) = context {
+  let t = theme.get()
+  let cell = tiling(size: (size, size), {
+    place(line(start: (0pt, 0pt), end: (size, 0pt), stroke: 0.3pt + t.rule))
+    place(line(start: (0pt, 0pt), end: (0pt, size), stroke: 0.3pt + t.rule))
+  })
+  block(above: u(t, 1), below: u(t, 1),
+    rect(width: 100%, height: height, fill: cell, stroke: 0.3pt + t.rule))
+}
+
+/// Solution for the exercise. Hidden in the student version, where it
+/// leaves `lines` writing lines (or `space`: a length, "squares:<n>" …).
+///   #solution(lines: 4)[The grid has 12 columns.]
+#let solution(lines: 3, space: auto, body) = context {
+  let t = theme.get()
+  if _solutions.get() {
+    block(
+      above: u(t, 1),
+      below: u(t, 1),
+      inset: (left: u(t, 1)),
+      stroke: (left: 1.5pt + t.accent),
+      breakable: true,
+      {
+        set text(fill: t.accent)
+        text(weight: "bold", str-for(t, "solution"))
+        linebreak()
+        body
+      },
+    )
+  } else if space != auto {
+    if type(space) == length { v(space) } else { space }
+  } else if lines > 0 {
+    // The `lines` parameter shadows the function: build them here.
+    block(above: u(t, 1), below: u(t, 1), {
+      for _ in range(lines) {
+        v(u(t, 2))
+        line(length: 100%, stroke: 0.4pt + t.rule)
+      }
+    })
+  }
+}
+
+/// Fill-in gap inside a sentence: shows the answer with solutions, an
+/// empty line otherwise.   `The grid has #blank[12] columns.`
+#let blank(width: 25mm, answer) = context {
+  let t = theme.get()
+  if _solutions.get() {
+    box(stroke: (bottom: 0.6pt + t.accent), outset: (bottom: 2pt), text(fill: t.accent, weight: "bold", answer))
+  } else {
+    box(width: width, stroke: (bottom: 0.6pt + t.ink), outset: (bottom: 2pt), [])
+  }
+}
+
+/// Multiple choice. `correct` is the index (or array of indices) of the
+/// right answers, starting at 0; they are ticked with solutions.
+#let choice(correct: (), columns: 1, ..options) = context {
+  let t = theme.get()
+  let right = if type(correct) == int { (correct,) } else { correct }
+  let show-it = _solutions.get()
+  let check(on) = box(
+    width: 0.8em, height: 0.8em, baseline: 0pt,
+    stroke: 0.6pt + if on { t.accent } else { t.ink },
+    fill: if on { t.accent } else { none },
+  )
+  block(above: u(t, 1), below: u(t, 1), grid(
+    columns: (1fr,) * columns,
+    row-gutter: u(t, 1),
+    column-gutter: t.gutter,
+    ..options.pos().enumerate().map(((i, o)) => {
+      let on = show-it and i in right
+      grid(columns: (auto, 1fr), column-gutter: 0.6em, check(on), if on { text(fill: t.accent, o) } else { o })
+    }),
+  ))
+}
+
+// ---- Exercises ----------------------------------------------------------------
+
+/// A numbered exercise; the number sits in the label column.
+///   #exercise(points: 4, title: [Grid])[Text of the exercise …]
+#let exercise(points: none, title: none, body) = context {
+  let t = theme.get()
+  _exercise.step()
+  let n = _exercise.get().first() + 1
+  [#metadata((points: points))<swiss-exercise>]
+  block(above: u(t, 3), below: u(t, 1), breakable: true, {
+    span-row-with(t,
+      (_label-span, text(weight: "bold", fill: t.accent, size: t.size.large, str(n))),
+      (t.columns - _label-span, {
+        grid(columns: (1fr, auto), column-gutter: t.gutter,
+          if title != none { text(weight: "bold", md(title)) },
+          if points != none { text(size: t.size.small, fill: t.gray, [#points #str-for(t, "points-short")]) },
+        )
+        if title != none or points != none { v(u(t, 0.5)) }
+        body
+      }),
+    )
+  })
+}
+
+/// Table with the points per exercise, the total and empty score cells.
+/// Placed automatically on the first page when `points-table: true`.
+#let points-overview(grade: false) = context {
+  let t = theme.get()
+  let ex = query(<swiss-exercise>).map(m => m.value.points)
+  if ex.len() == 0 { return }
+  let total = ex.filter(p => p != none).sum(default: 0)
+  let n = ex.len()
+  let extra = if grade { 1 } else { 0 }
+  set text(size: t.size.small)
+  table(
+    columns: (auto,) + (1fr,) * n + (auto,) * (1 + extra),
+    stroke: (x, y) => (
+      bottom: if y >= 2 or (grade and x == n + 2 and y == 1) { 0.8pt + t.ink } else { 0.4pt + t.rule },
+      top: if y == 0 { 0.8pt + t.ink },
+      left: if x > n { 0.8pt + t.ink },
+    ),
+    inset: (x: u(t, 0.5), y: u(t, 0.5)),
+    align: (x, y) => if x == 0 { start } else { center },
+    text(weight: "bold", str-for(t, "exercise")),
+    ..range(n).map(i => text(weight: "bold", str(i + 1))),
+    text(weight: "bold", str-for(t, "total")),
+    ..if grade { (text(weight: "bold", str-for(t, "grade")),) },
+    text(fill: t.gray, str-for(t, "points")),
+    ..ex.map(p => text(fill: t.gray, if p == none { [–] } else { str(p) })),
+    text(fill: t.gray, str(total)),
+    ..if grade { (table.cell(rowspan: 2, []),) },
+    text(weight: "bold", str-for(t, "score")),
+    ..range(n + 1).map(_ => v(u(t, 1.5))),
+  )
+}
+
+// ---- Template -------------------------------------------------------------
+
+/// Worksheet or exam.
+///
+/// - title: e.g. "Worksheet 3: Grids"
+/// - subject, course: shown above the title (e.g. "Typography", "Class 3b")
+/// - date: auto | datetime | content | none
+/// - duration: e.g. "45 min"
+/// - instructions: short note under the head (allowed aids, …)
+/// - fields: name fields to fill in; default name, class, date
+/// - points-table: overview of points per exercise on the first page
+/// - grade: add a grade column to the points table
+/// - solutions: auto (from `--input solutions=true`) | true | false
+/// - tokens, accent: design overrides
+#let worksheet(
+  title: none,
+  subject: none,
+  course: none,
+  date: auto,
+  duration: none,
+  instructions: none,
+  fields: auto,
+  points-table: true,
+  grade: false,
+  solutions: auto,
+  tokens: (:),
+  accent: auto,
+  body,
+) = {
+  let t = resolve(tokens, accent: accent)
+  let show-solutions = if solutions == auto {
+    sys.inputs.at("solutions", default: "false") in ("true", "1", "yes")
+  } else { solutions }
+  set document(title: if type(title) == str { title } else { none })
+  show: base.with(t)
+  show: content-rules.with(t)
+  _solutions.update(show-solutions)
+  set page(footer: footer-with(t,
+    left: [#md(title)#if show-solutions [ · #text(fill: t.accent, str-for(t, "solution"))]],
+  ))
+  set enum(numbering: "a)", spacing: u(t, 1))
+
+  // ---- Head
+  span-row-with(t,
+    (8, text(weight: "bold", fill: t.accent, {
+      (subject, course).filter(x => x != none).map(md).join([ · ])
+    })),
+    (4, align(end, text(fill: t.gray, {
+      if date != none { format-date(t, date) }
+      if duration != none { [ · ] + md(duration) }
+    }))),
+  )
+  v(u(t, 2))
+  block(type-size-with(t, "large", weight: "bold", md(title)))
+  v(u(t, 2))
+
+  // Fields to fill in (empty for the solution sheet).
+  let names = if fields == auto { (str-for(t, "name"), str-for(t, "class")) } else { fields }
+  if names.len() > 0 {
+    grid(
+      columns: (auto, 1fr) * names.len(),
+      column-gutter: (u(t, 1), t.gutter) * names.len(),
+      ..names.map(f => (text(size: t.size.small, fill: t.gray, f), box(width: 100%, height: 1em, stroke: (bottom: 0.6pt + t.ink)))).flatten(),
+    )
+    v(u(t, 2))
+  }
+
+  if points-table { points-overview(grade: grade) }
+  if instructions != none {
+    v(u(t, 1))
+    block(text(size: t.size.small, fill: t.gray, md(instructions)))
+  }
+  hrule-with(t, strength: "heavy", above: u(t, 2), below: u(t, 1))
+
+  body
+}
