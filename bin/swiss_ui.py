@@ -1,0 +1,907 @@
+#!/usr/bin/env python3
+"""swiss ui — edit typst-swiss documents in the browser with a live preview.
+
+A small local web app: the settings of the document's template as a form
+(read from the library's /// doc comments), the text with a toolbar, the
+CV's data.yaml as a form, and the pages rendered next to it on every
+change. Edits go straight into main.typ (only the changed settings are
+touched, comments and formatting stay), so the file stays yours.
+
+Standard library only; works with Python 3.9+ on macOS and Linux. The
+server listens on 127.0.0.1 only and every API call needs the session
+token that is embedded in the page.
+"""
+
+from __future__ import annotations
+
+import argparse
+import http.server
+import json
+import os
+import re
+import secrets
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.parse
+import webbrowser
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import swiss_edit as se  # noqa: E402  (library model shared with swiss edit)
+
+IDENT = se.IDENT
+EDITABLE = (".typ", ".yaml", ".yml", ".bib")
+WATCHED = EDITABLE + (".png", ".jpg", ".jpeg", ".svg", ".gif", ".csl", ".json", ".csv")
+
+
+# ============================================================================
+# Typst source: find the template call and edit its arguments in place
+# ============================================================================
+
+def _skip_string(src: str, i: int) -> int:
+    """src[i] == '"': index after the closing quote."""
+    i += 1
+    while i < len(src) and src[i] != '"':
+        i += 2 if src[i] == "\\" else 1
+    return i + 1
+
+
+def _skip_comment(src: str, i: int) -> int:
+    """At '//' or '/*': index after the comment ('//' stops before the newline)."""
+    if src.startswith("//", i):
+        j = src.find("\n", i)
+        return len(src) if j < 0 else j
+    j = src.find("*/", i + 2)
+    return len(src) if j < 0 else j + 2
+
+
+def find_close(src: str, i: int) -> int:
+    """Index of the bracket that closes src[i] ('(', '[' or '{').
+
+    Code brackets skip strings and comments. A content block [..] is
+    markup: quotes are text there, but '#name(' switches back to code.
+    Returns -1 when the bracket is not closed.
+    """
+    closing = {"(": ")", "[": "]", "{": "}"}
+    stack = [src[i]]
+    j, n = i + 1, len(src)
+    while j < n:
+        c = src[j]
+        if stack[-1] == "[":  # markup
+            if c == "\\":
+                j += 2
+                continue
+            if src.startswith("//", j) or src.startswith("/*", j):
+                j = _skip_comment(src, j)
+                continue
+            if c == "#":
+                m = re.match(r"#[A-Za-z_][\w.-]*", src[j:])
+                k = j + (m.end() if m else 1)
+                if k < n and src[k] in "({":
+                    stack.append(src[k])
+                    j = k + 1
+                    continue
+                j = k
+                continue
+            if c == "[":
+                stack.append("[")
+            elif c == "]":
+                stack.pop()
+                if not stack:
+                    return j
+            j += 1
+            continue
+        # code
+        if c == '"':
+            j = _skip_string(src, j)
+            continue
+        if src.startswith("//", j) or src.startswith("/*", j):
+            j = _skip_comment(src, j)
+            continue
+        if c in closing:
+            stack.append(c)
+        elif c in ")]}":
+            stack.pop()
+            if not stack:
+                return j
+        j += 1
+    return -1
+
+
+class Arg:
+    def __init__(self, name, start, vstart, vend, end):
+        self.name = name      # None for positional / spread arguments
+        self.start = start    # first character of the argument
+        self.vstart = vstart  # first character of the value
+        self.vend = vend      # after the last character of the value
+        self.end = end        # after the comma, or == vend without one
+
+
+class ShowCall:
+    """The `#show: template.with(..)` line of a document."""
+
+    def __init__(self, template, start, name_end, open_, close, end):
+        self.template = template
+        self.start = start        # '#' of '#show'
+        self.name_end = name_end  # after the template name
+        self.open = open_         # '(' of '.with(' or None for `#show: name`
+        self.close = close        # matching ')' or None
+        self.end = end            # start of the body (after the line break)
+
+
+SHOW_RE = re.compile(r"^[ \t]*#show:[ \t]*(" + IDENT + r")(\.with\()?", re.M)
+
+
+def find_show(src: str, templates) -> ShowCall | None:
+    for m in SHOW_RE.finditer(src):
+        name = m.group(1)
+        if name not in templates:
+            continue
+        start = m.start() + m.group(0).index("#")
+        if m.group(2):
+            open_ = m.end() - 1
+            close = find_close(src, open_)
+            if close < 0:
+                return None
+            after = close + 1
+        else:
+            open_ = close = None
+            after = m.end(1)
+        nl = src.find("\n", after)
+        end = len(src) if nl < 0 else nl + 1
+        return ShowCall(name, start, m.end(1), open_, close, end)
+    return None
+
+
+def parse_args(src: str, call: ShowCall) -> list:
+    """Top-level arguments of the call, with their spans."""
+    if call.open is None:
+        return []
+    args, j, close = [], call.open + 1, call.close
+    while j < close:
+        # whitespace and comments between arguments
+        while j < close:
+            if src[j] in " \t\r\n":
+                j += 1
+            elif src.startswith("//", j) or src.startswith("/*", j):
+                j = _skip_comment(src, j)
+            else:
+                break
+        if j >= close:
+            break
+        start = j
+        m = re.compile(r"(" + IDENT + r")[ \t]*:(?!:)").match(src, j)
+        name = None
+        if m:
+            name = m.group(1)
+            j = m.end()
+            while j < close and src[j] in " \t":
+                j += 1
+        vstart = j
+        vend = j
+        while j < close:
+            c = src[j]
+            if c == ",":
+                break
+            if src.startswith("//", j) or src.startswith("/*", j):
+                j = _skip_comment(src, j)
+                continue
+            if c == '"':
+                j = _skip_string(src, j)
+                vend = j
+                continue
+            if c in "([{":
+                k = find_close(src, j)
+                j = close if k < 0 else k + 1
+                vend = j
+                continue
+            if c not in " \t\r\n":
+                vend = j + 1
+            j += 1
+        end = j + 1 if j < close and src[j] == "," else vend
+        args.append(Arg(name, start, vstart, vend, end))
+        j = end
+    return args
+
+
+def arg_values(src: str, templates) -> dict:
+    call = find_show(src, templates)
+    if call is None:
+        return {}
+    return {a.name: src[a.vstart:a.vend] for a in parse_args(src, call) if a.name}
+
+
+def _line_bounds(src: str, i: int):
+    s = src.rfind("\n", 0, i) + 1
+    e = src.find("\n", i)
+    return s, (len(src) if e < 0 else e)
+
+
+def set_arg(src: str, templates, name: str, value) -> str:
+    """Set (value: Typst expression) or remove (value None) one argument."""
+    call = find_show(src, templates)
+    if call is None:
+        raise ValueError("no #show: template line in this file")
+    args = parse_args(src, call)
+    found = next((a for a in args if a.name == name), None)
+
+    if value is None:
+        if found is None:
+            return src
+        ls, _ = _line_bounds(src, found.start)
+        _, le = _line_bounds(src, max(found.end - 1, found.start))
+        rest = src[found.end:le].strip()
+        if src[ls:found.start].strip() == "" and (rest == "" or rest.startswith("//")):
+            # The argument has its lines to itself: drop them.
+            return src[:ls] + src[min(le + 1, len(src)):]
+        end = found.end
+        while end < len(src) and src[end] in " \t":
+            end += 1
+        return src[:found.start] + src[end:]
+
+    if found is not None:
+        return src[:found.vstart] + value + src[found.vend:]
+
+    if call.open is None:
+        # `#show: name` -> `#show: name.with(\n  arg: value,\n)`
+        return src[:call.name_end] + ".with(\n  %s: %s,\n)" % (name, value) + src[call.name_end:]
+
+    # A commented-out line for this argument (`// name: ..`) is switched on in place.
+    inner = src[call.open + 1:call.close]
+    m = re.search(r"^([ \t]*)//[ \t]*" + re.escape(name) + r"[ \t]*:(.*)$", inner, re.M)
+    if m:
+        rest = m.group(2)
+        code = se._strip_line_comment(rest)
+        if len(se.split_top(code)) <= 1:
+            comment = rest[len(code):].strip()
+            line = "%s%s: %s,%s" % (m.group(1), name, value, ("  " + comment) if comment else "")
+            s = call.open + 1 + m.start()
+            return src[:s] + line + src[call.open + 1 + m.end():]
+
+    ls, _ = _line_bounds(src, call.close)
+    if src[ls:call.close].strip() == "":
+        # Closing paren on its own line: add a line before it.
+        indent = "  "
+        named = [a for a in args if a.name]
+        if named:
+            s, _ = _line_bounds(src, named[-1].start)
+            indent = re.match(r"[ \t]*", src[s:]).group(0) or "  "
+        if args and src[args[-1].vend:args[-1].end] != ",":
+            # The last argument had no trailing comma.
+            src = src[:args[-1].vend] + "," + src[args[-1].vend:]
+            ls += 1
+        return src[:ls] + "%s%s: %s,\n" % (indent, name, value) + src[ls:]
+    # Everything on one line: `.with(title: "x")`
+    sep = ""
+    if args:
+        sep = " " if src[args[-1].vend:args[-1].end] == "," else ", "
+    return src[:call.close] + "%s%s: %s" % (sep, name, value) + src[call.close:]
+
+
+# ============================================================================
+# YAML: read through Typst, write a plain block-style file
+# ============================================================================
+
+_PLAIN_BAD = re.compile(
+    r"""^(?:[-?:,\[\]{}#&*!|>'"%@`]|\s)|:\s|\s#|:$|\s$|^$"""
+    r"|^(?:true|false|yes|no|on|off|y|n|null|~)$"
+    r"|^[-+]?(?:\d[\d_]*)?(?:\.\d*)?(?:[eE][-+]?\d+)?$"
+    r"|^0[xo]|^[-+]?\.(?:inf|nan)$|^\d{4}-\d\d-\d\d", re.I)
+
+
+def yaml_scalar(v) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    s = str(v)
+    if _PLAIN_BAD.search(s) or any(ord(c) < 32 for c in s):
+        return json.dumps(s, ensure_ascii=False)
+    return s
+
+
+def _yaml_value(v, indent: int) -> str:
+    """Text after 'key:' or '- ' for a scalar, or None for a nested block."""
+    if isinstance(v, str) and "\n" in v:
+        pad = " " * (indent + 2)
+        body = "\n".join((pad + line) if line else "" for line in v.rstrip("\n").split("\n"))
+        return " |-\n" + body if not v.endswith("\n") else " |\n" + body
+    s = yaml_scalar(v)
+    return (" " + s) if s else ""
+
+
+def yaml_dump(v, indent: int = 0) -> str:
+    pad = " " * indent
+    out = []
+    if isinstance(v, dict):
+        if not v:
+            return pad + "{}\n"
+        for k, val in v.items():
+            key = yaml_scalar(str(k))
+            if isinstance(val, dict) and val:
+                out.append("%s%s:\n%s" % (pad, key, yaml_dump(val, indent + 2)))
+            elif isinstance(val, list) and val:
+                out.append("%s%s:\n%s" % (pad, key, yaml_dump(val, indent + 2)))
+            elif isinstance(val, (dict, list)):
+                out.append("%s%s: %s\n" % (pad, key, "{}" if isinstance(val, dict) else "[]"))
+            else:
+                out.append("%s%s:%s\n" % (pad, key, _yaml_value(val, indent)))
+        return "".join(out)
+    if isinstance(v, list):
+        if not v:
+            return pad + "[]\n"
+        for item in v:
+            if isinstance(item, dict) and item:
+                inner = yaml_dump(item, indent + 2)
+                out.append(pad + "- " + inner[indent + 2:])
+            elif isinstance(item, list) and item:
+                out.append(pad + "-\n" + yaml_dump(item, indent + 2))
+            else:
+                val = _yaml_value(item, indent)
+                out.append(pad + "-" + (val if val else ' ""') + "\n")
+        return "".join(out)
+    return pad + yaml_scalar(v) + "\n"
+
+
+# ============================================================================
+# Session: one document folder, its build and its preview
+# ============================================================================
+
+def _short_errors(out: str, base: str):
+    errors = []
+    for line in out.splitlines():
+        m = re.match(r"^(.*?):(\d+):(\d+): (error|warning): (.*)$", line)
+        if m:
+            f = os.path.relpath(os.path.realpath(os.path.join(base, m.group(1))), base) \
+                if not m.group(1).startswith("@") else m.group(1)
+            errors.append({"file": f, "line": int(m.group(2)), "col": int(m.group(3)),
+                           "kind": m.group(4), "message": m.group(5)})
+        elif line.startswith("error:"):
+            errors.append({"file": None, "line": 0, "col": 0, "kind": "error",
+                           "message": line[6:].strip()})
+    return errors
+
+
+class Session:
+    def __init__(self, lib, fonts, swiss_cli, target):
+        self.lib = lib
+        self.fonts = fonts
+        self.swiss_cli = swiss_cli
+        self.templates = {n for n, f in lib.funcs.items() if f.is_template}
+        self.lock = threading.RLock()
+        self.preview_root = tempfile.mkdtemp(prefix="swiss-ui-")
+        self.version = 0
+        self.build = {"state": "none", "pages": 0, "errors": [], "seconds": 0, "version": 0}
+        self.signature = None
+        self.open_target(target)
+
+    # ---- files --------------------------------------------------------------
+    def open_target(self, target):
+        target = os.path.abspath(os.path.expanduser(target))
+        if os.path.isdir(target):
+            self.dir = os.path.realpath(target)
+            main = os.path.join(self.dir, "main.typ")
+            if not os.path.exists(main):
+                typs = sorted(n for n in os.listdir(self.dir) if n.endswith(".typ"))
+                main = os.path.join(self.dir, typs[0]) if len(typs) == 1 else None
+        else:
+            self.dir = os.path.realpath(os.path.dirname(target))
+            main = target
+        self.main = os.path.realpath(main) if main else None
+
+    def resolve(self, rel: str) -> str:
+        p = os.path.realpath(os.path.join(self.dir, rel))
+        if p != self.dir and not p.startswith(self.dir + os.sep):
+            raise PermissionError("outside the document folder: %s" % rel)
+        return p
+
+    def rel(self, path: str) -> str:
+        return os.path.relpath(path, self.dir)
+
+    def files(self):
+        out = []
+        for root, dirs, names in os.walk(self.dir):
+            dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d != "node_modules")
+            if os.path.relpath(root, self.dir).count(os.sep) >= 2:
+                dirs[:] = []
+            for n in sorted(names):
+                if n.endswith(EDITABLE) and not n.startswith("."):
+                    out.append(self.rel(os.path.join(root, n)))
+        main = self.rel(self.main) if self.main else None
+        return sorted(out, key=lambda f: (f != main, not f.endswith(".typ"), f))
+
+    def mtime(self, path) -> str:
+        """Modification time as a string: nanoseconds do not fit a JS number."""
+        try:
+            return str(os.stat(path).st_mtime_ns)
+        except OSError:
+            return "0"
+
+    def _signature(self):
+        sig = []
+        for root, dirs, names in os.walk(self.dir):
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+            if os.path.relpath(root, self.dir).count(os.sep) >= 2:
+                dirs[:] = []
+            for n in names:
+                if n.endswith(WATCHED):
+                    p = os.path.join(root, n)
+                    sig.append((p, self.mtime(p)))
+        return tuple(sorted(sig))
+
+    # ---- document model -------------------------------------------------------
+    def data_file(self, src: str):
+        m = re.search(r'yaml\(\s*"([^"]+)"\s*\)', src)
+        if not m:
+            return None
+        try:
+            p = self.resolve(m.group(1))
+        except PermissionError:
+            return None
+        return p if os.path.exists(p) else None
+
+    def read_yaml(self, path):
+        doc = '#metadata(yaml("/%s")) <swiss-data>\n' % self.rel(path).replace(os.sep, "/")
+        p = subprocess.run(["typst", "query", "-", "<swiss-data>", "--field", "value", "--one",
+                            "--root", self.dir], input=doc, capture_output=True, text=True,
+                           timeout=60)
+        if p.returncode != 0:
+            raise ValueError(_first_message(p.stderr) or "cannot read %s" % self.rel(path))
+        return json.loads(p.stdout)
+
+    def document(self, rel=None):
+        path = self.resolve(rel) if rel else self.main
+        if path is None:
+            return {"file": None}
+        with open(path, encoding="utf-8") as f:
+            src = f.read()
+        out = {"file": self.rel(path), "mtime": self.mtime(path), "main": path == self.main,
+               "kind": os.path.splitext(path)[1].lstrip(".")}
+        if not path.endswith(".typ"):
+            out.update(template=None, args={}, body=src, body_line=1)
+            return out
+        call = find_show(src, self.templates)
+        if call is None:
+            out.update(template=None, args={}, body=src, body_line=1)
+        else:
+            out.update(template=call.template, args=arg_values(src, self.templates),
+                       head=src[:call.end], body=src[call.end:],
+                       body_line=src[:call.end].count("\n") + 1)
+        data = self.data_file(src) if path == self.main else None
+        if data:
+            try:
+                with open(data, encoding="utf-8") as f:
+                    raw = f.read()
+                out["data"] = {"file": self.rel(data), "mtime": self.mtime(data),
+                               "value": self.read_yaml(data),
+                               "comments": bool(re.search(r"^\s*#", raw, re.M))}
+            except (ValueError, OSError, subprocess.SubprocessError) as e:
+                out["data"] = {"file": self.rel(data), "error": str(e)}
+        return out
+
+    def save(self, rel, mtime, args, body):
+        path = self.resolve(rel)
+        with self.lock:
+            if mtime and self.mtime(path) != str(mtime):
+                raise FileExistsError("%s was changed outside swiss ui" % rel)
+            with open(path, encoding="utf-8") as f:
+                src = f.read()
+            if path.endswith(".typ") and (args or body is not None):
+                call = find_show(src, self.templates)
+                if call is not None:
+                    for name, value in (args or {}).items():
+                        if not re.fullmatch(IDENT, name):
+                            raise ValueError("bad setting name %r" % name)
+                        src = set_arg(src, self.templates, name, value)
+                    call = find_show(src, self.templates)
+                    if body is not None:
+                        src = src[:call.end] + body
+                elif body is not None:
+                    src = body
+            elif body is not None:
+                src = body
+            _write(path, src)
+            return self.mtime(path)
+
+    def save_data(self, rel, mtime, value):
+        path = self.resolve(rel)
+        with self.lock:
+            if mtime and self.mtime(path) != str(mtime):
+                raise FileExistsError("%s was changed outside swiss ui" % rel)
+            _write(path, yaml_dump(value))
+            return self.mtime(path)
+
+    # ---- build ----------------------------------------------------------------
+    def compile(self, force=False):
+        with self.lock:
+            if self.main is None:
+                return self.build
+            sig = self._signature()
+            if not force and sig == self.signature:
+                return self.build
+            self.signature = sig
+            self.version += 1
+            out_dir = os.path.join(self.preview_root, str(self.version))
+            os.makedirs(out_dir)
+            base = ["typst", "compile", "--diagnostic-format", "short", "--font-path", self.fonts]
+            repo = os.path.realpath(self.lib.repo)
+            if self.main.startswith(repo + os.sep):
+                base += ["--root", repo]
+            t0 = time.time()
+            try:
+                p = subprocess.run(base + ["--format", "svg", self.main,
+                                           os.path.join(out_dir, "page-{0p}.svg")],
+                                   capture_output=True, text=True, timeout=120, cwd=self.dir)
+                out, ok = p.stderr + p.stdout, p.returncode == 0
+                if ok:
+                    subprocess.run(base + [self.main], capture_output=True, text=True,
+                                   timeout=120, cwd=self.dir)
+            except FileNotFoundError:
+                out, ok = "error: typst not found", False
+            except subprocess.TimeoutExpired:
+                out, ok = "error: build timed out", False
+            pages = sorted(n for n in os.listdir(out_dir) if n.endswith(".svg"))
+            if ok:
+                # keep the last good pages; drop older builds
+                for d in os.listdir(self.preview_root):
+                    if d != str(self.version) and d != str(self.build.get("pages_version")):
+                        shutil.rmtree(os.path.join(self.preview_root, d), ignore_errors=True)
+            self.build = {
+                "state": "ok" if ok else "error",
+                "errors": _short_errors(out, self.dir),
+                "seconds": round(time.time() - t0, 2),
+                "version": self.version,
+                "pages": len(pages) if ok else self.build.get("pages", 0),
+                "pages_version": self.version if ok else self.build.get("pages_version"),
+            }
+            return self.build
+
+    def page(self, version, n):
+        d = os.path.join(self.preview_root, str(int(version)))
+        names = sorted(x for x in os.listdir(d) if x.endswith(".svg")) if os.path.isdir(d) else []
+        if not 1 <= n <= len(names):
+            raise FileNotFoundError("no page %d" % n)
+        return os.path.join(d, names[n - 1])
+
+    def close(self):
+        shutil.rmtree(self.preview_root, ignore_errors=True)
+
+    # ---- new document -------------------------------------------------------------
+    def create(self, template, folder):
+        if self.main is not None:
+            raise ValueError("this folder already has a document")
+        if template not in [n for n, _ in scaffolds(self.lib.repo)]:
+            raise ValueError("unknown template %r" % template)
+        if folder:
+            if not re.fullmatch(r"[\w.-][\w .-]*", folder) or folder in (".", ".."):
+                raise ValueError("use a plain folder name, e.g. %s" % template)
+            dest = os.path.join(self.dir, folder)
+        else:
+            dest = self.dir
+        p = subprocess.run([self.swiss_cli, "new", template, dest], capture_output=True,
+                           text=True, timeout=60, stdin=subprocess.DEVNULL)
+        if p.returncode != 0:
+            raise ValueError(_first_message(p.stderr + p.stdout) or "swiss new failed")
+        self.open_target(dest)
+        self.signature = None
+        return self.rel(self.main)
+
+
+def _first_message(out: str) -> str:
+    for line in out.splitlines():
+        line = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
+        if line.startswith("error:"):
+            return line[6:].strip()
+        if line.startswith("swiss:"):
+            return line[6:].strip()
+    lines = [x for x in out.strip().splitlines() if x.strip()]
+    return re.sub(r"\x1b\[[0-9;]*m", "", lines[-1]).strip() if lines else ""
+
+
+def _write(path, text):
+    tmp = path + ".swiss-ui.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def scaffolds(repo):
+    out = []
+    root = os.path.join(repo, "scaffolds")
+    for name in sorted(os.listdir(root)):
+        main = os.path.join(root, name, "main.typ")
+        if os.path.isfile(main):
+            with open(main, encoding="utf-8") as f:
+                first = f.readline()
+            m = re.match(r"^// swiss:\S+ — (.*)$", first.strip())
+            out.append((name, m.group(1) if m else ""))
+    return out
+
+
+# ============================================================================
+# Library description for the browser
+# ============================================================================
+
+def param_kind(p) -> str:
+    vals = set(p.values)
+    if p.name == "tokens":
+        return "tokens"
+    if p.name == "accent" or p.name.endswith("-color"):
+        return "color"
+    if vals == {"true", "false"}:
+        return "bool"
+    if "path(" in p.doc:
+        return "file"
+    if p.values:
+        return "choice"
+    if p.default in ("none", '""') or (p.default or "").startswith('"'):
+        return "text"
+    return "code"
+
+
+def _hex(expr) -> str:
+    m = re.search(r'#[0-9a-fA-F]{6}', expr or "")
+    return m.group(0).lower() if m else ""
+
+
+def library_json(lib, repo):
+    templates = {}
+    blocks = []
+    for name, f in lib.funcs.items():
+        if f.is_template:
+            templates[name] = {
+                "summary": f.summary,
+                "params": [{"name": p.name, "default": p.default, "doc": p.doc,
+                            "values": p.values, "kind": param_kind(p)}
+                           for p in f.named],
+            }
+        else:
+            blocks.append({"name": name, "summary": f.summary, "signature": f.signature(),
+                           "snippet": "#" + f.snippet(True).replace(se.CURSOR, "\u0000")})
+    shots = set(os.listdir(os.path.join(repo, "docs"))) if os.path.isdir(os.path.join(repo, "docs")) else set()
+    return {
+        "name": lib.name,
+        "version": lib.version,
+        "templates": templates,
+        "blocks": sorted(blocks, key=lambda b: b["name"]),
+        "scaffolds": [{"name": n, "summary": s,
+                       "image": ("%s-1.png" % n) if ("%s-1.png" % n) in shots else None}
+                      for n, s in scaffolds(repo)],
+        "yaml": {"top": se.YAML_TOP, "section": se.YAML_SECTION, "entry": se.YAML_ENTRY,
+                 "contact": [k for k, _ in se.YAML_CONTACT]},
+        "languages": ["en", "de", "fr", "it"],
+        "accent": _hex(lib.tokens.get("accent", ("",))[0]) or "#e2001a",
+    }
+
+
+# ============================================================================
+# HTTP
+# ============================================================================
+
+STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+                ".css": "text/css; charset=utf-8", ".ttf": "font/ttf", ".png": "image/png",
+                ".svg": "image/svg+xml"}
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    server_version = "swiss-ui"
+    session: Session = None
+    token = ""
+    ui_dir = ""
+    repo = ""
+    library = None
+    quiet = True
+
+    def log_message(self, fmt, *args):
+        if not self.quiet:
+            sys.stderr.write("swiss ui: " + fmt % args + "\n")
+
+    # ---- helpers ----------------------------------------------------------------
+    def _host_ok(self):
+        host = (self.headers.get("Host") or "").lower()
+        port = self.server.server_address[1]
+        return host in ("127.0.0.1:%d" % port, "localhost:%d" % port)
+
+    def _send(self, code, body, ctype="application/json; charset=utf-8", cache=False):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body).encode("utf-8")
+        elif isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "max-age=3600" if cache else "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if ctype.startswith("text/html"):
+            self.send_header("Content-Security-Policy",
+                             "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; "
+                             "script-src 'self'; font-src 'self'; frame-ancestors 'none'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _error(self, code, message):
+        self._send(code, {"error": message})
+
+    def _json_body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 20 * 1024 * 1024:
+            raise ValueError("request too large")
+        return json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
+
+    def _static(self, base, rel):
+        path = os.path.realpath(os.path.join(base, rel))
+        if not path.startswith(os.path.realpath(base) + os.sep) or not os.path.isfile(path):
+            return self._error(404, "not found")
+        ext = os.path.splitext(path)[1]
+        with open(path, "rb") as f:
+            data = f.read()
+        if rel == "index.html":
+            data = data.replace(b"__SWISS_TOKEN__", self.token.encode())
+        self._send(200, data, STATIC_TYPES.get(ext, "application/octet-stream"),
+                   cache=ext in (".ttf", ".png"))
+
+    # ---- routing ----------------------------------------------------------------
+    def do_GET(self):
+        self._route("GET")
+
+    def do_POST(self):
+        self._route("POST")
+
+    def _route(self, method):
+        if not self._host_ok():
+            return self._error(403, "bad host")
+        url = urllib.parse.urlparse(self.path)
+        q = dict(urllib.parse.parse_qsl(url.query))
+        path = url.path
+        if method == "GET" and path in ("/", "/index.html"):
+            return self._static(self.ui_dir, "index.html")
+        if method == "GET" and path.startswith("/ui/"):
+            return self._static(self.ui_dir, path[4:])
+        if method == "GET" and path.startswith("/fonts/"):
+            return self._static(os.path.join(self.repo, "fonts"), path[7:])
+        if method == "GET" and path.startswith("/shots/"):
+            return self._static(os.path.join(self.repo, "docs"), path[7:])
+        if not path.startswith("/api/"):
+            return self._error(404, "not found")
+        if not secrets.compare_digest(self.headers.get("X-Swiss-Token", ""), self.token):
+            return self._error(403, "missing token")
+        s = self.session
+        try:
+            if method == "GET" and path == "/api/library":
+                return self._send(200, self.library)
+            if method == "GET" and path == "/api/state":
+                return self._send(200, {
+                    "dir": s.dir, "home": os.path.expanduser("~"),
+                    "main": s.rel(s.main) if s.main else None,
+                    "files": s.files() if s.main else [],
+                    "empty": not os.listdir(s.dir) if os.path.isdir(s.dir) else True,
+                })
+            if method == "GET" and path == "/api/doc":
+                return self._send(200, s.document(q.get("file")))
+            if method == "GET" and path == "/api/build":
+                return self._send(200, s.compile(force=q.get("force") == "1"))
+            if method == "GET" and path == "/api/mtimes":
+                files = s.files() if s.main else []
+                return self._send(200, {f: s.mtime(s.resolve(f)) for f in files})
+            if method == "GET" and path == "/api/page":
+                p = s.page(q.get("v", "0"), int(q.get("n", "1")))
+                with open(p, "rb") as f:
+                    # no caching: version numbers start again with every server
+                    return self._send(200, f.read(), "image/svg+xml")
+            if method == "POST" and path == "/api/save":
+                b = self._json_body()
+                mtime = s.save(b["file"], b.get("mtime"), b.get("args") or {}, b.get("body"))
+                args = {}
+                if b["file"].endswith(".typ"):
+                    with open(s.resolve(b["file"]), encoding="utf-8") as f:
+                        args = arg_values(f.read(), s.templates)
+                return self._send(200, {"mtime": mtime, "build": s.compile(), "args": args})
+            if method == "POST" and path == "/api/data":
+                b = self._json_body()
+                mtime = s.save_data(b["file"], b.get("mtime"), b["value"])
+                return self._send(200, {"mtime": mtime, "build": s.compile()})
+            if method == "POST" and path == "/api/upload":
+                name = os.path.basename(q.get("name", "")).strip()
+                name = re.sub(r"[^\w.\- ]", "_", name).lstrip(".") or "file"
+                n = int(self.headers.get("Content-Length") or 0)
+                if n > 50 * 1024 * 1024:
+                    raise ValueError("file too large (max 50 MB)")
+                data = self.rfile.read(n)
+                stem, ext = os.path.splitext(name)
+                target, i = s.resolve(name), 2
+                while os.path.exists(target):
+                    with open(target, "rb") as f:
+                        if f.read() == data:
+                            break  # same file already there
+                    target = s.resolve("%s-%d%s" % (stem, i, ext))
+                    i += 1
+                with open(target, "wb") as f:
+                    f.write(data)
+                return self._send(200, {"name": s.rel(target)})
+            if method == "POST" and path == "/api/open":
+                if s.main is None:
+                    raise ValueError("no document yet")
+                pdf = os.path.splitext(s.main)[0] + ".pdf"
+                if not os.path.exists(pdf):
+                    raise ValueError("no PDF yet: fix the errors first")
+                opener = "open" if sys.platform == "darwin" else "xdg-open"
+                subprocess.Popen([opener, pdf], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return self._send(200, {"ok": True})
+            if method == "POST" and path == "/api/new":
+                b = self._json_body()
+                main = s.create(b.get("template", ""), (b.get("folder") or "").strip())
+                return self._send(200, {"main": main, "dir": s.dir})
+            return self._error(404, "unknown api")
+        except FileExistsError as e:
+            return self._error(409, str(e))
+        except (PermissionError, FileNotFoundError) as e:
+            return self._error(404, str(e))
+        except (ValueError, KeyError, json.JSONDecodeError, subprocess.SubprocessError) as e:
+            return self._error(400, str(e))
+
+
+def serve(session, repo, port=0, open_browser=True, quiet=True):
+    token = secrets.token_urlsafe(24)
+    handler = type("H", (Handler,), {
+        "session": session, "token": token, "repo": repo, "quiet": quiet,
+        "ui_dir": os.path.join(repo, "ui"), "library": library_json(session.lib, repo),
+    })
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    httpd.daemon_threads = True
+    url = "http://127.0.0.1:%d/" % httpd.server_address[1]
+    return httpd, url, token
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="swiss ui", description=__doc__.split("\n")[0])
+    ap.add_argument("target", nargs="?", default=".")
+    ap.add_argument("--repo", default=os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+    ap.add_argument("--fonts", default=None)
+    ap.add_argument("--swiss", default=None, help="path of the swiss CLI (for new documents)")
+    ap.add_argument("--port", type=int, default=0)
+    ap.add_argument("--no-open", action="store_true", help="do not open the browser")
+    args = ap.parse_args(argv)
+
+    target = os.path.abspath(os.path.expanduser(args.target))
+    if not os.path.exists(target):
+        if target.endswith(".typ") and os.path.isdir(os.path.dirname(target)):
+            ap.error("%s does not exist" % args.target)
+        os.makedirs(target)
+    lib = se.Library(args.repo)
+    session = Session(lib, args.fonts or os.path.join(args.repo, "fonts"),
+                      args.swiss or os.path.join(args.repo, "bin", "swiss"), target)
+    try:
+        httpd, url, _ = serve(session, args.repo, args.port, quiet=True)
+    except OSError as e:
+        print("swiss ui: cannot listen on port %d: %s" % (args.port, e.strerror), file=sys.stderr)
+        return 1
+    what = session.rel(session.main) if session.main else "new document"
+    print("swiss ui: %s in %s" % (what, session.dir))
+    print("          %s   (Ctrl+C to stop)" % url)
+    sys.stdout.flush()
+    if not args.no_open:
+        threading.Timer(0.3, lambda: webbrowser.open(url)).start()
+
+    def stop(signum, frame):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, stop)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nswiss ui: stopped")
+    finally:
+        httpd.server_close()
+        session.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

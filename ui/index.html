@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="swiss-token" content="__SWISS_TOKEN__">
+<title>swiss ui</title>
+<link rel="stylesheet" href="/ui/style.css">
+<script src="/ui/app.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="mark"></span>swiss ui</div>
+  <select id="file" title="File to edit" aria-label="File to edit"></select>
+  <div id="template" class="template"></div>
+  <div class="spacer"></div>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <button id="open-pdf" class="button" type="button" title="Open the PDF in your viewer">Open PDF</button>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main id="app" class="app">
+  <aside class="pane settings" aria-label="Settings">
+    <div class="pane-head">
+      <h2>Settings</h2>
+      <input id="filter" class="filter" type="search" placeholder="Find a setting" aria-label="Find a setting">
+    </div>
+    <div id="settings" class="pane-body"></div>
+  </aside>
+
+  <section class="pane editor" aria-label="Content">
+    <div class="pane-head tabs" role="tablist">
+      <button class="tab active" type="button" role="tab" data-tab="text">Text</button>
+      <button class="tab" type="button" role="tab" data-tab="data" id="tab-data" hidden>Data</button>
+    </div>
+    <div id="panel-text" class="panel">
+      <div class="toolbar" role="toolbar" aria-label="Formatting">
+        <button type="button" data-cmd="h1" title="Heading (= at line start)">Heading</button>
+        <button type="button" data-cmd="h2" title="Subheading (== at line start)">Subheading</button>
+        <span class="sep"></span>
+        <button type="button" data-cmd="bold" title="Bold (Ctrl/Cmd+B)"><b>B</b></button>
+        <button type="button" data-cmd="accent" title="Accent colour (Ctrl/Cmd+I)" class="accent-btn">A</button>
+        <button type="button" data-cmd="list" title="Bullet list">• List</button>
+        <button type="button" data-cmd="enum" title="Numbered list">1. List</button>
+        <span class="sep"></span>
+        <button type="button" data-cmd="link" title="Link (Ctrl/Cmd+K)">Link</button>
+        <button type="button" data-cmd="image" title="Insert an image from your computer">Image</button>
+        <button type="button" data-cmd="footnote" title="Footnote">Footnote</button>
+        <button type="button" data-cmd="pagebreak" title="Start a new page">Page break</button>
+        <span class="sep"></span>
+        <div class="menu-wrap">
+          <button type="button" id="blocks-btn" aria-haspopup="true" aria-expanded="false" title="Insert a building block">Insert ▾</button>
+          <div id="blocks" class="menu" hidden></div>
+        </div>
+      </div>
+      <textarea id="body" class="body" spellcheck="true" aria-label="Document text"></textarea>
+      <div id="errors" class="errors"></div>
+      <div class="hint">Markup: <code>= Heading</code> · <code>*bold*</code> · <code>_accent_</code> · <code>- list</code> · blank line = new paragraph · <code>\</code> = line break · <code>name\@mail.com</code></div>
+    </div>
+    <div id="panel-data" class="panel" hidden>
+      <div class="data-note" id="data-note"></div>
+      <div id="data" class="data"></div>
+    </div>
+  </section>
+
+  <section class="pane preview" aria-label="Preview">
+    <div class="pane-head">
+      <h2>Preview</h2>
+      <span id="pages-info" class="muted"></span>
+      <div class="spacer"></div>
+      <select id="zoom" aria-label="Zoom">
+        <option value="fit">Fit width</option>
+        <option value="0.5">50 %</option>
+        <option value="0.75">75 %</option>
+        <option value="1">100 %</option>
+        <option value="1.5">150 %</option>
+      </select>
+    </div>
+    <div id="pages" class="pages pane-body"></div>
+  </section>
+</main>
+
+<div id="new" class="new" hidden>
+  <div class="new-inner">
+    <h1>New document</h1>
+    <p class="lead">Choose what you want to make. You can change every setting afterwards.</p>
+    <label id="folder-row" class="folder-row">Folder <input id="folder" type="text" spellcheck="false"></label>
+    <p id="new-where" class="muted"></p>
+    <div id="cards" class="cards"></div>
+    <p id="new-error" class="error-text" hidden></p>
+  </div>
+</div>
+
+<input id="file-input" type="file" hidden>
+</body>
+</html>

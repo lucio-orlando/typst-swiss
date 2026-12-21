@@ -101,6 +101,26 @@ run edit cv/main.typ;          expect_fail "edit needs a terminal";   expect_out
 run edit a.typ b.typ;          expect_fail "edit takes one file"
 run edit nowhere/main.typ;     expect_fail "edit refuses a missing folder"
 
+echo "ui"
+run ui --help;                  expect_ok "ui help";                  expect_out "ui help text" "browser"
+run ui notes.txt;               expect_fail "ui refuses a missing file with an extension"
+touch "$TMP/notes.txt"
+run ui "$TMP/notes.txt";        expect_fail "ui refuses other file types"
+run ui a b;                     expect_fail "ui takes one target"
+run ui --port abc;              expect_fail "ui rejects a bad port"
+run ui --bogus;                 expect_fail "ui rejects unknown options"
+run ui nowhere/main.typ;        expect_fail "ui refuses a missing file"
+"$SWISS" ui "$TMP/docs/cv" --no-open > "$TMP/ui.log" 2>&1 < /dev/null &
+UIPID=$!
+for _ in $(seq 1 100); do grep -q "http://" "$TMP/ui.log" && break; sleep 0.1; done
+URL="$(grep -o 'http://[^ ]*' "$TMP/ui.log" | head -n1)"
+OUT="$(cat "$TMP/ui.log")"
+check "ui starts and prints its address" '[ -n "$URL" ]'
+check "ui serves the page" 'curl -fs "$URL" | grep -q swiss-token'
+check "ui api needs the token" '[ "$(curl -s -o /dev/null -w "%{http_code}" "${URL}api/state")" = 403 ]'
+kill "$UIPID" 2>/dev/null; wait "$UIPID" 2>/dev/null
+check "ui stops cleanly" 'grep -q stopped "$TMP/ui.log"'
+
 echo "template options"
 for f in "$REPO"/tests/options/*.typ; do
   OUT="$(typst compile --root "$REPO" --font-path "$REPO/fonts" "$f" "$TMP/options.pdf" 2>&1)"; CODE=$?

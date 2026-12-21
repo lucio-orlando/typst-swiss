@@ -132,17 +132,25 @@ class Func:
     def _parse_doc(self, doc_lines):
         summary = []
         by_name = {p.name: p for p in self.params}
+        last = []  # parameters of the previous "- name:" line, for continuation lines
         for raw in doc_lines:
-            t = raw.strip()[3:].strip()
+            body = raw.strip()[3:]
+            t = body.strip()
             m = re.match(r"^-\s+([\w\-, ]+?)(?::\s*(.*))?$", t)
             if m and all(re.fullmatch(IDENT, n.strip()) for n in m.group(1).split(",")):
                 desc = (m.group(2) or "").strip()
+                last = []
                 for n in m.group(1).split(","):
                     p = by_name.get(n.strip())
                     if p is not None:
                         p.doc = desc
-                        p.values = values_from_doc(desc)
+                        p.values = values_from_doc(desc)  # values: first line only
+                        last.append(p)
+            elif last and t and body.startswith("   "):
+                for p in last:  # indented: the description goes on
+                    p.doc = (p.doc + " " + t).strip()
             elif t and not t.startswith("#"):
+                last = []
                 summary.append(t)
         for p in self.params:
             if not p.values and p.default in ("true", "false"):

@@ -24,7 +24,7 @@ VERSION="$(toml_value version)"
 MIN_TYPST="$(toml_value compiler)"
 MIN_TYPST="${MIN_TYPST:-0.15.0}"
 
-COMMANDS="install uninstall update new edit build watch png open list examples doctor completions version help"
+COMMANDS="install uninstall update new edit ui build watch png open list examples doctor completions version help"
 TYPST_FLAGS="--open --pages --ppi --input --pdf-standard --format --root --diagnostic-format"
 
 # ---- Output helpers ---------------------------------------------------------
@@ -182,6 +182,16 @@ ${B}swiss edit${N} [file.typ | data.yaml | dir]
   Default file: main.typ. Needs python3 (3.9 or newer).
 EOF
     ;;
+    ui) cat <<EOF
+${B}swiss ui${N} [dir | file.typ] [--port N] [--no-open]
+  Edit in the browser: the template's settings as a form, the text with a
+  toolbar, the CV's data.yaml as a form, and the pages next to it, updated
+  on every change. Edits go straight into the files (comments and layout of
+  main.typ stay). In a folder without a document it offers the templates.
+  Runs on this computer only (127.0.0.1); Ctrl+C stops it.
+  Default: the current folder. Needs python3 (3.9 or newer).
+EOF
+    ;;
     open) cat <<EOF
 ${B}swiss open${N} [file.typ | dir]
   Open the PDF in the default viewer (builds it first if it is missing or old).
@@ -216,6 +226,7 @@ ${B}swiss${N} ${G}$VERSION${N} — Swiss Style documents with Typst
 ${B}Usage${N}
   swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
   swiss edit [file|dir]            edit with Tab completion, builds on save
+  swiss ui [dir|file]              edit in the browser with forms and a live preview
   swiss build [file|dir] [args]    compile to PDF (default: main.typ)
   swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
   swiss png [file|dir] [args]      export every page as PNG
@@ -511,6 +522,46 @@ cmd_edit() {
   exec "$py" "$REPO/bin/swiss_edit.py" --repo "$REPO" --fonts "$FONTS" "$file"
 }
 
+cmd_ui() {
+  local target="" port="" open=1
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -h|--help) usage ui; return ;;
+      --port)
+        [ $# -ge 2 ] || die "--port needs a number."
+        case "$2" in ''|*[!0-9]*) die "--port needs a number, not '$2'." ;; esac
+        port="$2"; shift ;;
+      --port=*)
+        port="${1#--port=}"
+        case "$port" in ''|*[!0-9]*) die "--port needs a number, not '$port'." ;; esac ;;
+      --no-open) open=0 ;;
+      -*) die "unknown option '$1' for swiss ui (see: swiss help ui)" ;;
+      *)
+        [ -z "$target" ] || die "swiss ui takes one folder or file."
+        target="$1" ;;
+    esac
+    shift
+  done
+  target="$(expand_tilde "${target:-.}")"
+  if [ -e "$target" ] && [ ! -d "$target" ]; then
+    case "$target" in *.typ) ;; *) die "swiss ui opens a folder or a .typ file (got '$target')." ;; esac
+  elif [ ! -e "$target" ]; then
+    # A missing name without an extension becomes a new document folder.
+    case "$(basename "$target")" in *.*) die "$target does not exist." ;; esac
+    [ -d "$(dirname "$target")" ] || die "folder $(dirname "$target") does not exist."
+  fi
+  need_typst
+  local py
+  py="$(command -v python3 || true)"
+  [ -n "$py" ] || die "python3 not found — swiss ui needs Python 3.9 or newer."
+  "$py" -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null \
+    || die "swiss ui needs Python 3.9 or newer ($py)."
+  local -a args=(--repo "$REPO" --fonts "$FONTS" --swiss "$REPO/bin/swiss")
+  if [ -n "$port" ]; then args+=(--port "$port"); fi
+  if [ "$open" = 0 ]; then args+=(--no-open); fi
+  exec "$py" "$REPO/bin/swiss_ui.py" "${args[@]}" "$target"
+}
+
 cmd_examples() {
   no_args examples "$@"
   need_typst
@@ -595,6 +646,7 @@ _swiss() {
   cmds=(
     'new:start a document from a template'
     'edit:edit with completion, builds on save'
+    'ui:edit in the browser with a live preview'
     'build:compile to PDF'
     'watch:recompile on every change'
     'png:export pages as PNG'
@@ -626,6 +678,8 @@ _swiss() {
       if [[ $PREFIX == -* ]]; then compadd -a flags; else _files -g '*.typ'; fi ;;
     open) _files -g '*.typ' ;;
     edit|e) _files -g '*.(typ|yaml|yml)' ;;
+    ui)
+      if [[ $PREFIX == -* ]]; then compadd -- --port --no-open; else _files -g '*.typ'; fi ;;
     install) compadd -- --no-bin ;;
     completions) compadd zsh bash ;;
     help) _describe 'command' cmds ;;
@@ -661,6 +715,11 @@ _swiss() {
         *)  COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
       esac ;;
     edit|e) COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -f -X '!*.yaml' -- "\$cur") \$(compgen -f -X '!*.yml' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
+    ui)
+      case "\$cur" in
+        -*) COMPREPLY=( \$(compgen -W "--port --no-open" -- "\$cur") ) ;;
+        *)  COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
+      esac ;;
     install) COMPREPLY=( \$(compgen -W "--no-bin" -- "\$cur") ) ;;
     completions) COMPREPLY=( \$(compgen -W "zsh bash" -- "\$cur") ) ;;
     help) COMPREPLY=( \$(compgen -W "$COMMANDS" -- "\$cur") ) ;;
@@ -688,6 +747,7 @@ main() {
     update)         cmd_update "$@" ;;
     new)            cmd_new "$@" ;;
     edit|e)         cmd_edit "$@" ;;
+    ui)             cmd_ui "$@" ;;
     build|b)        compile_like build "$@" ;;
     watch|w)        compile_like watch "$@" ;;
     png)            compile_like png "$@" ;;

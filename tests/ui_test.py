@@ -1,0 +1,266 @@
+"""Tests for swiss ui: editing the template call, YAML output and the HTTP API.
+
+Run:  python3 -m unittest discover -s tests -p 'ui_test.py'
+The API tests need typst on the PATH; they use a temporary package folder,
+so the installed @local/swiss is not touched.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, os.path.join(REPO, "bin"))
+
+import swiss_edit as se  # noqa: E402
+import swiss_ui as su  # noqa: E402
+
+LIB = se.Library(REPO)
+TEMPLATES = {n for n, f in LIB.funcs.items() if f.is_template}
+HAS_TYPST = shutil.which("typst") is not None
+
+
+class ScannerTest(unittest.TestCase):
+    def test_find_close_skips_strings_comments_and_markup(self):
+        src = '(a: "x)", b: [text ) "quote ( in markup" #f("y]")] , // )\n c: 1)'
+        self.assertEqual(su.find_close(src, 0), len(src) - 1)
+        # in markup a quote is text: the bracket after it closes the block
+        self.assertEqual(su.find_close('[a "b] c"]', 0), 5)
+
+    def test_args_with_content_blocks(self):
+        src = '#show: onepager.with(\n  title: "T",\n  aside: [\n    #stat("4", [x]) "q [ ]"\n  ],\n  footer: [a]\n)\nBody'
+        self.assertEqual(su.arg_values(src, TEMPLATES),
+                         {"title": '"T"', "aside": '[\n    #stat("4", [x]) "q [ ]"\n  ]', "footer": "[a]"})
+
+    def test_unknown_show_is_ignored(self):
+        self.assertIsNone(su.find_show("#show: heading.with(x: 1)\n", TEMPLATES))
+
+
+class SetArgTest(unittest.TestCase):
+    def setUp(self):
+        with open(os.path.join(REPO, "scaffolds", "cv", "main.typ"), encoding="utf-8") as f:
+            self.cv = f.read()
+
+    def test_switches_on_a_commented_line_in_place(self):
+        out = su.set_arg(self.cv, TEMPLATES, "sidebar", '"right"')
+        self.assertIn('  sidebar: "right",  // with a `sidebar:` list', out)
+        self.assertNotIn('// sidebar: "right"', out)
+
+    def test_adds_new_arguments_before_the_paren(self):
+        out = su.set_arg(self.cv, TEMPLATES, "footer", "none")
+        self.assertIn("  footer: none,\n)", out)
+
+    def test_replace_and_remove(self):
+        out = su.set_arg(self.cv, TEMPLATES, "label-columns", "2")
+        out = su.set_arg(out, TEMPLATES, "label-columns", "3")
+        self.assertIn("label-columns: 3,", out)
+        out = su.set_arg(out, TEMPLATES, "label-columns", None)
+        self.assertNotIn("label-columns", out.split("// sidebar-columns")[1].split("profile-size")[0])
+        self.assertEqual(out.count("\n"), self.cv.count("\n") - 1)
+
+    def test_body_is_untouched(self):
+        out = su.set_arg(self.cv, TEMPLATES, "accent", 'rgb("#0050b4")')
+        body = self.cv[su.find_show(self.cv, TEMPLATES).end:]
+        self.assertTrue(out.endswith(body))
+
+    def test_single_line_call(self):
+        src = '#show: swiss.with(title: "A")\nBody\n'
+        self.assertEqual(su.set_arg(src, TEMPLATES, "date", "auto"),
+                         '#show: swiss.with(title: "A", date: auto)\nBody\n')
+        self.assertEqual(su.set_arg(src, TEMPLATES, "title", None), "#show: swiss.with()\nBody\n")
+
+    def test_bare_show_gets_with(self):
+        self.assertEqual(su.set_arg("#show: swiss\nBody", TEMPLATES, "title", '"X"'),
+                         '#show: swiss.with(\n  title: "X",\n)\nBody')
+
+    def test_last_argument_without_comma(self):
+        src = '#show: swiss.with(\n  title: "A"\n)\n'
+        self.assertEqual(su.set_arg(src, TEMPLATES, "date", "auto"),
+                         '#show: swiss.with(\n  title: "A",\n  date: auto,\n)\n')
+
+    def test_remove_multiline_argument(self):
+        src = '#show: onepager.with(\n  title: "T",\n  aside: [\n    x\n  ],\n  band: true,\n)\n'
+        self.assertEqual(su.set_arg(src, TEMPLATES, "aside", None),
+                         '#show: onepager.with(\n  title: "T",\n  band: true,\n)\n')
+
+
+class YamlTest(unittest.TestCase):
+    VALUE = {
+        "name": "Max Muster",
+        "contact": {"Email": "max@example.ch", "Phone": "+41790000000", "Web": "https://example.ch"},
+        "profile": "Line one\nline two: with colon",
+        "sections": [
+            {"title": "Experience", "entries": [
+                {"date": "2021–present", "title": "Lead: design", "bullets": ["yes", "2024-05-01", "#hash", "- dash", "  space"]},
+                {"date": 2020, "tags": []},
+            ]},
+        ],
+        "empty": None,
+        "flag": True,
+    }
+
+    def test_quotes_where_needed(self):
+        out = su.yaml_dump(self.VALUE)
+        self.assertIn("name: Max Muster\n", out)
+        self.assertIn('  Phone: "+41790000000"\n', out)
+        self.assertIn('          - "yes"\n', out)
+        self.assertIn("profile: |-\n  Line one\n  line two: with colon\n", out)
+
+    @unittest.skipUnless(HAS_TYPST, "typst not installed")
+    def test_round_trip_through_typst(self):
+        d = tempfile.mkdtemp()
+        try:
+            with open(os.path.join(d, "data.yaml"), "w", encoding="utf-8") as f:
+                f.write(su.yaml_dump(self.VALUE))
+            s = su.Session.__new__(su.Session)
+            s.dir = d
+            back = su.Session.read_yaml(s, os.path.join(d, "data.yaml"))
+            self.assertEqual(back, self.VALUE)
+        finally:
+            shutil.rmtree(d)
+
+
+@unittest.skipUnless(HAS_TYPST, "typst not installed")
+class ApiTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        pkg = os.path.join(cls.tmp, "packages", "local", LIB.name)
+        os.makedirs(pkg)
+        os.symlink(REPO, os.path.join(pkg, LIB.version))
+        cls.old_env = os.environ.get("TYPST_PACKAGE_PATH")
+        os.environ["TYPST_PACKAGE_PATH"] = os.path.join(cls.tmp, "packages")
+        cls.doc = os.path.join(cls.tmp, "cv")
+        shutil.copytree(os.path.join(REPO, "scaffolds", "cv"), cls.doc)
+        session = su.Session(LIB, os.path.join(REPO, "fonts"), os.path.join(REPO, "bin", "swiss"), cls.doc)
+        cls.httpd, cls.url, cls.token = su.serve(session, REPO, 0)
+        cls.session = session
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+        cls.session.close()
+        if cls.old_env is None:
+            os.environ.pop("TYPST_PACKAGE_PATH", None)
+        else:
+            os.environ["TYPST_PACKAGE_PATH"] = cls.old_env
+        shutil.rmtree(cls.tmp)
+
+    def call(self, path, payload=None, token=True, host=None, raw=None):
+        data = None
+        headers = {}
+        if token:
+            headers["X-Swiss-Token"] = self.token
+        if host:
+            headers["Host"] = host
+        if payload is not None:
+            data = json.dumps(payload).encode()
+            headers["Content-Type"] = "application/json"
+        if raw is not None:
+            data = raw
+        req = urllib.request.Request(self.url.rstrip("/") + path, data=data, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                body = r.read()
+                return r.status, (json.loads(body) if r.headers.get_content_type() == "application/json" else body)
+        except urllib.error.HTTPError as e:
+            with e:
+                return e.code, json.loads(e.read() or b"{}")
+
+    def test_page_carries_token_and_api_needs_it(self):
+        with urllib.request.urlopen(self.url, timeout=10) as r:
+            self.assertIn(self.token.encode(), r.read())
+        self.assertEqual(self.call("/api/state", token=False)[0], 403)
+        self.assertEqual(self.call("/api/state", host="evil.example:80")[0], 403)
+
+    def test_document_model(self):
+        code, d = self.call("/api/doc?file=main.typ")
+        self.assertEqual(code, 200)
+        self.assertEqual(d["template"], "cv")
+        self.assertEqual(d["args"], {"data": "data"})
+        self.assertEqual(d["data"]["file"], "data.yaml")
+        self.assertEqual(d["data"]["value"]["name"], "First Last")
+
+    def test_stays_inside_the_folder(self):
+        self.assertEqual(self.call("/api/doc?file=../../etc/hosts")[0], 404)
+        code, r = self.call("/api/upload?name=../evil.txt", raw=b"x")
+        self.assertEqual(code, 200)
+        self.assertEqual(r["name"], "evil.txt")
+        self.assertTrue(os.path.exists(os.path.join(self.doc, "evil.txt")))
+        os.remove(os.path.join(self.doc, "evil.txt"))
+
+    def test_save_settings_body_and_data(self):
+        _, d = self.call("/api/doc?file=main.typ")
+        code, r = self.call("/api/save", {"file": "main.typ", "mtime": d["mtime"],
+                                          "args": {"accent": 'rgb("#0050b4")'},
+                                          "body": d["body"] + "\n#cv-section(\"More\")[x]\n"})
+        self.assertEqual(code, 200, r)
+        self.assertEqual(r["build"]["state"], "ok", r["build"])
+        self.assertEqual(r["args"]["accent"], 'rgb("#0050b4")')
+        with open(os.path.join(self.doc, "main.typ"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn('  accent: rgb("#0050b4"),', text)
+        self.assertIn('#cv-section("More")[x]', text)
+        # the old mtime is now stale: a second writer is refused
+        self.assertEqual(self.call("/api/save", {"file": "main.typ", "mtime": d["mtime"], "body": "x"})[0], 409)
+
+        value = d["data"]["value"]
+        value["name"] = "Erika Muster"
+        code, r = self.call("/api/data", {"file": "data.yaml", "mtime": d["data"]["mtime"], "value": value})
+        self.assertEqual(code, 200, r)
+        _, d2 = self.call("/api/doc?file=main.typ")
+        self.assertEqual(d2["data"]["value"], value)
+
+        _, b = self.call("/api/build")
+        code, svg = self.call("/api/page?v=%d&n=1" % b["pages_version"])
+        self.assertEqual(code, 200)
+        self.assertTrue(svg.startswith(b"<svg"))
+
+    def test_errors_are_reported(self):
+        _, d = self.call("/api/doc?file=main.typ")
+        code, r = self.call("/api/save", {"file": "main.typ", "mtime": d["mtime"], "body": d["body"] + "\n#nope\n"})
+        self.assertEqual(r["build"]["state"], "error")
+        self.assertIn("nope", r["build"]["errors"][0]["message"])
+        _, d = self.call("/api/doc?file=main.typ")
+        self.call("/api/save", {"file": "main.typ", "mtime": d["mtime"], "body": d["body"].replace("\n#nope\n", "")})
+
+    def test_new_document_in_an_empty_folder(self):
+        empty = os.path.join(self.tmp, "fresh")
+        os.makedirs(empty)
+        s = su.Session(LIB, os.path.join(REPO, "fonts"), os.path.join(REPO, "bin", "swiss"), empty)
+        try:
+            self.assertIsNone(s.main)
+            with self.assertRaises(ValueError):
+                s.create("nope", "")
+            self.assertEqual(s.create("blank", ""), "main.typ")
+            self.assertEqual(s.compile(force=True)["state"], "ok")
+        finally:
+            s.close()
+
+
+class LibraryJsonTest(unittest.TestCase):
+    def test_kinds(self):
+        j = su.library_json(LIB, REPO)
+        kinds = {p["name"]: p["kind"] for p in j["templates"]["swiss"]["params"]}
+        self.assertEqual(kinds["title"], "text")
+        self.assertEqual(kinds["heading-style"], "choice")
+        self.assertEqual(kinds["show-grid"], "bool")
+        self.assertEqual(kinds["accent"], "color")
+        self.assertEqual(kinds["tokens"], "tokens")
+        cv = {p["name"]: p["kind"] for p in j["templates"]["cv"]["params"]}
+        self.assertEqual(cv["photo"], "file")
+        self.assertEqual(j["accent"], "#e2001a")
+        self.assertIn("blank", [s["name"] for s in j["scaffolds"]])
+
+
+if __name__ == "__main__":
+    unittest.main()

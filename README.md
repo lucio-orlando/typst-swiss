@@ -47,14 +47,16 @@ a text file into a PDF, much like LaTeX, but fast and far simpler. You write
 `= Introduction` for a heading and `*important*` for bold text, save the
 file, and Typst produces the PDF in a fraction of a second.
 
-**typst-swiss** adds three things on top of Typst:
+**typst-swiss** adds four things on top of Typst:
 
 1. **Ready-made document types** (templates) that share one design: you
    fill in your name, title and text, the layout follows.
 2. **A command, `swiss`**, that sets up a new document with one line,
    builds the PDF, and keeps it updated while you write.
-3. **A small editor, `swiss edit`**, that suggests the available settings
-   as you type, so you do not have to look them up.
+3. **An editor in the browser, `swiss ui`**: every setting as a form field,
+   the CV as a form, and the pages next to it, updated as you type.
+4. **A small terminal editor, `swiss edit`**, that suggests the available
+   settings as you type, so you do not have to look them up.
 
 **Who it is for:** students (thesis, reports, exam summaries), job
 seekers (CV, cover letter), teachers (worksheets with automatic solution
@@ -163,6 +165,11 @@ swiss watch --open
 Now open `main.typ` in any text editor (TextEdit in plain-text mode, VS
 Code, nano, …) or with `swiss edit`. Change the name and the text, save, and
 the PDF updates. That is the whole workflow.
+
+**Prefer forms over text?** Run `swiss ui` in the folder instead. It opens
+the document in your browser: the settings as fields and menus, the text
+with formatting buttons, and the pages next to it. In an empty folder it
+lets you pick a template first. See [`swiss ui`](#swiss-ui--editor-in-the-browser).
 
 ### 4. Next steps
 
@@ -932,6 +939,7 @@ In the free document `swiss` it is an option: `show-grid: true`.
 ```text
 swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
 swiss edit [file|dir]            small editor with swiss completion, builds on save
+swiss ui [dir|file]              editor in the browser with forms and a live preview
 swiss build [file|dir] [args]    compile to PDF (default: main.typ)
 swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
 swiss png [file|dir] [args]      export every page as PNG
@@ -986,6 +994,41 @@ eval "$(swiss completions bash)"    # ~/.bashrc
 Tab then completes commands, template names after `swiss new`, `.typ`
 files and folders, and common Typst flags (`--open`, `--pages`, `--input`,
 `--pdf-standard`, …).
+
+### `swiss ui` — editor in the browser
+
+```sh
+swiss ui                 # the document in the current folder
+swiss ui ~/Documents/cv  # or any document folder
+swiss ui ~/Documents/new # a new folder: choose a template first
+```
+
+![swiss ui](docs/screens/swiss-ui.jpg)
+
+- **Settings** (left): every setting of the template, with its
+  explanation. Choices are menus, on/off is a checkbox, the accent colour
+  has a picker, files like a photo or logo have a "Choose file…" button
+  (the file is copied into the document folder). Settings already in the
+  file are listed first; "× reset" goes back to the default.
+- **Text** (middle): the content with buttons for headings, bold, accent,
+  lists, links, images, footnotes and page breaks, and an "Insert" menu
+  with all [building blocks](#building-blocks). Errors appear below the text
+  with their line; click one to jump there.
+- **Data**: for the CV, `data.yaml` as a form: fields, sections and
+  entries with buttons to add, move and remove them.
+- **Preview** (right): the pages, rebuilt less than a second after you
+  stop typing. "Open PDF" opens `main.pdf` in your viewer.
+
+There is no save button: every change is written to the files straight
+away, and `main.pdf` is kept up to date. `swiss ui` changes only the
+settings you touch, so the comments and layout of `main.typ` stay as they
+are. One thing to know: saving the CV form rewrites `data.yaml` without its
+`# comments`. You can keep editing the same files in another editor at the
+same time; the page follows those changes.
+
+The editor runs on your computer only (at `127.0.0.1`, not reachable from
+the network) and stops with `Ctrl+C` in the terminal. Options:
+`--port 8080` for a fixed address, `--no-open` to not open the browser.
 
 ### `swiss edit` — editor with completion
 
@@ -1046,7 +1089,8 @@ output as `swiss build`.
 ## Installation in detail
 
 Requirements: [Typst](https://typst.app) **0.15** or newer, bash (macOS or
-Linux), and for `swiss edit` Python 3.9 or newer (macOS ships it).
+Linux), and for `swiss edit` and `swiss ui` Python 3.9 or newer (macOS
+ships it; no packages to install).
 
 `swiss install` does two things:
 
@@ -1154,7 +1198,9 @@ typst-swiss/
 ├── fonts/                Inter + OFL licence
 ├── bin/swiss             CLI
 ├── bin/swiss_edit.py     swiss edit (terminal editor)
-├── tests/                CLI, template option and editor tests
+├── bin/swiss_ui.py       swiss ui (local web server)
+├── ui/                   swiss ui page: index.html, app.js, style.css
+├── tests/                CLI, template option, editor and ui tests
 └── .github/workflows/    CI: shellcheck, tests, example builds
 ```
 
@@ -1167,7 +1213,7 @@ Documents of your own always use `@local/swiss:<version>`.
 1. `src/templates/<name>.typ` with `#let <name>(…, tokens: (:), accent: auto, body)`.
    Document it with `///` comments: the first line is the summary, then
    one `- param: …` line per parameter. Allowed values come first, as
-   `"a" (default) | "b"`, so `swiss edit` can offer them.
+   `"a" (default) | "b"`, so `swiss edit` and `swiss ui` can offer them.
 2. Export it in `lib.typ`.
 3. `scaffolds/<name>/main.typ` whose first line is
    `// swiss:<name> — short description` (shown by `swiss list`).
@@ -1179,7 +1225,7 @@ Documents of your own always use `@local/swiss:<version>`.
 
 ```sh
 tests/cli.sh                                                # every command, in a temporary HOME
-python3 -m unittest discover -s tests -p 'editor_test.py'   # completion + typing into the editor
+python3 -m unittest discover -s tests -p '*_test.py'        # editor completion, swiss ui files and API
 ```
 
 CI runs both, `shellcheck` and a build of all examples on Linux and macOS
