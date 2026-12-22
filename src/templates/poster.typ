@@ -6,6 +6,7 @@
 #import "../tokens.typ": resolve, merge, scale-tokens, theme, u, line-gap
 #import "../grid.typ": span-row-with
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../band.typ": slots, page-band, logo-image
 #import "../i18n.typ": format-date
 
 // Short side of the ISO papers a poster is usually printed on.
@@ -24,11 +25,14 @@
 /// - authors: str | content | array of str (joined with commas)
 /// - affiliation: institution, department
 /// - event, date: shown top right
-/// - logo: path(..) | image(..), top left
+/// - logo: none | path(..) | image(..). Top left; also `logo` in a header or
+///   footer slot
 /// - paper: "a3" | "a2" | "a1" (default) | "a0"
 /// - landscape: rotate the paper
 /// - columns: text columns of the body (default 3; must divide 12 for grid alignment)
-/// - footer: content for the bottom row (contact, URL, QR code, …)
+/// - footer: none (default) | content for the bottom row (contact, URL, QR
+///   code, …) | (left:, middle:, right:) slots
+/// - header: none (default) | slots | content, above the head
 /// - band: fill the head with the accent colour, white text
 /// - numbering: "01" (default) | "1" | none; section numbers, none for plain headings
 /// - tokens, accent: design overrides, applied before scaling
@@ -44,6 +48,7 @@
   landscape: false,
   columns: 3,
   footer: none,
+  header: none,
   band: false,
   numbering: "01",
   tokens: (:),
@@ -52,19 +57,19 @@
 ) = {
   assert(paper in _short-side, message: "poster: paper must be one of " + _short-side.keys().join(", "))
   let k = _short-side.at(paper) / 210mm
-  let t = scale-tokens(resolve(merge(merge(_poster, tokens), (paper: paper)), accent: accent), k)
+  let t = scale-tokens(resolve(merge(merge(_poster, tokens), (paper: paper)), accent: accent, logo: logo), k)
+  let logo = t.logo
   set document(title: if type(title) == str { title } else { none })
   show: base.with(t)
   show: content-rules.with(t)
   set page(flipped: landscape)
 
   let span = calc.div-euclid(t.columns, columns)
-  let footer-row = {
-    hrule-with(t, below: u(t, 1))
-    set text(size: t.size.small)
-    footer
-  }
-  set page(footer: if footer != none { footer-row }, footer-descent: u(t, 1.5))
+  set page(
+    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (first: true), who: "poster", kind: "header")),
+    footer: page-band(t, rule: "regular", gap: u(t, 1), fill: t.ink, spans: (left: 6, right: 2), slots(footer, (:), who: "poster")),
+    footer-descent: u(t, 1.5),
+  )
 
   // Section headings: accent number and title, hair rule above.
   set heading(numbering: numbering)
@@ -94,7 +99,7 @@
   span-row-with(t,
     (2 * span, {
       if logo != none {
-        if type(logo) == content { logo } else { image(logo, height: u(t, 3), alt: "Logo") }
+        logo-image(logo, u(t, 3), who: "poster")
         v(u(t, 1))
       }
       if affiliation != none { text(weight: "bold", md(affiliation)) }

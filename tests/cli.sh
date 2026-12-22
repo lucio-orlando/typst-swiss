@@ -196,6 +196,13 @@ bad "tokens symmetric margin" 'swiss.with(tokens: (margin: (left: 20mm, right: 2
 bad "tokens columns"         'swiss.with(tokens: (columns: 10))'
 bad "tokens emphasis"        'swiss.with(tokens: (emphasis: "italic"))'
 bad "tokens stroke order"    'swiss.with(tokens: (stroke: (hair: 3pt)))'
+bad "tokens misspelt"        'swiss.with(tokens: (accnet: red))'
+expect_out "misspelt token suggests the name" 'did you mean "accent"'
+bad "header slot name"       'report.with(header: (rigth: [A]))'
+expect_out "slot error names the slots" "use left, middle, right or first"
+bad "footer value"           'letter.with(footer: 3)'
+bad "logo as string"         'slides.with(title: "X", logo: "logo.svg")'
+expect_out "logo error asks for path()" 'path("logo.svg")'
 
 echo "dossier"
 mkdir -p "$TMP/pages/documents/.hidden" "$TMP/cv"

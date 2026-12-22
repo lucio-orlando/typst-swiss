@@ -7,6 +7,7 @@
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, preview-grid
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": format-date, str-for
 
 // Presentation defaults; anything in `tokens` still wins.
@@ -66,17 +67,8 @@
 
 // ---- Running parts ----------------------------------------------------------
 
-#let _footer(t, title, numbers) = context {
-  let n = here().page()
-  if query(_plain).any(m => m.location().page() == n) { return }
-  let total = counter(page).final().first()
-  set text(size: t.size.small, fill: t.gray, hyphenate: false)
-  span-row-with(t,
-    (6, text(weight: "bold", fill: t.ink, if type(title) == str { md(title) } else { title })),
-    (4, _section-state.get()),
-    (2, if numbers { align(end, [#n / #total]) }),
-  )
-}
+// Running header and footer: not on title, section and other plain slides.
+#let _not-plain() = not query(_plain).any(m => m.location().page() == here().page())
 
 // Agenda: the sections, numbered like their section slides.
 #let _agenda(t) = page(footer: none, context {
@@ -109,11 +101,14 @@
 /// - title, subtitle: shown on the title slide
 /// - author, event: e.g. names / conference or course
 /// - date: auto (today) | datetime | content | none
-/// - logo: path(..) | image(..)
+/// - logo: none | path(..) | image(..). On the title slide; also `logo` in a
+///   header or footer slot
 /// - aspect: "16-9" (default) | "4-3"
 /// - agenda: slide listing the sections after the title slide
 /// - slide-numbers: "n / total" in the footer
-/// - footer: auto (the title) | none (no footer) | content
+/// - footer: auto (title, section, slide number) | none | (left:, middle:,
+///   right:, first:) slots | content (replaces the title)
+/// - header: none (default) | slots | content, e.g. (right: logo)
 /// - progress: thin accent progress bar at the bottom
 /// - section-fill: "ink" (default) | "accent" | "none" for section slides
 /// - tokens, accent: design overrides (merged over the presentation defaults)
@@ -128,6 +123,7 @@
   agenda: false,
   slide-numbers: true,
   footer: auto,
+  header: none,
   progress: true,
   section-fill: "ink",
   tokens: (:),
@@ -135,13 +131,23 @@
   body,
 ) = {
   assert(aspect in ("16-9", "4-3"), message: "slides: aspect must be \"16-9\" or \"4-3\"")
-  let t = resolve(merge(merge(presentation, (paper: "presentation-" + aspect)), tokens), accent: accent)
+  let t = resolve(merge(merge(presentation, (paper: "presentation-" + aspect)), tokens), accent: accent, logo: logo)
+  let logo = t.logo
   set document(title: if type(title) == str { title } else { none })
   show: base.with(t)
   show: content-rules.with(t)
   set text(hyphenate: false)
   set page(
-    footer: if footer != none { _footer(t, if footer == auto { title } else { footer }, slide-numbers) },
+    header: page-band(t, kind: "header", when: _not-plain, rule: none, spans: (left: 3, right: 2),
+      slots(header, (first: true), who: "slides", kind: "header")),
+    // Plain content replaces the title only, in the title's style.
+    footer: page-band(t, when: _not-plain, rule: none, spans: (left: 6, right: 2), slots(
+      if type(footer) in (content, str) { (left: text(weight: "bold", fill: t.ink, md(footer))) } else { footer }, (
+      left: text(weight: "bold", fill: t.ink, md(title)),
+      middle: context _section-state.get(),
+      right: if slide-numbers { context [#here().page() / #counter(page).final().first()] },
+      first: true,
+    ), who: "slides", keep: "right")),
     foreground: { if progress { _progress(t) }; preview-grid(t) },
   )
   set par(spacing: line-gap(t, 0.5))
@@ -183,7 +189,7 @@
   page(footer: none, foreground: preview-grid(t), {
     [#metadata(none)#_plain]
     span-row-with(t,
-      (3, if logo != none { if type(logo) == content { logo } else { image(logo, height: u(t, 2), alt: "Logo") } }),
+      (3, logo-image(logo, u(t, 2), who: "slides")),
       (x: 7, span: 6, body: text(size: t.size.small, weight: "bold", if event != none { md(event) })),
     )
     v(1fr)

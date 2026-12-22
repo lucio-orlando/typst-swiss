@@ -12,7 +12,9 @@
   // numbering: "1.1",         // numbered headings
   // heading-style: "accent",  // "rule" | "accent" | "plain"
   // header: auto,             // title in a header from page 2
-  // footer: none,             // or your own content
+  // header: (left: logo, right: [Text]), // or your own: left, middle, right
+  // footer: none,             // or (left: [Text], right: page-number)
+  // logo: path("logo.svg"),   // for `logo` in a header or footer
   // head: false,              // no title block, start with an empty page
   // accent: rgb("#0050b4"),
   // tokens: (size: (body: 10pt)),

@@ -5,7 +5,8 @@
 
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": base, content-rules, hrule-with, md, footer-with
+#import "../components.typ": base, content-rules, hrule-with, md
+#import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date, str-for
 
 // Denser defaults; anything passed in `tokens` still wins.
@@ -42,6 +43,11 @@
 /// - column-rule: hair rule between the text columns
 /// - column-break: every level-1 heading starts a new column
 /// - toc: compact table of contents at the start
+/// - header: none (default) | (left:, middle:, right:, first:) slots |
+///   content; from the second page unless first: true
+/// - footer: auto (title, subtitle, page number) | none | slots | content
+/// - logo: none | path("logo.svg") | image(..). Shown as `logo` in a header
+///   or footer slot
 /// - tokens, accent: design overrides (merged over the compact defaults)
 #let summary(
   title: none,
@@ -54,11 +60,14 @@
   column-rule: false,
   column-break: false,
   toc: false,
+  header: none,
+  footer: auto,
+  logo: none,
   tokens: (:),
   accent: auto,
   body,
 ) = {
-  let t = resolve(merge(compact, tokens), accent: accent)
+  let t = resolve(merge(compact, tokens), accent: accent, logo: logo)
   set document(
     title: if type(title) == str { title } else { none },
     author: if type(author) == str { author } else { () },
@@ -100,7 +109,9 @@
   set page(
     flipped: flipped,
     columns: columns,
-    footer: footer-with(t, left: md(title), right: md(subtitle)),
+    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (:), who: "summary", kind: "header")),
+    footer: page-band(t, spans: (left: 6, right: 2),
+      slots(footer, (left: md(title), middle: md(subtitle), right: number(t)), who: "summary", keep: "right")),
     background: if column-rule and columns > 1 { rules },
   )
   set std.columns(gutter: t.gutter)

@@ -40,13 +40,14 @@ columns with numbered sections, footer row for contact and references.
 |---|---|---|
 | `title`, `subtitle`, `authors`, `affiliation` | `none` | |
 | `event`, `date` | `none` | top right |
-| `logo` | `none` | top left |
+| `logo` | `none` | top left; also `logo` in a header or footer |
 | `paper` | `"a1"` | `"a3"`, `"a2"`, `"a1"`, `"a0"` |
 | `landscape` | `false` | |
 | `columns` | `3` | 2, 3, 4 or 6 stay on the 12-column grid |
-| `footer` | `none` | bottom row |
+| `footer` | `none` | the bottom row: `[content]` (contact, URL, QR code), or [slots](../configure.md#header-and-footer) |
 | `band` | `false` | head in white on the accent colour |
 | `numbering` | `"01"` | section numbers; `none` for plain headings |
+| `header` | `none` | [slots](../configure.md#header-and-footer) above the head |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); applied before scaling |
 
 `scale-tokens(t, k)` is exported for your own large formats.

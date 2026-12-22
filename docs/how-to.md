@@ -131,7 +131,7 @@ The CV and the application dossier never hyphenate.
 
 ### Use the same look in all my documents
 
-Write the look once and import it everywhere: see
+Write the look once, logo included, and import it everywhere: see
 [One look for all your documents](configure.md#one-look-for-all-your-documents).
 
 ### See the grid while I work
@@ -142,6 +142,77 @@ For any template:
 ```typst
 #set page(background: grid-overlay())   // before the #show line
 ```
+
+## Header and footer
+
+Every template has a header and a footer with three slots: left, middle
+and right. All the details:
+[Header and footer](configure.md#header-and-footer).
+
+### Put a logo in the header
+
+```typst
+#show: report.with(…,
+  logo: path("logo.svg"),
+  header: (left: logo),
+)
+```
+
+Put `logo.svg` next to `main.typ`. The logo is 4 mm tall and hangs from the
+same line as the text beside it; the rest of the header stays the
+template's own. For your own size: `left: image("logo.svg", height: 6mm)`.
+
+### Put the company address in the footer
+
+```typst
+#show: letter.with(…,
+  footer: (left: [Muster AG · Bahnhofstrasse 1 · 8001 Zürich · muster.ch]),
+)
+```
+
+The page number stays on the right. With the default footer of a letter or
+CV, a one-page document has no footer; once you set your own, it is on
+every page.
+
+### Number the pages as "Page 3 of 12"
+
+```typst
+#show: report.with(…, footer: (right: [Page #page-number of #page-count]))
+```
+
+### Show the header on the first page too
+
+Add `first: true`: `header: (left: logo, first: true)`. The title pages of
+report and thesis stay without it.
+
+### Put a line of text at the top of every page
+
+```typst
+#show: swiss.with(…, header: (left: [Muster AG], right: [Internal], first: true))
+```
+
+`chapter`, `doc-title` and `today` fill in the chapter, the title and
+today's date.
+
+### Turn off the header or the footer
+
+`header: none` or `footer: none`. To empty one slot only, set it to
+`none`: `footer: (left: none)`.
+
+### Use the same logo in all my documents
+
+Put it into your house style, `make-tokens(logo: path("logo.svg"), …)`:
+every template then shows it in its place (title page, letterhead, title
+slide) and `logo` works in every header and footer. See
+[One look for all your documents](configure.md#one-look-for-all-your-documents).
+
+### Put the logo on every slide
+
+```typst
+#show: slides.with(…, logo: path("logo.svg"), header: (right: logo))
+```
+
+Title and section slides stay without it.
 
 ## Language and dates
 

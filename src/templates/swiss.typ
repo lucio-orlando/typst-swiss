@@ -6,7 +6,8 @@
 
 #import "../tokens.typ": resolve, u, leading, line-gap
 #import "../grid.typ": span-row-with, grid-overlay
-#import "../components.typ": base, content-rules, hrule-with, type-size-with, md, footer-with, header-with
+#import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date
 
 #let _heading(t, it, style) = {
@@ -40,9 +41,13 @@
 /// - columns: text columns on the grid (2, 3, 4 or 6 line up with it)
 /// - numbering: heading numbering, default none (e.g. "1.1")
 /// - heading-style: "rule" (default) | "accent" | "plain"; rule above level-1 headings
-/// - header: none (default) | auto (title and subtitle) | content; from page 2
-/// - footer: auto (default, title, author and page number) | none | content
+/// - header: none (default) | auto (title and subtitle) | (left:, middle:,
+///   right:, first:) slots | content; from page 2 unless first: true
+/// - footer: auto (default, title, author and page number) | none | slots |
+///   content (replaces title and author)
 /// - page-numbers: "1 / 1" (default) | "1" | none
+/// - logo: none | path("logo.svg") | image(..). Shown as `logo` in a header
+///   or footer slot
 /// - show-grid: draw the column and baseline grid (for building layouts)
 /// - tokens, accent: design overrides
 #let swiss(
@@ -59,6 +64,7 @@
   header: none,
   footer: auto,
   page-numbers: "1 / 1",
+  logo: none,
   show-grid: false,
   tokens: (:),
   accent: auto,
@@ -71,7 +77,7 @@
   assert(type(columns) == int and columns >= 1,
     message: "swiss: columns must be a whole number from 1, not " + repr(columns))
 
-  let t = resolve(tokens, accent: accent)
+  let t = resolve(tokens, accent: accent, logo: logo)
   if paper != auto { t.insert("paper", paper) }
   set document(
     title: if type(title) == str { title } else { none },
@@ -83,16 +89,13 @@
   let show-head = if head == auto { title != none } else { head }
   set page(
     flipped: flipped,
-    header: if header == auto {
-      header-with(t, left: md(title), right: md(subtitle))
-    } else if header != none {
-      header-with(t, right: header)
-    },
-    footer: if footer == auto {
-      footer-with(t, left: md(title), right: md(author), numbering: page-numbers, hide-single: true)
-    } else if footer != none {
-      footer-with(t, left: footer, numbering: page-numbers)
-    },
+    header: page-band(t, kind: "header", spans: (left: 3, right: 2),
+      slots(header,
+        (left: text(weight: "bold", fill: t.ink, md(title)), middle: md(subtitle)),
+        who: "swiss", kind: "header")),
+    footer: page-band(t, hide-single: true, spans: (left: 6, right: 2),
+      slots(footer, (left: md(title), middle: md(author), right: number(t, style: page-numbers)),
+        who: "swiss", keep: "right")),
     background: if show-grid { grid-overlay(t: t) },
   )
   // Blocks (grid rows, callouts, figures) sit one empty line apart, like paragraphs.

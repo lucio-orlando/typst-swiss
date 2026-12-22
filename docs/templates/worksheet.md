@@ -54,4 +54,7 @@ fields, and answer space. The same source gives the solution sheet:
 | `solutions` | `auto` | `auto` reads `--input solutions=true` |
 | `numbering` | `"1"` | exercise numbers: `"1"`, `"A"`, `"a"`, `"I"`, … |
 | `answer-style` | `"lines"` | space left by `solution`: `"lines"` or `"squares"` (maths) |
+| `header` | `none` | [slots](../configure.md#header-and-footer) from page 2, e.g. `(left: logo, right: [School])` |
+| `footer` | `auto` | title and page number; `none`, or [slots](../configure.md#header-and-footer) |
+| `logo` | `none` | for `logo` in a header or footer |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |

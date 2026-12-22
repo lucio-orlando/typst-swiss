@@ -15,6 +15,8 @@
   place: "City",
   date: auto,
   // logo: path("logo.svg"),
+  // header: (right: logo),              // the logo in the running head
+  // footer: (middle: [University · Department]),
   abstract: [Abstract in the language of the thesis.],
   // abstracts: (de: [Zusammenfassung auf Deutsch.]),
   // keywords: ("Keyword", "Keyword"),

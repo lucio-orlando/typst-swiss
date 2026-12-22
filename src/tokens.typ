@@ -54,6 +54,11 @@
   region: none,
   hyphenate: true,
 
+  // Logo: none | path("logo.svg") | image(..). Every template shows it in
+  // its own place (letterhead, title page, …); `logo` puts it in a header
+  // or footer. A template's `logo:` argument sets it for one document.
+  logo: none,
+
   // Check the tokens against the rules (four ascending sizes, asymmetric
   // margins, known values). false turns the check off.
   strict: true,
@@ -83,6 +88,13 @@
 #let check-tokens(t) = {
   if t.at("strict", default: true) == false { return t }
   let fail(msg) = panic("tokens: " + msg + " (set tokens: (strict: false) to allow it)")
+  for key in t.keys() {
+    if key not in defaults {
+      let near = defaults.keys().filter(k => k.first() == key.first())
+      panic("tokens: there is no token " + repr(key)
+        + if near.len() > 0 { "; did you mean " + near.map(repr).join(" or ") + "?" } else { "" })
+    }
+  }
   let keys = ("small", "body", "large", "display")
   if t.size.keys().sorted() != keys.sorted() {
     fail("four type sizes only, small, body, large and display; got " + t.size.keys().join(", "))
@@ -112,10 +124,11 @@
   t
 }
 
-/// Resolve the `tokens` and `accent` arguments every template receives.
-#let resolve(tokens, accent: auto) = {
+/// Resolve the `tokens`, `accent` and `logo` arguments of a template.
+#let resolve(tokens, accent: auto, logo: none) = {
   let t = merge(defaults, tokens)
   if accent != auto { t.insert("accent", accent) }
+  if logo != none { t.insert("logo", logo) }
   check-tokens(t)
 }
 

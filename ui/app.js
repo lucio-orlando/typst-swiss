@@ -578,11 +578,13 @@ function field(p) {
     case "file": control = fileControl(p, val, wrap); break;
     case "language": control = languageControl(); break;
     case "tokens": control = codeInput(p, val, true); break;
+    case "band": control = bandControl(p, val, head); break;
     default: control = textControl(p, val, head, reset);
   }
   wrap.append(control);
   const doc = p.kind === "language" ? p.doc
     : p.name === "accent" ? "The one colour for rules, labels and highlights."
+    : p.kind === "band" ? bandDoc(p)
     : cleanDoc(p);
   if (doc) wrap.append(el("div.field-doc", {}, richText(doc)));
   return wrap;
@@ -813,6 +815,110 @@ function textControl(p, val, head, reset) {
   });
   draw();
   if (p.kind === "text" || (val !== undefined && isStringLit(val))) head.insertBefore(toggle, reset);
+  return box;
+}
+
+// ============================================================================
+// Header and footer: three slots, as (left: .., middle: .., right: ..)
+// ============================================================================
+
+const SLOTS = [["left", "Left"], ["middle", "Middle"], ["right", "Right"]];
+// What the buttons put into a slot: the values the library exports.
+const SLOT_VALUES = [["logo", "Logo"], ["page-number", "Page number"], ["page-count", "Page count"],
+  ["chapter", "Chapter"], ["doc-title", "Title"], ["today", "Date"]];
+
+// A slot's expression as markup for the input: [Text #logo] -> "Text #logo".
+function slotToMarkup(v) {
+  const s = v.trim();
+  if (s.startsWith("[") && s.endsWith("]")) return s.slice(1, -1);
+  if (isStringLit(s)) return fromStringLit(s);
+  if (/^[A-Za-z_][\w-]*$/.test(s)) return "#" + s;
+  return "#(" + s + ")";
+}
+// ... and back: "#logo" -> logo, "Text" -> [Text].
+function markupToSlot(m) {
+  if (/^#[A-Za-z_][\w-]*$/.test(m.trim())) return m.trim().slice(1);
+  return "[" + m + "]";
+}
+
+// "auto (title, chapter) | none | …" -> what the template puts there.
+function bandDoc(p) {
+  const own = /auto \(([^)]*)\)/.exec(p.doc || "");
+  const where = p.name === "header" ? "From the second page, unless switched on for the first. " : "";
+  return (own ? "Template's: " + own[1].replace(/^default, /, "") + ". " : "") + where
+    + "Text in a slot is markup (*bold* works); Insert adds the logo, page number and more.";
+}
+
+function bandControl(p, val, head) {
+  const dict = val === undefined ? null : parseDict(val);
+  const mode = val === undefined ? "default" : val.trim() === "none" ? "off" : dict ? "custom" : "code";
+  const box = el("div.band");
+  const code = codeInput(p, mode === "code" ? val : undefined, false);
+  const d = dict || { entries: [] };
+  const write = () => setArg(p.name, d.entries.length ? dictFormat(d) : "(:)");
+  let target = null;   // the slot input the value buttons write into
+
+  const rows = SLOTS.map(([key, name]) => {
+    const cur = dictGet(d, [key]);
+    const empty = typeof cur === "string" && cur.trim() === "none";
+    const input = el("input.input", { type: "text", "aria-label": label(p.name) + " " + name.toLowerCase(),
+      value: typeof cur === "string" && !empty ? slotToMarkup(cur) : "",
+      placeholder: empty ? "empty" : "the template's own", disabled: empty, spellcheck: false });
+    input.addEventListener("focus", () => { target = input; });
+    input.addEventListener("input", () => {
+      dictSet(d, [key], input.value.trim() === "" ? undefined : markupToSlot(input.value));
+      write();
+    });
+    const clear = el("button.link-btn", { type: "button", text: "Empty", "aria-pressed": String(empty),
+      title: "Leave this slot empty instead of the template's own" });
+    clear.addEventListener("click", () => {
+      const on = clear.getAttribute("aria-pressed") !== "true";
+      clear.setAttribute("aria-pressed", String(on));
+      input.disabled = on;
+      input.placeholder = on ? "empty" : "the template's own";
+      if (on) input.value = "";
+      dictSet(d, [key], on ? "none" : undefined);
+      write();
+    });
+    input.dataset.slot = key;
+    return el("div.band-row", {}, el("span.band-name", { text: name }), input, clear);
+  });
+  const values = el("div.band-values", {}, el("span.band-name", { text: "Insert" }), el("div.band-buttons", {},
+    ...SLOT_VALUES.map(([v, name]) => el("button.btn.quiet.small", { type: "button", text: name,
+      title: "Put #" + v + " into the slot you were writing in",
+      onmousedown: (e) => e.preventDefault(),   // keep the focus in the slot
+      onclick: () => {
+        const input = target && !target.disabled ? target : rows.map((r) => r.querySelector("input")).find((i) => !i.disabled);
+        if (!input) return;
+        const at = input.selectionStart ?? input.value.length;
+        const before = input.value.slice(0, at), after = input.value.slice(input.selectionEnd ?? at);
+        const word = "#" + v + (after && !/^\s/.test(after) ? " " : "");
+        input.value = before + (before && !/\s$/.test(before) ? " " : "") + word + after;
+        input.dispatchEvent(new Event("input"));
+        input.focus();
+      } }))));
+  const firstOn = dictGet(d, ["first"]);
+  const first = el("label.switch", {},
+    el("input", { type: "checkbox", checked: firstOn === "true", "aria-label": "Also on the first page",
+      onchange: (e) => { dictSet(d, ["first"], e.target.checked ? "true" : undefined); write(); } }),
+    el("span.track"), el("span.state", { text: "Also on the first page" }));
+  const custom = el("div.band-custom", {}, ...rows, values, first);
+
+  const show = (m) => { custom.hidden = m !== "custom"; code.hidden = m !== "code"; };
+  // Without a header by default, "the template's" and "off" are the same.
+  const none = p.default === "none";
+  const modes = none ? ["off", "custom"] : ["default", "off", "custom"];
+  const current = mode === "code" ? null : none && mode === "default" ? "off" : mode;
+  const seg = segmented(modes, current, (m) => {
+    show(m);
+    if (m === "default" || (m === "off" && none)) setArg(p.name, null);
+    else if (m === "off") setArg(p.name, "none");
+    else write();
+  }, (m) => ({ default: "Template's", off: "Off", custom: "Custom" }[m]));
+  head.insertBefore(el("button.link-btn", { type: "button", text: "Code", title: "Write the " + p.name + " as Typst code",
+    onclick: () => { code.hidden = !code.hidden; } }), head.lastChild);
+  show(mode);
+  box.append(seg, custom, code);
   return box;
 }
 

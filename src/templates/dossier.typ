@@ -12,7 +12,7 @@
 
 #import "../tokens.typ": resolve, u, leading, line-gap
 #import "../grid.typ": span-row-with, span-width
-#import "../components.typ": base, hrule-with, label-row-with, type-size-with, md, footer-with
+#import "../components.typ": base, hrule-with, label-row-with, type-size-with, md
 #import "../i18n.typ": str-for
 #import "letter.typ": letter
 #import "cv.typ": cv, _contact-grid, _title, _title-columns
@@ -158,6 +158,8 @@
 ///   pages: auto | n | (1, 3)), ..), each page at full size after the CV
 /// - contents: true | false, the contents page after the letter
 /// - cv-options: named arguments for cv, e.g. (dates: "inline")
+/// - header, footer: as in letter and cv, for both parts (auto: their own);
+///   the contents page and the documents have none
 /// - tokens, accent: design overrides for all parts
 /// - body: the text of the cover letter
 #let dossier(
@@ -177,6 +179,8 @@
   documents: (),
   contents: true,
   cv-options: (:),
+  header: none,
+  footer: auto,
   tokens: (:),
   accent: auto,
   body,
@@ -215,6 +219,8 @@
     signature: signature,
     enclosures: if enclosures == auto { (str-for(t, "cv"),) + docs.map(d => d.title) } else { enclosures },
     window: window,
+    header: header,
+    footer: footer,
     tokens: tokens,
     accent: accent,
     before: _part(str-for(t, "cover-letter")),
@@ -228,7 +234,8 @@
   }
 
   // 3. CV
-  cv(data: data, photo: photo, tokens: tokens, accent: accent, before: _part(str-for(t, "cv")), ..cv-options)
+  cv(data: data, photo: photo, tokens: tokens, accent: accent, before: _part(str-for(t, "cv")),
+    ..((header: header, footer: footer) + cv-options))
 
   // 4. Documents, each page at full size
   for d in docs {

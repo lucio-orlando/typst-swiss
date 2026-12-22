@@ -201,6 +201,7 @@ lets you pick a template first. See [`swiss ui`](docs/cli.md#swiss-ui--editor-in
 | understand the file you write in | [How a document works](docs/basics.md): five minutes |
 | do something specific: change the colour, add a photo, cite sources, make a German CV, hand in a PDF/A … | [How do I …?](docs/how-to.md) |
 | know what you can change, and where | [Settings and the look](docs/configure.md) |
+| put a logo, your company or page numbers in the header or footer | [Header and footer](docs/configure.md#header-and-footer) |
 | find the right template, or every setting of one | [Templates](docs/README.md#templates) |
 | fix an error | [Troubleshooting](docs/troubleshooting.md) |
 

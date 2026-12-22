@@ -39,8 +39,9 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
 | `aside` | `none` | sidebar content; `none` = no sidebar |
 | `aside-span`, `aside-side` | `4`, `"left"` | sidebar width in columns, `"left"` or `"right"` |
 | `columns` | `1` | text columns when there is no sidebar |
-| `footer` | `none` | |
+| `footer` | `none` | the bottom row: `[content]`, or [slots](../configure.md#header-and-footer) |
 | `band` | `false` | head in white on the accent colour |
 | `meta` | `()` | facts row under the head: `(Client: "Muster AG", Duration: "6 months")`, three columns per fact |
 | `aside-fill` | `false` | grey tint behind the sidebar |
+| `header` | `none` | [slots](../configure.md#header-and-footer) above the head |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |

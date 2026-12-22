@@ -645,6 +645,8 @@ def param_kind(p) -> str:
         return "tokens"
     if p.name == "accent" or p.name.endswith("-color"):
         return "color"
+    if p.name in ("header", "footer"):
+        return "band"
     if vals == {"true", "false"}:
         return "bool"
     if "path(" in p.doc:

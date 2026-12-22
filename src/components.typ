@@ -130,36 +130,6 @@
   }
 }
 
-// ---- Header / footer ------------------------------------------------------
-
-/// Footer: hair rule, left/right slots in small type, page number right.
-/// `numbering`: none | "1" | "1 / 1" (with total)
-#let footer-with(t, left: none, right: none, numbering: "1 / 1", hide-single: false) = context {
-  let n = counter(page).get().first()
-  let total = counter(page).final().first()
-  if hide-single and total <= 1 { return }
-  let num = if numbering == none { none } else if numbering == "1 / 1" {
-    [#n / #total]
-  } else { [#n] }
-  set text(size: t.size.small, fill: t.gray)
-  set par(leading: leading(t, "small"))
-  hrule-with(t, strength: "hair", below: u(t, 0.5))
-  span-row-with(t,
-    (6, left),
-    (4, right),
-    (2, align(end, text(fill: t.ink, weight: "bold", num))),
-  )
-}
-
-/// Header: small type, left/right slots, hair rule below.
-#let header-with(t, left: none, right: none, skip-first: true) = context {
-  if skip-first and counter(page).get().first() == 1 { return }
-  set text(size: t.size.small, fill: t.gray)
-  set par(leading: leading(t, "small"))
-  span-row-with(t, (3, text(weight: "bold", fill: t.ink, left)), (9, right))
-  hrule-with(t, strength: "hair", above: u(t, 0.5))
-}
-
 // ---- Base document setup --------------------------------------------------
 
 /// Common set rules: page, text, paragraphs, links, lists, emphasis.

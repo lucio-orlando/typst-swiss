@@ -71,6 +71,15 @@ class LibraryTest(unittest.TestCase):
 
 
 class CompletionTest(unittest.TestCase):
+    def test_header_and_footer_slots(self):
+        _, labels = complete("#show: report.with(\n  header: (")
+        self.assertEqual(labels, ["left", "middle", "right", "first"])
+        _, labels = complete("#show: report.with(\n  footer: (left: [A], ")
+        self.assertNotIn("left", labels)
+        _, labels = complete("#show: report.with(\n  header: (left: ")
+        self.assertIn("logo", labels)
+        self.assertIn("page-number", labels)
+
     def test_hash_in_markup(self):
         ctx, labels = complete("Some text #side")
         self.assertEqual(ctx.kind, "hash")

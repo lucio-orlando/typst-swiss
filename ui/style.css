@@ -203,6 +203,15 @@ body.resizing .pages { pointer-events: none; }
 
 /* file */
 .file-row { display: flex; gap: 6px; align-items: stretch; }
+.band-custom { display: grid; gap: 6px; margin-top: 8px; }
+.band-row { display: grid; grid-template-columns: 52px 1fr auto; gap: 6px; align-items: center; }
+.band-values { display: grid; grid-template-columns: 52px 1fr; gap: 6px; align-items: start; }
+.band-values .band-name { padding-top: 4px; }
+.band-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+.band-name { color: var(--gray); font-size: var(--s-small); }
+.band-row .input:disabled { background: var(--tint); }
+.band-row .link-btn[aria-pressed="true"] { color: var(--accent); }
+.btn.small { height: auto; padding: 3px 8px; font-size: var(--s-small); }
 .file-row .input { flex: 1; min-width: 0; }
 .file-row .btn { height: auto; }
 .field.dragover { background: var(--accent-tint); }

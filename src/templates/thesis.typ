@@ -8,7 +8,8 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, abbreviation-list, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, appendix as _appendix-fn
+#import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
 
@@ -31,19 +32,12 @@
 
 #let _name(p) = if type(p) == dictionary { p.name } else { p }
 
-#let _logo(logo, height) = {
-  if logo == none { none }
-  else if type(logo) == content { logo }
-  else if type(logo) == str { panic("thesis: pass the logo as path(\"" + logo + "\") or image(..)") }
-  else { image(logo, height: height, alt: "Logo") }
-}
-
 // ---- Title page -------------------------------------------------------------
 
 #let _title-page(t, a) = page(margin: t.margin, header: none, footer: none, numbering: none, {
   set text(hyphenate: false)
   span-row-with(t,
-    (3, _logo(a.logo, u(t, 3))),
+    (3, logo-image(a.logo, u(t, 3), who: "thesis")),
     (x: 4, span: 6, body: {
       set par(leading: leading(t, "small"))
       set text(size: t.size.small)
@@ -164,7 +158,8 @@
 /// - programme, institution, department: content
 /// - supervisors, examiners: like authors
 /// - place, date: shown as "Submitted: Zurich, 14 March 2026"
-/// - logo: path(..) | image(..)
+/// - logo: none | path(..) | image(..). On the title page, and as `logo` in a
+///   header or footer slot; tokens.logo sets it for every document
 /// - meta: extra ((label, value), ..) pairs on the title page
 /// - confidential: print a "Confidential" mark
 /// Front / back matter
@@ -187,6 +182,9 @@
 /// - footnotes: "margin" (default) | "page"
 /// - figure-placement: auto (default, floating) | none | top | bottom
 /// - draft: line numbers, todos, "Draft" footer
+/// - header: auto (title, chapter; not on chapter openings) | none |
+///   (left:, middle:, right:, first:) slots | content
+/// - footer: auto (draft note, page number) | none | slots | content
 /// - tokens, accent
 #let thesis(
   title: none,
@@ -225,11 +223,14 @@
   footnotes: "margin",
   figure-placement: auto,
   draft: false,
+  header: auto,
+  footer: auto,
   tokens: (:),
   accent: auto,
   body,
 ) = {
-  let t = resolve(tokens, accent: accent)
+  let t = resolve(tokens, accent: accent, logo: logo)
+  let logo = t.logo
   set document(
     title: if type(title) == str { title } else { none },
     author: _as-array(authors).map(_name).filter(a => type(a) == str),
@@ -240,8 +241,10 @@
   show: base.with(t)
   set page(
     margin: page-margin(t, hang, two-sided),
-    header: running-header(t, if short-title == auto { title } else { short-title }, hide-on-chapter: true, skip: 0),
-    footer: running-footer(t),
+    header: running-header(t, slots(header,
+      header-slots(t, if short-title == auto { title } else { short-title }) + (first: true),
+      who: "thesis", kind: "header"), hide-on-chapter: true),
+    footer: running-footer(t, slots(footer, footer-slots(t), who: "thesis", keep: "right")),
   )
   show: content-rules.with(t)
   show: longform.with(t, (

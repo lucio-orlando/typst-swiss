@@ -45,7 +45,7 @@ figures and tables, appendix.
 | `authors` | `()` | string, list of strings or `(name:, affiliation:)` |
 | `institution` | `none` | |
 | `date` | `auto` | `auto` = today, `datetime(..)`, content or `none` |
-| `logo` | `none` | `path(..)` or `image(..)` |
+| `logo` | `none` | `path(..)` or `image(..)`: on the title page, and as `logo` in a header or footer |
 | `abstract` | `none` | shown on the title page |
 | `keywords` | `()` | list of strings, on the title page and in the PDF metadata |
 | `version` | `none` | e.g. `"1.2"`, on the title page |
@@ -86,6 +86,8 @@ figures and tables, appendix.
 | `footnotes` | `"page"` | `"page"` or `"margin"` (footnotes become sidenotes) |
 | `two-sided` | `false` | mirrored margins for printing; margin column on the outside |
 | `draft` | `false` | line numbers, visible `todo`s, "Draft" in the footer |
+| `header` | `auto` | title and chapter, from page 2; `none`, or [slots](../configure.md#header-and-footer) such as `(left: logo)` |
+| `footer` | `auto` | draft note and page number; `none`, or [slots](../configure.md#header-and-footer) |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
 
 The appendix can also be switched on manually: `#show: appendix` anywhere

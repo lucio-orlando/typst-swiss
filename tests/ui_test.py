@@ -279,6 +279,9 @@ class LibraryJsonTest(unittest.TestCase):
         self.assertEqual(kinds["show-grid"], "bool")
         self.assertEqual(kinds["accent"], "color")
         self.assertEqual(kinds["tokens"], "tokens")
+        self.assertEqual(kinds["header"], "band")
+        self.assertEqual(kinds["footer"], "band")
+        self.assertEqual(kinds["logo"], "file")
         cv = {p["name"]: p["kind"] for p in j["templates"]["cv"]["params"]}
         self.assertEqual(cv["photo"], "file")
         self.assertEqual(j["accent"], "#e2001a")

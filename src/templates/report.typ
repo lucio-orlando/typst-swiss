@@ -8,7 +8,8 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": str-for, format-date
-#import "../longform.typ": longform, page-margin, running-header, running-footer, abbreviation-list, appendix as _appendix-fn
+#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, appendix as _appendix-fn
+#import "../band.typ": slots, logo-image
 
 // ---- Title page -----------------------------------------------------------
 
@@ -23,19 +24,12 @@
     .join(parbreak())
 }
 
-#let _logo(logo, height) = {
-  if logo == none { none }
-  else if type(logo) == content { logo }
-  else if type(logo) == str { panic("report: pass the logo as path(\"" + logo + "\") or image(..)") }
-  else { image(logo, height: height, alt: "Logo") }
-}
-
 #let _title-page(t, title, subtitle, authors, institution, date, logo, abstract, extra) = {
   page(margin: t.margin, header: none, footer: none, {
     set text(hyphenate: false)
     // Top band: logo left, institution right.
     span-row-with(t,
-      (3, _logo(logo, u(t, 3))),
+      (3, logo-image(logo, u(t, 3), who: "report")),
       (x: 4, span: 6, body: if institution != none {
         type-size-with(t, "small", weight: "bold", md(institution))
       }),
@@ -97,7 +91,8 @@
 /// - authors: string | array of strings | array of (name:, affiliation:)
 /// - institution: content
 /// - date: auto (today) | datetime | content | none
-/// - logo: none | path("logo.svg") | image(..)
+/// - logo: none | path("logo.svg") | image(..). On the title page, and as
+///   `logo` in a header or footer slot; tokens.logo sets it for every document
 /// - abstract: content shown on the title page
 /// - keywords: array of strings, on the title page and in the PDF metadata
 /// - version: e.g. "1.2" or "Draft 3", on the title page
@@ -117,6 +112,9 @@
 /// - two-sided: mirrored margins, margin column on the outside
 /// - draft: line numbers, visible todos, "Draft" in the footer
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` + a list
+/// - header: auto (title, chapter) | none | (left:, middle:, right:, first:)
+///   slots | content; from the second page unless first: true
+/// - footer: auto (draft note, page number) | none | slots | content
 /// - tokens, accent: design overrides
 #let report(
   title: none,
@@ -147,11 +145,14 @@
   two-sided: false,
   draft: false,
   abbreviations: (:),
+  header: auto,
+  footer: auto,
   tokens: (:),
   accent: auto,
   body,
 ) = {
-  let t = resolve(tokens, accent: accent)
+  let t = resolve(tokens, accent: accent, logo: logo)
+  let logo = t.logo
   let authors-plain = if type(authors) == array {
     authors.map(a => if type(a) == dictionary { a.name } else { a })
   } else { (authors,) }
@@ -165,8 +166,9 @@
   set page(
     margin: page-margin(t, hang, two-sided),
     numbering: "1",
-    header: running-header(t, if short-title == auto { title } else { short-title }),
-    footer: running-footer(t),
+    header: running-header(t, slots(header, header-slots(t, if short-title == auto { title } else { short-title }),
+      who: "report", kind: "header")),
+    footer: running-footer(t, slots(footer, footer-slots(t), who: "report", keep: "right")),
   )
   show heading.where(level: 1): it => {
     if chapter-pagebreak { pagebreak(weak: true) }

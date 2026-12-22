@@ -6,7 +6,8 @@
 
 #import "../tokens.typ": resolve, theme, u, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": base, content-rules, hrule-with, type-size-with, md, footer-with
+#import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date, str-for
 
 #let _solutions = state("swiss-solutions", false)
@@ -188,6 +189,11 @@
 /// - solutions: auto (from `--input solutions=true`) | true | false
 /// - numbering: "1" (default) | "A" | "a" | "I"; exercise numbers, any numbering pattern works
 /// - answer-style: "lines" (default) | "squares" for the space solutions leave
+/// - header: none (default) | (left:, middle:, right:, first:) slots |
+///   content; from the second page unless first: true
+/// - footer: auto (title, page number) | none | slots | content
+/// - logo: none | path("logo.svg") | image(..). Shown as `logo` in a header
+///   or footer slot
 /// - tokens, accent: design overrides
 #let worksheet(
   title: none,
@@ -202,11 +208,14 @@
   solutions: auto,
   numbering: "1",
   answer-style: "lines",
+  header: none,
+  footer: auto,
+  logo: none,
   tokens: (:),
   accent: auto,
   body,
 ) = {
-  let t = resolve(tokens, accent: accent)
+  let t = resolve(tokens, accent: accent, logo: logo)
   let show-solutions = if solutions == auto {
     sys.inputs.at("solutions", default: "false") in ("true", "1", "yes")
   } else { solutions }
@@ -217,9 +226,13 @@
   assert(answer-style in ("lines", "squares"),
     message: "worksheet: answer-style must be \"lines\" or \"squares\"")
   _style.update((numbering: numbering, answers: answer-style))
-  set page(footer: footer-with(t,
-    left: [#md(title)#if show-solutions [ · #text(fill: t.accent, str-for(t, "solution"))]],
-  ))
+  set page(
+    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (:), who: "worksheet", kind: "header")),
+    footer: page-band(t, spans: (left: 6, right: 2), slots(footer, (
+      left: [#md(title)#if show-solutions [ · #text(fill: t.accent, str-for(t, "solution"))]],
+      right: number(t),
+    ), who: "worksheet", keep: "right")),
+  )
   set enum(numbering: "a)", spacing: u(t, 1))
 
   // ---- Head

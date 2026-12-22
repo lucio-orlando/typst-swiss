@@ -8,6 +8,8 @@
   institution: "Institution",
   date: auto, // today; or datetime(year: 2026, month: 1, day: 31)
   // logo: path("logo.svg"),
+  // header: (left: logo, right: [Company · Internal]), // from page 2
+  // footer: (left: [Company · Street 1 · 8000 Zurich]),  // the page number stays
   // keywords: ("Keyword", "Keyword"),
   // version: "1.0",
   // meta: (("Client", "Name"), ("Project", "P-001")),

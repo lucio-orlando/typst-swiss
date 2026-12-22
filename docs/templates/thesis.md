@@ -51,7 +51,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `authors`, `supervisors`, `examiners` | `()` | string or `(name:, id:, email:)`, or a list of them |
 | `programme`, `institution`, `department` | `none` | |
 | `place`, `date` | `none`, `auto` | "Submitted: Zurich, 12 June 2026" |
-| `logo` | `none` | `path(..)` or `image(..)` |
+| `logo` | `none` | `path(..)` or `image(..)`: on the title page, and as `logo` in a header or footer |
 | `meta` | `()` | extra `(label, value)` pairs on the title page |
 | `confidential` | `false` | confidentiality mark on the title page |
 
@@ -90,4 +90,6 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `footnotes` | `"margin"` | |
 | `figure-placement` | `auto` | floating |
 | `draft` | `false` | |
+| `header` | `auto` | title and chapter, not on chapter openings; `none`, or [slots](../configure.md#header-and-footer) |
+| `footer` | `auto` | draft note and page number; `none`, or [slots](../configure.md#header-and-footer) |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |

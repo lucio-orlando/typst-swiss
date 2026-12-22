@@ -10,7 +10,8 @@
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, span-width
-#import "../components.typ": base, hrule-with, label-row-with, type-size-with, md, auto-link, footer-with
+#import "../components.typ": base, hrule-with, label-row-with, type-size-with, md, auto-link
+#import "../band.typ": slots, page-band, number
 
 #import "../i18n.typ": str-for
 
@@ -324,7 +325,10 @@
 /// - photo: none | path("photo.jpg") | image(..) | bytes
 /// - tokens: partial token dictionary, merged over the defaults
 /// - accent: shortcut for tokens.accent
-/// - footer: auto (name + page x/y, only when multi-page) | none | content
+/// - footer: auto (name, role and page x/y, only when multi-page) | none |
+///   (left:, middle:, right:, first:) slots | content (replaces name and role)
+/// - header: none (default) | slots | content; from the second page unless
+///   first: true
 /// - sidebar: "left" (default) | "right" | none. Where the data's `sidebar`
 ///   sections go (photo and contact move there too); none puts them after
 ///   the other sections in a single column.
@@ -345,6 +349,7 @@
   tokens: (:),
   accent: auto,
   footer: auto,
+  header: none,
   sidebar: "left",
   sidebar-columns: 4,
   label-columns: auto,
@@ -358,9 +363,14 @@
     title: data.at("name", default: "CV"),
     author: data.at("name", default: ""),
   )
-  set page(footer: if footer == auto {
-    footer-with(t, left: data.at("name", default: none), right: data.at("role", default: none), hide-single: true)
-  } else { footer })
+  set page(
+    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (:), who: "cv", kind: "header")),
+    footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), slots(footer, (
+      left: data.at("name", default: none),
+      middle: data.at("role", default: none),
+      right: number(t),
+    ), who: "cv", keep: "right")),
+  )
   show: base.with(t)
   // No hyphenation: a split word ("environ-ment") is lost to the keyword
   // search of application tracking systems.

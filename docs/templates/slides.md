@@ -43,11 +43,12 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 |---|---|---|
 | `title`, `subtitle`, `author`, `event` | `none` | title slide |
 | `date` | `auto` | |
-| `logo` | `none` | |
+| `logo` | `none` | on the title slide; also `logo` in a header or footer |
 | `progress` | `true` | progress bar |
 | `aspect` | `"16-9"` | `"16-9"` or `"4-3"` |
 | `agenda` | `false` | slide listing the sections after the title slide |
 | `slide-numbers` | `true` | "n / total" in the footer |
-| `footer` | `auto` | the title; `none` hides the footer, or own content |
+| `footer` | `auto` | title, section and slide number; `none`, your own title as `[Text]`, or [slots](../configure.md#header-and-footer) |
 | `section-fill` | `"ink"` | section slides: `"ink"`, `"accent"` or `"none"` |
+| `header` | `none` | [slots](../configure.md#header-and-footer), e.g. `(right: logo)` for the logo on every slide |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); merged over the presentation defaults |

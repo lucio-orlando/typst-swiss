@@ -100,4 +100,5 @@ give the number yourself: `pages: 2`, or `pages: (1, 3)` for single pages.
 | `documents` | `()` | `(title:, file: path(..), pages: auto \| n \| (1, 3))` each |
 | `contents` | `true` | the contents page after the letter |
 | `cv-options` | `(:)` | options for `cv`, e.g. `(dates: "inline")` for job portals |
+| `header`, `footer` | `none`, `auto` | [slots](../configure.md#header-and-footer) for the letter and the CV; the contents page and the documents have none |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); for all parts |

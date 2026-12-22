@@ -357,6 +357,13 @@ class Library:
         return [f for f in self.funcs.values() if f.is_template]
 
 
+# Header and footer: their slots, and the values the library has for them.
+BAND_SLOTS = [("left", "left slot: columns 1–3 (the margin column in report and thesis)"),
+              ("middle", "middle slot: the columns between left and right"),
+              ("right", "right slot: the outer edge, set flush right"),
+              ("first", "true: also on the first page")]
+BAND_VALUES = ["logo", "page-number", "page-count", "chapter", "doc-title", "today", "none"]
+
 TOKEN_VALUES = {
     "lang": ['"en"', '"de"', '"fr"', '"it"'],
     "region": ["none", '"ch"', '"de"', '"at"', '"fr"', '"it"'],
@@ -667,11 +674,17 @@ def value_items(lib, fname, func, pname, path):
     if path == ["tokens"]:
         values = TOKEN_VALUES.get(pname, [])
         doc = lib.tokens.get(pname, ("", "", []))[1]
+    if path in (["header"], ["footer"]):
+        values = ["true", "false"] if pname == "first" else BAND_VALUES
+        doc = dict(BAND_SLOTS).get(pname, "")
     return [Item(v, v, "value", "", doc) for v in values]
 
 
 def token_items(lib, path, used, add_comma):
     tail = "," if add_comma else ""
+    if path in (["header"], ["footer"]):
+        return [Item(k, k + ": " + CURSOR + tail, "token", "", doc, chain=True)
+                for k, doc in BAND_SLOTS if k not in used]
     if path == ["tokens"]:
         out = []
         for key, (default, doc, sub) in lib.tokens.items():

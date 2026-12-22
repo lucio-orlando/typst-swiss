@@ -5,7 +5,8 @@
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, span-width
-#import "../components.typ": base, hrule-with, type-size-with, md, auto-link, footer-with
+#import "../components.typ": base, hrule-with, type-size-with, md, auto-link
+#import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": str-for, format-date
 
 // Window geometry measured from the top-left paper corner (KOMA-Script
@@ -35,7 +36,7 @@
   span-row-with(t, (3, {
     hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 1))
     if logo != none {
-      if type(logo) == content { logo } else { image(logo, height: u(t, 2), alt: "Logo") }
+      logo-image(logo, u(t, 2), who: "letter")
     } else { type-size-with(t, "large", weight: "bold", text(hyphenate: false, md(name))) }
   }))
 }
@@ -79,12 +80,17 @@
 /// - cc: array of strings: who gets a copy, listed after the enclosures
 /// - references: ((label, value), ..) or (label: value, ..): reference line
 ///   above the subject ("Your reference", "Our reference"); the date joins it
-/// - logo: none | path(..) | image(..), replaces the name in the letterhead
+/// - logo: none | path(..) | image(..). Replaces the name in the letterhead;
+///   also `logo` in a header or footer slot
 /// - signer, signature: an array for several signers side by side
 /// - window: "right" | "left"
 /// - window-geometry: dictionary overriding entries of `windows.at(window)`
 /// - return-address: auto (built from sender) | none | content
 /// - fold-marks: bool
+/// - header: none (default) | (left:, middle:, right:, first:) slots |
+///   content; from the second page (the first has the letterhead)
+/// - footer: auto (name, subject and page x/y, only when multi-page) |
+///   none | slots | content
 /// - tokens, accent: design overrides
 /// - before: content placed at the start of the first page (the dossier
 ///   puts its bookmark there)
@@ -105,12 +111,15 @@
   window-geometry: (:),
   return-address: auto,
   fold-marks: true,
+  header: none,
+  footer: auto,
   tokens: (:),
   accent: auto,
   before: none,
   body,
 ) = {
-  let t = resolve(tokens, accent: accent)
+  let t = resolve(tokens, accent: accent, logo: logo)
+  let logo = t.logo
   assert(window in windows, message: "letter: window must be \"right\" or \"left\"")
   let win = windows.at(window) + window-geometry
   let name = sender.at("name", default: none)
@@ -118,7 +127,12 @@
   set document(title: if type(subject) == str { subject } else { none })
   show: base.with(t)
   set page(
-    footer: footer-with(t, left: md(name), right: if type(subject) == str { subject }, hide-single: true),
+    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (:), who: "letter", kind: "header")),
+    footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), slots(footer, (
+      left: md(name),
+      middle: if type(subject) == str { subject },
+      right: number(t),
+    ), who: "letter", keep: "right")),
     background: if fold-marks {
       context if counter(page).get().first() == 1 {
         for y in (105mm, 210mm) {

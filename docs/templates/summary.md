@@ -41,4 +41,7 @@ header strip.
 | `column-rule` | `false` | hair rule in the middle of each column gutter |
 | `column-break` | `false` | every `=` heading starts a new column |
 | `toc` | `false` | compact table of contents at the start |
+| `header` | `none` | [slots](../configure.md#header-and-footer) from page 2 |
+| `footer` | `auto` | title, subtitle and page number; `none`, or [slots](../configure.md#header-and-footer) |
+| `logo` | `none` | for `logo` in a header or footer |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); merged over the compact defaults |

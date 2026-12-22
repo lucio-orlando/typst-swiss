@@ -8,6 +8,25 @@ look are marked **Look**.
 
 ## Unreleased
 
+- Headers and footers in every template: `header:` and `footer:` take three
+  slots on the grid, `(left: …, middle: …, right: …)`, plus `first: true`;
+  slots you leave out keep the template's own. `logo`, `page-number`,
+  `page-count`, `chapter`, `doc-title` and `today` go into a slot. Report,
+  thesis, letter, CV, summary, worksheet, slides, one-pager, poster, the
+  free layout and the job application all have both. `swiss ui` edits them
+  as three fields with buttons for the logo and the page number, and
+  `swiss edit` completes the slot names.
+- A logo for every template: `logo:` in the template, or `tokens: (logo:
+  path("logo.svg"))` for a house style; each template shows it in its own
+  place (title page, letterhead, title slide, the head of poster and
+  one-pager).
+- A misspelt token stops the build and suggests the right name
+  (`there is no token "accnet"; did you mean "accent"?`).
+- **Look**: the lines of a two-line poster footer are as far apart as
+  other small text.
+- **Look**: plain content as the CV's `footer:` now fills the name and
+  role slots and keeps the page number, instead of replacing the whole
+  footer.
 - A documentation site in the style of the templates, built from `docs/` with `site/build.py` and published on GitHub Pages, with a search that finds every setting.
 
 ## 0.1.0 — 2026-12-22

@@ -8,6 +8,7 @@
 #import "tokens.typ": theme, u, pitch, leading, line-gap
 #import "grid.typ": span-row-with, hang-relative, hang-width
 #import "components.typ": hrule-with, type-size-with, md
+#import "band.typ": band, on-page, number, chapter
 #import "i18n.typ": str-for, format-date
 
 // Active long-form layout, written by the templates on entry.
@@ -292,56 +293,42 @@
   ))
 }
 
-/// Header with the document title and the current chapter.
-#let running-header(t, title, hide-on-chapter: false, skip: 1) = context {
-  if counter(page).get().first() <= skip and not hide-on-chapter { return }
-  if blank-page() { return }
-  let pg = here().page()
-  if hide-on-chapter and query(heading.where(level: 1)).any(h => h.location().page() == pg) { return }
-  let all = query(heading.where(level: 1)).filter(h => h.outlined)
-  let on-page = all.filter(h => h.location().page() == pg)
-  let before = all.filter(h => h.location().page() < pg)
-  let current = if on-page.len() > 0 { on-page.first().body }
-    else if before.len() > 0 { before.last().body }
-  let l = layout.get()
-  let g = geometry(t, l)
-  set text(size: t.size.small, fill: t.gray, hyphenate: false)
-  full(t, {
-    if g.side == "right" {
-      span-row-with(t,
-        (12 - l.hang, current),
-        (l.hang, align(end, text(weight: "bold", fill: t.ink, md(title)))),
-      )
-    } else {
-      span-row-with(t,
-        (calc.max(l.hang, 3), text(weight: "bold", fill: t.ink, md(title))),
-        (12 - calc.max(l.hang, 3), current),
-      )
-    }
-    hrule-with(t, strength: "hair", above: u(t, 0.5))
-  })
+/// The default header slots: the title in the margin column, then the chapter.
+#let header-slots(t, title) = (left: text(weight: "bold", fill: t.ink, md(title)), middle: chapter)
+
+/// The default footer slots: a draft note, the page number on the outer edge.
+#let footer-slots(t) = (
+  left: context if layout.get().draft {
+    text(fill: t.accent, weight: "bold")[Draft · #format-date(t, auto)]
+  },
+  right: number(t, style: "display"),
+)
+
+/// Running header (`s` from `slots`): the left slot follows the margin
+/// column, on the outside in two-sided documents.
+#let running-header(t, s, hide-on-chapter: false) = {
+  if s == none { return none }
+  context {
+    if not on-page(s) { return }
+    if blank-page() { return }
+    let pg = here().page()
+    if hide-on-chapter and query(heading.where(level: 1)).any(h => h.location().page() == pg) { return }
+    let l = layout.get()
+    let g = geometry(t, l)
+    full(t, band(t, s, kind: "header", spans: (left: calc.max(l.hang, 3), right: 2), mirror: g.side == "right"))
+  }
 }
 
-/// Footer with the page number on the outer edge (and a draft note).
-#let running-footer(t) = context {
-  if blank-page() { return }
-  let l = layout.get()
-  let g = geometry(t, l)
-  let num = text(fill: t.ink, weight: "bold", counter(page).display())
-  let note = if l.draft {
-    text(fill: t.accent, weight: "bold")[Draft · #format-date(t, auto)]
+/// Running footer: the page number on the outer edge (and a draft note).
+#let running-footer(t, s) = {
+  if s == none { return none }
+  context {
+    if not on-page(s) { return }
+    if blank-page() { return }
+    let l = layout.get()
+    let g = geometry(t, l)
+    full(t, band(t, s, spans: (left: calc.max(l.hang, 3), right: 2), mirror: l.two-sided and g.side == "left"))
   }
-  set text(size: t.size.small, fill: t.gray)
-  full(t, {
-    hrule-with(t, strength: "hair", below: u(t, 0.5))
-    if g.side == "right" {
-      span-row-with(t, (10, note), (2, align(end, num)))
-    } else if l.two-sided {
-      span-row-with(t, (2, num), (10, note))
-    } else {
-      span-row-with(t, (10, note), (2, align(end, num)))
-    }
-  })
 }
 
 // ---- Abbreviations ----------------------------------------------------------

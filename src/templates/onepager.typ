@@ -6,6 +6,7 @@
 #import "../tokens.typ": resolve, theme, u, line-gap, leading
 #import "../grid.typ": span-row-with
 #import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../band.typ": slots, page-band, logo-image
 #import "../i18n.typ": format-date
 
 /// One-page fact sheet: head, sidebar with key figures, text.
@@ -13,12 +14,15 @@
 /// - kicker: small accent line above the title (category, project number)
 /// - title, lead: content or markup string
 /// - date: auto | datetime | content | none (shown top right)
-/// - logo: path(..) | image(..), top right
+/// - logo: none | path(..) | image(..). Top right; also `logo` in a header or
+///   footer slot
 /// - aside: sidebar content (key figures, facts, contact); none = no sidebar
 /// - aside-span: sidebar width in grid columns (default 4)
 /// - aside-side: "left" (default) | "right"
 /// - columns: text columns for the main part when there is no sidebar
-/// - footer: content for the bottom row
+/// - footer: none (default) | content for the bottom row | (left:, middle:,
+///   right:) slots, e.g. (left: [Acme AG], right: page-number)
+/// - header: none (default) | slots | content, above the head
 /// - band: fill the head with the accent colour, white text
 /// - meta: ((label, value), ..) or (label: value, ..): facts row under the
 ///   head (client, duration, team, …), three grid columns per fact
@@ -35,6 +39,7 @@
   aside-side: "left",
   columns: 1,
   footer: none,
+  header: none,
   band: false,
   meta: (),
   aside-fill: false,
@@ -42,16 +47,14 @@
   accent: auto,
   body,
 ) = {
-  let t = resolve(tokens, accent: accent)
+  let t = resolve(tokens, accent: accent, logo: logo)
+  let logo = t.logo
   set document(title: if type(title) == str { title } else { none })
   show: base.with(t)
   show: content-rules.with(t)
   set page(
-    footer: if footer != none {
-      hrule-with(t, strength: "hair", below: u(t, 1))
-      set text(size: t.size.small, fill: t.gray)
-      footer
-    },
+    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (first: true), who: "onepager", kind: "header")),
+    footer: page-band(t, gap: u(t, 1), spans: (left: 6, right: 2), slots(footer, (:), who: "onepager")),
     footer-descent: u(t, 2),
   )
 
@@ -72,7 +75,7 @@
       (8, if kicker != none { text(weight: "bold", fill: if band { white } else { t.accent }, md(kicker)) }),
       (4, align(end, {
         if logo != none {
-          if type(logo) == content { logo } else { image(logo, height: u(t, 2), alt: "Logo") }
+          logo-image(logo, u(t, 2), who: "onepager")
         } else if date != none {
           text(fill: if band { white } else { t.gray }, format-date(t, date))
         }

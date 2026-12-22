@@ -8,6 +8,7 @@
   event: "Event or course",
   date: auto,
   // logo: path("logo.svg"),
+  // header: (right: logo),  // the logo on every slide
   // section-fill: "accent",
   // aspect: "4-3",
   // agenda: true,        // list of sections after the title slide

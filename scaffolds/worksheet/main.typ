@@ -8,6 +8,8 @@
   subject: "Subject",
   course: "Class",
   title: "Worksheet 1: Topic",
+  // logo: path("logo.svg"),
+  // header: (left: logo, right: [School name]), // from page 2
   date: auto,
   duration: "45 min",
   instructions: "Allowed aids: …",

@@ -50,7 +50,7 @@ Dear Ms Beispiel
 |---|---|---|
 | `sender` | `(:)` | `(name:, address:, contact:)`; `address` as a list or a string with line breaks |
 | `recipient` | `()` | lines as a list, a string with `\n` or content |
-| `logo` | `none` | replaces the name in the letterhead |
+| `logo` | `none` | replaces the name in the letterhead; also `logo` in a header or footer |
 | `return-address` | `auto` | return address line in the window; `none` or custom content |
 
 ### The letter
@@ -73,6 +73,8 @@ Dear Ms Beispiel
 | `window` | `"right"` | `"right"` or `"left"` |
 | `window-geometry` | `(:)` | overrides `top`, `left`, `width`, `height`, `ref`, `column` |
 | `fold-marks` | `true` | fold marks at 105 and 210 mm |
+| `header` | `none` | [slots](../configure.md#header-and-footer) from page 2, e.g. `(left: logo, right: [Page #page-number])` |
+| `footer` | `auto` | name, subject and page number, from two pages on; or [slots](../configure.md#header-and-footer), e.g. your address |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
 
 ## Window geometry
