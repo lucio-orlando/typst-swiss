@@ -608,10 +608,15 @@ the newest release.
 
 ### Move a document to a newer version
 
-Change the version in its first line, for example from
-`@local/swiss:0.1.0` to `@local/swiss:0.2.0`, and look at the PDF before
-you send it again. What changed is in the [Changelog](../CHANGELOG.md);
-the changes marked **Look** are the ones to look for.
+```sh
+swiss upgrade --check    # in the document's folder: which pages would change
+swiss upgrade            # move it to the newest release
+```
+
+It shows which pages look different, with an image of each change, and
+what the [Changelog](../CHANGELOG.md) says about it.
+`swiss upgrade --to 0.1.0` goes back. See
+[`swiss upgrade`](cli.md#swiss-upgrade--move-a-document-to-a-newer-version).
 
 ## Something went wrong
 

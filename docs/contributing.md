@@ -25,6 +25,7 @@ typst-swiss/
 ├── bin/swiss             CLI
 ├── bin/swiss_edit.py     swiss edit (terminal editor)
 ├── bin/swiss_ui.py       swiss ui (local web server)
+├── bin/swiss_png.py      page comparison (swiss upgrade, visual tests)
 ├── ui/                   swiss ui page: index.html, app.js, style.css
 ├── site/                 the documentation site: build.py, page.html, style.css, site.js
 ├── tests/                CLI, option, editor, ui, visual and baseline tests

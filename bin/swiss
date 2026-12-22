@@ -24,7 +24,7 @@ VERSION="$(toml_value version)"
 MIN_TYPST="$(toml_value compiler)"
 MIN_TYPST="${MIN_TYPST:-0.15.0}"
 
-COMMANDS="install uninstall update fonts new apply style edit ui build watch png open list examples doctor completions version help"
+COMMANDS="install uninstall update upgrade fonts new apply style edit ui build watch png open list examples doctor completions version help"
 TYPST_FLAGS="--open --pages --ppi --input --pdf-standard --format --root --diagnostic-format"
 
 # ---- Output helpers ---------------------------------------------------------
@@ -205,6 +205,18 @@ ${B}swiss style${N} [--accent <#hex>] [--logo <file>] [--no-logo] [--lang en|de|
     $(style_dir)
 EOF
     ;;
+    upgrade) cat <<EOF
+${B}swiss upgrade${N} [file.typ | dir] [--to <version> | --dev] [--check] [--open]
+  Move a document to the newest release (or --to another one, --dev the
+  development version): renders every page before and after, changes the
+  import line in all its .typ files, and shows which pages look different,
+  with images of the changes, and the changelog's Look entries on the way.
+  If it does not build on the new version, nothing changes. --check only
+  shows what would change; --open opens the images of the changed pages.
+    swiss upgrade ~/Documents/cv               back: swiss upgrade --to 0.1.0
+  Installed: $(installed_versions)
+EOF
+    ;;
     build|b|watch|w|png) cat <<EOF
 ${B}swiss build | watch | png${N} [file.typ | dir] [typst args]
   build: compile to PDF · watch: recompile on every change · png: one PNG per page
@@ -289,6 +301,7 @@ ${B}Usage${N}
   swiss install [--no-bin]         link the repo as @local/$NAME:$VERSION (+ CLI)
   swiss uninstall                  remove the links again
   swiss update                     pull the latest library version
+  swiss upgrade [file|dir]         move a document to the newest release, page by page
   swiss fonts [install|uninstall]  install Inter so plain typst finds it too
   swiss doctor                     check the installation
   swiss completions [zsh|bash]     tab completion for your shell
@@ -789,6 +802,217 @@ cmd_new() {
   say "next:  cd \"$abs\" && swiss watch --open"
 }
 
+# ---- Move a document to another version ----------------------------------------
+# Versions a document can import: the releases and the development version.
+installed_versions() {
+  { installed_releases; [ -e "$(package_dir)" ] && printf '%s\n' "$VERSION"; } | version_sort | uniq | tr '\n' ' ' | sed 's/ $//'
+}
+# The CHANGELOG entries that start with **Look**, of the versions after <low> up to
+# <high>, as "version<TAB>text"; Unreleased counts when <unreleased> is 1.
+look_changes() { # look_changes <low> <high> <unreleased>
+  [ -f "$REPO/CHANGELOG.md" ] || return 0
+  awk -v lo="$1" -v hi="$2" -v unrel="$3" '
+    function vnum(v,  a) { split(v, a, "."); return a[1] * 1000000 + a[2] * 1000 + a[3] }
+    function flush() {
+      if (item != "" && keep && item ~ /^\*\*Look\*\*/) {
+        sub(/^\*\*Look\*\*:? */, "", item); gsub(/\*\*|`/, "", item); print ver "\t" item
+      }
+      item = ""
+    }
+    /^## / {
+      flush(); ver = $2
+      if (ver == "Unreleased") { keep = (unrel == 1); ver = "next" }
+      else keep = (vnum(ver) > vnum(lo) && vnum(ver) <= vnum(hi))
+      next
+    }
+    /^- / { flush(); item = substr($0, 3); next }
+    /^  +[^ ]/ { if (item != "") { t = $0; sub(/^ +/, "", t); item = item " " t }; next }
+    { flush() }
+    END { flush() }
+  ' "$REPO/CHANGELOG.md"
+}
+# Every page of <source> as <dir>/1.png, 2.png, …; the errors on failure.
+render_pages() { # render_pages <source> <dir>
+  mkdir -p "$2"
+  dossier_args "$1"
+  { typst compile --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} --format png --ppi 72 "$1" "$2/{p}.png" >/dev/null; } 2>&1
+}
+page_count() { find "$1" -name '*.png' 2>/dev/null | wc -l | tr -d ' '; }
+
+cmd_upgrade() {
+  local to="" dev=0 check=0 open=0 arg=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -h|--help) usage upgrade; return ;;
+      --to) [ $# -ge 2 ] || die "--to needs a version, e.g. --to 0.2.0"; to="$2"; shift ;;
+      --to=*) to="${1#--to=}" ;;
+      --dev) dev=1 ;;
+      --check) check=1 ;;
+      --open) open=1 ;;
+      -*) die "unknown option '$1' for swiss upgrade" ;;
+      *) [ -z "$arg" ] || die "too many arguments — usage: swiss upgrade [file.typ | dir]"; arg="$1" ;;
+    esac
+    shift
+  done
+  need_typst
+  if [ -n "$arg" ]; then pick_source "$arg"; else pick_source; fi
+  local dir name src
+  dir="$(cd -P "$(dirname "$SRC")" && pwd)"; name="$(basename "$SRC")"; src="$dir/$name"
+
+  # From: the version in the import line (not in a comment).
+  local from
+  from="$(grep -v '^[[:space:]]*//' "$src" | sed -n "s|.*#import \"@local/$NAME:\([0-9][0-9.]*\)\".*|\1|p" | head -n1)"
+  [ -n "$from" ] || die "$name does not import @local/$NAME — there is nothing to upgrade."
+
+  # To: --to, --dev, or the newest release.
+  local root explicit=1
+  root="$(package_root)/local/$NAME"
+  if [ "$dev" = 1 ]; then
+    [ -z "$to" ] || die "use --to or --dev, not both."
+    to="$VERSION"
+  elif [ -z "$to" ]; then
+    explicit=0; to="$(latest_release)"; to="${to:-$VERSION}"
+  fi
+  to="${to#v}"
+  [ -e "$root/$to" ] || die "@local/$NAME:$to is not installed (installed: $(installed_versions)). swiss update fetches new releases."
+  if [ "$from" = "$to" ]; then info "$name is on $to already."; return 0; fi
+  if [ "$explicit" = 0 ] && version_ge "$from" "$to"; then
+    info "$name is on $from, the newest release is $to — nothing to upgrade (swiss upgrade --to <version> for another one)."
+    return 0
+  fi
+
+  local tmp; tmp="$(mktemp -d "${TMPDIR:-/tmp}/swiss-upgrade.XXXXXX")"
+  tmp="$(cd -P "$tmp" && pwd)"
+
+  # The pages as they are, if that version is still there and builds.
+  local before=0 out
+  if [ ! -e "$root/$from" ]; then
+    warn "@local/$NAME:$from is not installed, so the pages cannot be compared."
+  elif render_pages "$src" "$tmp/before" >/dev/null; then
+    before=1
+  else
+    warn "$name does not build on $from, so the pages cannot be compared."
+  fi
+
+  # Every .typ file of the document that imports the library (a thesis has
+  # chapters), outside hidden folders; the originals are kept until the end.
+  local files=() f
+  while IFS= read -r f; do files+=("${f#./}"); done < <(cd "$dir" && find . -mindepth 1 -name '.*' -prune -o -type f -name '*.typ' -print | sort | while IFS= read -r f; do grep -l "@local/$NAME:" "$f" 2>/dev/null || true; done)
+  for f in "${files[@]}"; do
+    mkdir -p "$tmp/orig/$(dirname "$f")"
+    cp -p "$dir/$f" "$tmp/orig/$f"
+    sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$to#g" "$tmp/orig/$f" > "$dir/$f"
+  done
+  restore() { local g; for g in "${files[@]}"; do cat "$tmp/orig/$g" > "$dir/$g"; done; }
+
+  if ! out="$(render_pages "$src" "$tmp/after")"; then
+    restore
+    printf '%s\n' "$out" | sed -n '1,12p' >&2
+    rm -rf "$tmp"
+    die "$name does not build on $to (see above) — nothing changed. What changed between the versions: $REPO/CHANGELOG.md"
+  fi
+
+  # Compare page by page; the comparison images of changed pages stay.
+  local nb na pages n changed=() share shares=()
+  na="$(page_count "$tmp/after")"; nb=0
+  [ "$before" = 0 ] || nb="$(page_count "$tmp/before")"
+  pages=$(( na > nb ? na : nb ))
+  local cmp_dir="$tmp/compare" py=""
+  command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null && py=python3
+  if [ "$before" = 1 ]; then
+    mkdir -p "$cmp_dir"
+    for ((n = 1; n <= pages; n++)); do
+      local b="$tmp/before/$n.png" a="$tmp/after/$n.png"
+      if [ -f "$b" ] && [ -f "$a" ] && cmp -s "$b" "$a"; then continue; fi
+      changed+=("$n")
+      if [ -n "$py" ]; then
+        [ -f "$b" ] || b="-"; [ -f "$a" ] || a="-"
+        share="$("$py" "$REPO/bin/swiss_png.py" diff "$b" "$a" "$cmp_dir/page-$n.png" 2>/dev/null || true)"
+        shares+=("${share:-?}")
+      else
+        [ ! -f "$b" ] || cp "$b" "$cmp_dir/page-$n-$from.png"
+        [ ! -f "$a" ] || cp "$a" "$cmp_dir/page-$n-$to.png"
+        shares+=("?")
+      fi
+    done
+  fi
+
+  if [ "$check" = 1 ]; then restore; fi
+  local rel=""; [ ${#files[@]} -le 1 ] || rel=" (${#files[@]} files)"
+  if [ "$check" = 1 ]; then
+    info "$name on $to instead of $from$rel — only a check, nothing changed"
+  else
+    info "$name now imports @local/$NAME:$to instead of $from$rel"
+  fi
+
+  if [ "$before" = 1 ]; then
+    if [ ${#changed[@]} -eq 0 ]; then
+      say "  $pages $( [ "$pages" = 1 ] && printf page || printf pages), none changed"
+      rm -rf "$tmp"; cmp_dir=""
+    else
+      local list="" i
+      for i in "${!changed[@]}"; do
+        n="${changed[$i]}"
+        if [ ! -f "$tmp/before/$n.png" ]; then list="$list, $n (new)"
+        elif [ ! -f "$tmp/after/$n.png" ]; then list="$list, $n (gone)"
+        elif [ "${shares[$i]}" != "?" ]; then list="$list, $n (${shares[$i]}%)"
+        else list="$list, $n"; fi
+      done
+      say "  $( [ "$nb" = "$na" ] && printf '%s pages' "$na" || printf '%s pages instead of %s' "$na" "$nb"), changed: ${list#, }"
+      if [ -n "$py" ]; then
+        say "  compare: $cmp_dir  ${G}(before | changes in red | after)${N}"
+      else
+        say "  compare: $cmp_dir  ${G}(the pages on $from and on $to)${N}"
+      fi
+      rm -rf "$tmp/before" "$tmp/after" "$tmp/orig"
+    fi
+  else
+    rm -rf "$tmp"; cmp_dir=""
+  fi
+
+  # What the changelog says changes the look on the way.
+  local lo="$from" hi="$to" unrel=0 verb="Look changes"
+  if version_ge "$from" "$to"; then lo="$to"; hi="$from"; verb="Look changes undone"; fi
+  if [ "$hi" = "$VERSION" ] && ! dev_is_released; then unrel=1; fi
+  # Only the entries for this template, or for none in particular (a
+  # dossier holds a letter and a CV).
+  local tpl mine looks v text last="" t other hidden=0 low
+  tpl="$(sed -n 's/^#show: *\([a-z-]*\)\.with.*/\1/p' "$src" | head -n1)"
+  mine="$tpl"; [ "$tpl" != dossier ] || mine="dossier letter cv"
+  looks="$(look_changes "$lo" "$hi" "$unrel")"
+  if [ -n "$looks" ]; then
+    while IFS=$'\t' read -r v text; do
+      if [ -n "$tpl" ]; then
+        low="$(printf '%s' "$text" | tr '[:upper:]' '[:lower:]' | sed 's/one-pager/onepager/g')"
+        other=0
+        for t in $(templates); do
+          [ "$t" != swiss ] || continue
+          grep -Eq "(^|[^a-z])$t" <<< "$low" || continue
+          case " $mine " in *" $t "*) other=0; break ;; *) other=1 ;; esac
+        done
+        if [ "$other" = 1 ]; then hidden=$((hidden + 1)); continue; fi
+      fi
+      if [ "$v" != "$last" ]; then say "  $verb, $v:"; last="$v"; fi
+      printf '%s\n' "$text" | fold -s -w 68 | sed 's/ *$//; 1s/^/    - /; 2,$s/^/      /'
+    done <<< "$looks"
+    if [ "$hidden" -gt 0 ] && [ -n "$last" ]; then
+      say "  ${G}($hidden more for other templates: $REPO/CHANGELOG.md)${N}"
+    fi
+  fi
+
+  if [ "$check" = 1 ]; then
+    say ""; say "to switch:  swiss upgrade$( [ -n "$arg" ] && printf ' %s' "$arg")$( [ "$explicit" = 1 ] && printf ' --to %s' "$to")"
+  else
+    say ""; say "back:  swiss upgrade$( [ -n "$arg" ] && printf ' %s' "$arg") --to $from"
+  fi
+  if [ "$open" = 1 ] && [ -n "$cmp_dir" ]; then
+    case "$(uname -s)" in
+      Darwin) open "$cmp_dir"/*.png ;;
+      *) if command -v xdg-open >/dev/null 2>&1; then xdg-open "$cmp_dir" >/dev/null 2>&1 & else warn "xdg-open not found — open $cmp_dir by hand."; fi ;;
+    esac
+  fi
+}
+
 # ---- Page counts for the dossier ---------------------------------------------
 # Typst has no function for the page count of a PDF, but a page that does not
 # exist fails to compile: probe 1, 2, 4, … then bisect.
@@ -1250,6 +1474,7 @@ _swiss() {
     'install:link the package and CLI'
     'uninstall:remove the links'
     'update:pull the latest library'
+    'upgrade:move a document to the newest release'
     'fonts:install the Inter font for plain typst'
     'doctor:check the installation'
     'completions:print a completion script'
@@ -1274,6 +1499,10 @@ _swiss() {
     build|b|watch|w|png)
       if [[ $PREFIX == -* ]]; then compadd -a flags; else _files -g '*.typ'; fi ;;
     open) _files -g '*.typ' ;;
+    upgrade)
+      if [[ $words[CURRENT-1] == --to ]]; then compadd ${(s: :)"$(swiss __versions 2>/dev/null)"}
+      elif [[ $PREFIX == -* ]]; then compadd -- --to --dev --check --open
+      else _files -g '*.typ'; fi ;;
     edit|e) _files -g '*.(typ|yaml|yml)' ;;
     ui)
       if [[ $PREFIX == -* ]]; then compadd -- --port --no-open; else _files -g '*.typ'; fi ;;
@@ -1325,6 +1554,11 @@ _swiss() {
         -*) COMPREPLY=( \$(compgen -W "$TYPST_FLAGS" -- "\$cur") ) ;;
         *)  COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
       esac ;;
+    upgrade)
+      case "\${COMP_WORDS[COMP_CWORD-1]}" in
+        --to) COMPREPLY=( \$(compgen -W "\$(swiss __versions 2>/dev/null)" -- "\$cur") ) ;;
+        *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--to --dev --check --open" -- "\$cur") ) ;; *) COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -d -- "\$cur") ) ;; esac ;;
+      esac ;;
     edit|e) COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -f -X '!*.yaml' -- "\$cur") \$(compgen -f -X '!*.yml' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
     ui)
       case "\$cur" in
@@ -1370,6 +1604,7 @@ main() {
     install)        cmd_install "$@" ;;
     uninstall)      cmd_uninstall "$@" ;;
     update)         cmd_update "$@" ;;
+    upgrade)        cmd_upgrade "$@" ;;
     fonts)          cmd_fonts "$@" ;;
     new)            cmd_new "$@" ;;
     apply)          cmd_apply "$@" ;;
@@ -1386,6 +1621,7 @@ main() {
     doctor)         cmd_doctor "$@" ;;
     completions)    cmd_completions "$@" ;;
     __templates)    cmd_templates ;;
+    __versions)     installed_versions; say "" ;;
     version|-v|--version) say "$NAME $VERSION" ;;
     help|-h|--help) cmd_help "$@" ;;
     *) unknown_command "$cmd" ;;

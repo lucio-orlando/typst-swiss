@@ -250,6 +250,7 @@ swiss png [file|dir] [args]      export every page as PNG
 swiss open [file|dir]            open the PDF (builds it first if it is missing or old)
 swiss list                       available templates
 swiss style [--accent ..]        your colour, logo and language for every new document
+swiss upgrade [file|dir]         move a document to the newest release, page by page
 
 swiss install [--no-bin]         link the repo as @local/swiss, install releases (+ CLI)
 swiss uninstall                  remove the links again

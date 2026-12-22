@@ -36,10 +36,10 @@ swiss update
 
 This pulls the library and its release tags, and installs new releases.
 Your documents keep the version in their import line: a CV made with
-`0.1.0` stays as it is. To move a document to a newer release, change its
-import line (`#import "@local/swiss:0.2.0": *`) and look at the PDF before
-you send it again. The changes between releases are in the
-[changelog](../CHANGELOG.md).
+`0.1.0` stays as it is. To move a document to a newer release, run
+`swiss upgrade` in its folder: it changes the import line and shows which
+pages look different (`--check` first, to only look). The changes between
+releases are in the [changelog](../CHANGELOG.md).
 
 ## Fonts
 

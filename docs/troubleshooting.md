@@ -108,5 +108,6 @@ greyscale, or compress the scans, before adding them (see
 
 ### A document changed its look after an update
 
-It imports the development version. Change its first line to a release
-(`@local/swiss:0.2.0`); `swiss doctor` lists the installed ones.
+It imports the development version. Move it to a release with
+`swiss upgrade` (the newest) or `swiss upgrade --to 0.2.0`; the comparison
+shows what the change does to each page.

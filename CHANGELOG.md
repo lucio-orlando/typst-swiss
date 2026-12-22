@@ -8,6 +8,12 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `swiss upgrade`: moves a document to the newest release (or `--to` any
+  installed version), renders every page before and after, writes an image
+  of each change, and lists the changelog's **Look** entries for its
+  template. If it does not build on the new version, nothing changes;
+  `--check` only looks.
+
 ## 0.2.0 — 2026-12-22
 
 Headers, footers and a logo in every template, and a house style for all

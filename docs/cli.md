@@ -13,6 +13,7 @@ swiss png [file|dir] [args]      export every page as PNG
 swiss open [file|dir]            open the PDF (builds it first if it is missing or old)
 swiss list                       available templates
 swiss style [--accent ..]        your colour, logo and language for every new document
+swiss upgrade [file|dir]         move a document to the newest release, page by page
 
 swiss install [--no-bin]         link the repo as @local/swiss, install releases (+ CLI)
 swiss uninstall                  remove the links again
@@ -84,6 +85,37 @@ change is checked against the templates first: a value they would refuse
 changes nothing and says why. `swiss uninstall` leaves the style alone;
 after `swiss style --remove`, documents that import it no longer build
 until you take out the two lines.
+
+## `swiss upgrade` — move a document to a newer version
+
+A document keeps the version in its import line until you move it:
+
+```sh
+swiss upgrade --check            # what would change, without changing anything
+swiss upgrade                    # move it to the newest release
+swiss upgrade --to 0.1.0         # back again
+```
+
+```text
+▪ main.typ now imports @local/swiss:0.2.0 instead of 0.1.0
+  2 pages, changed: 1 (0.01%), 2 (0.10%)
+  compare: /tmp/swiss-upgrade.lKpPcF/compare  (before | changes in red | after)
+  Look changes, 0.2.0:
+    - letters longer than one page get a follow-up header from page 2:
+      recipient, date and page number. The page number moves there from
+      the footer, which keeps your name and the subject.
+```
+
+It renders every page on the old version and on the new one and compares
+them. For each page that differs it writes an image: the old page, the
+changes in red, and the new page (`--open` opens them). Below that, the
+[changelog](../CHANGELOG.md) entries marked **Look** between the two
+versions, for this template.
+
+All `.typ` files of the document move together (a thesis has chapters).
+If the document does not build on the new version, nothing changes and the
+error says where. `--to` picks any installed version, `--dev` the
+development version; `swiss help upgrade` lists the installed ones.
 
 ## Tab completion
 

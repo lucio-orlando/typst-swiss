@@ -329,6 +329,8 @@ check "the release can be read by everyone" '[ "$(ls -ld "$R/1.0.0" | cut -c1-10
 check "the release has the library and starter files, not the tools" '[ -f "$R/1.0.0/lib.typ" ] && [ -f "$R/1.0.0/scaffolds/letter/main.typ" ] && [ ! -e "$R/1.0.0/bin" ] && [ ! -e "$R/1.0.0/fonts" ]'
 sed 's/^version = .*/version = "1.1.0"/' "$L/typst.toml" > "$L/t" && mv "$L/t" "$L/typst.toml"
 sed 's/accent: rgb("#e2001a")/accent: rgb("#0055a4")/' "$L/src/tokens.typ" > "$L/t" && mv "$L/t" "$L/src/tokens.typ"
+printf '\n#let only-new = 1\n' >> "$L/lib.typ"
+printf '# Changelog\n\n## Unreleased\n\n- **Look**: the accent is blue,\n  as in the sky.\n- **Look**: posters get a wider margin.\n- A memo template.\n\n## 1.0.0 — 2026-01-01\n\n- **Look**: the first look.\n' > "$L/CHANGELOG.md"
 cp -R "$L/scaffolds/letter" "$L/scaffolds/memo"
 sed '1s#.*#// swiss:memo — a template that is not released yet#' "$L/scaffolds/letter/main.typ" > "$L/scaffolds/memo/main.typ"
 G "$L" add -A && G "$L" commit -q -m two
@@ -350,6 +352,38 @@ run_l build "$TMP/rel/letter/main.typ" "$TMP/rel/letter.svg";         expect_ok 
 run_l build "$TMP/rel/letter-dev/main.typ" "$TMP/rel/letter-dev.svg"; expect_ok "the development version builds"
 check "the release keeps the old look" 'grep -qi "e2001a" "$TMP/rel/letter.svg" && ! grep -qi "0055a4" "$TMP/rel/letter.svg"'
 check "the development version has the new one" 'grep -qi "0055a4" "$TMP/rel/letter-dev.svg"'
+# swiss upgrade: from the release to the development version and back.
+export TMPDIR="$TMP/tmp"; mkdir -p "$TMPDIR"
+# shellcheck disable=SC2034  # used in the check conditions
+LT="$TMP/rel/letter/main.typ"
+run_l upgrade "$TMP/rel/letter";               expect_ok "upgrade on the newest release"; expect_out "says so" "on 1.0.0 already"
+run_l upgrade "$TMP/rel/letter" --dev --check; expect_ok "upgrade --check"
+expect_out "names both versions" "on 1.1.0 instead of 1.0.0"
+expect_out "finds the changed page" "changed: 1"
+expect_out "lists the look change, lines joined" "the accent is blue, as in the sky"
+check "leaves out other templates' look changes" '! printf "%s" "$OUT" | grep -q posters'
+check "leaves out entries that are not Look" '! printf "%s" "$OUT" | grep -q memo'
+check "--check leaves the file as it was" 'grep -q "@local/swiss:1.0.0" "$LT"'
+# shellcheck disable=SC2034
+CMPD="$(printf '%s\n' "$OUT" | sed -n 's/^  compare: \([^ ]*\).*/\1/p')"
+check "writes a comparison image" '[ -f "$CMPD/page-1.png" ] || ! command -v python3 >/dev/null'
+run_l upgrade "$TMP/rel/letter" --dev;         expect_ok "upgrade --dev"; expect_out "says what it did" "now imports @local/swiss:1.1.0"
+check "the import line moved" 'grep -q "@local/swiss:1.1.0" "$LT"'
+run_l build "$TMP/rel/letter";                 expect_ok "the upgraded letter builds"
+run_l upgrade "$TMP/rel/letter" --to v1.0.0;   expect_ok "upgrade back with --to"; expect_out "names the undone look" "Look changes undone"
+check "back on the release" 'grep -q "@local/swiss:1.0.0" "$LT"'
+run_l upgrade "$TMP/rel/letter" --to 9.9.9;    expect_fail "upgrade to a version that is not installed"; expect_out "lists the installed ones" "installed: 1.0.0 1.1.0"
+run_l upgrade "$TMP/rel/letter" --to 1.0.0 --dev; expect_fail "--to and --dev together"
+run_l upgrade "$TMP/rel/letter-dev";           expect_ok "upgrade a document newer than the release"; expect_out "leaves it" "nothing to upgrade"
+printf '\n#only-new\n' >> "$TMP/rel/letter-dev/main.typ"
+cp "$TMP/rel/letter-dev/main.typ" "$TMP/rel/letter-dev.before"
+run_l upgrade "$TMP/rel/letter-dev" --to 1.0.0; expect_fail "upgrade to a version the document does not build on"
+expect_out "says where" "only-new"
+check "and changes nothing" 'cmp -s "$TMP/rel/letter-dev/main.typ" "$TMP/rel/letter-dev.before"'
+run_l upgrade "$TMP/rel/nothing";              expect_fail "upgrade without a document"
+run_l completions bash
+check "bash completes upgrade options" 'bash -c "eval \"\$(TYPST_PACKAGE_PATH=\"$RP\" \"$L/bin/swiss\" completions bash)\"; COMP_WORDS=(swiss upgrade --c); COMP_CWORD=2; _swiss; printf \"%s \" \"\${COMPREPLY[@]}\"" | grep -q -- "--check"'
+
 # swiss update in a clone: the next release arrives with the pull.
 C="$TMP/clone"; RC="$TMP/clone-packages"
 git clone -q "$L" "$C" 2>/dev/null
