@@ -340,8 +340,8 @@
 ///   line under its title and label rows as one line, all in one column:
 ///   for upload forms whose text extraction (ATS) mixes up columns.
 /// - profile-size: "large" (default) | "body". "body" for a longer profile.
-/// - before: content placed at the start of the first page (the dossier
-///   puts its bookmark there)
+/// - before: (internal) content placed at the start of the first page (the
+///   dossier puts its bookmark there)
 /// - ..body: extra content appended after the generated sections
 #let cv(
   data: (:),

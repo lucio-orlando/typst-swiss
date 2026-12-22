@@ -36,6 +36,10 @@ look are marked **Look**.
   `columns`) stops the build with the allowed values when it gets another
   one; it was ignored. Every template setting is described in `swiss ui`
   and `swiss edit`.
+- **Look** (poster): section numbers have tabular figures, so 01 and 11
+  are as wide.
+- `before:` of the CV and the letter is for the job application only:
+  `swiss ui` and `swiss edit` no longer list it.
 - `swiss upgrade` shows only the **Look** entries for the document's
   template: entries name them as `**Look** (letter, cv):`.
 - Examples: the footers of the poster and one-pager on the grid, quiet

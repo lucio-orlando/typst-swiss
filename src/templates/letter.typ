@@ -93,8 +93,8 @@
 /// - footer: auto (name and subject, only when multi-page) | none | slots |
 ///   content
 /// - tokens, accent: design overrides
-/// - before: content placed at the start of the first page (the dossier
-///   puts its bookmark there)
+/// - before: (internal) content placed at the start of the first page (the
+///   dossier puts its bookmark there)
 #let letter(
   sender: (:),
   recipient: (),

@@ -241,7 +241,9 @@ class Func:
 
     @property
     def named(self):
-        return [p for p in self.params if not p.positional and not p.variadic]
+        # settings for people; "(internal)" ones are for other templates
+        return [p for p in self.params if not p.positional and not p.variadic
+                and not p.doc.startswith("(internal)")]
 
     @property
     def positional(self):

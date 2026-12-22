@@ -83,7 +83,7 @@
     hrule-with(t, strength: "hair", below: u(t, 1))
     type-size-with(t, "large", weight: "bold", {
       if it.numbering != none {
-        text(fill: t.accent, counter(heading).display(it.numbering))
+        text(fill: t.accent, number-type: "lining", number-width: "tabular", counter(heading).display(it.numbering))
         h(u(t, 1))
       }
       it.body
