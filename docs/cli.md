@@ -117,6 +117,17 @@ If the document does not build on the new version, nothing changes and the
 error says where. `--to` picks any installed version, `--dev` the
 development version; `swiss help upgrade` lists the installed ones.
 
+## Environment variables
+
+| Variable | Effect |
+| --- | --- |
+| `SWISS_DEV=1` | `swiss new`, `swiss apply` and `swiss ui` start documents on the development version, as `--dev` does |
+| `SWISS_NO_STYLE=1` | new documents leave out the house style, as `--no-style` does |
+| `SWISS_MAX_MB=10` | the size above which `swiss build` warns about a job application PDF (default 5) |
+| `SWISS_FONT_DIR=…` | the folder `swiss fonts install` copies Inter into (default: your user font folder) |
+| `TYPST_PACKAGE_PATH=…` | where Typst, and so `swiss install`, keeps the packages |
+| `NO_COLOR=1` | output without colours |
+
 ## Tab completion
 
 Add one line to your shell profile:

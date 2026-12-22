@@ -25,15 +25,13 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 GITHUB = "https://github.com/lucio-orlando/typst-swiss"
-TEMPLATES = ["swiss", "cv", "dossier", "report", "thesis", "letter", "summary",
-             "slides", "poster", "onepager", "worksheet"]
-# (group label, [(source, label in the navigation)])
 TEMPLATE_NAMES = {"swiss": "Free layout", "cv": "CV", "dossier": "Job application",
                   "report": "Report", "thesis": "Thesis", "letter": "Letter",
                   "summary": "Exam summary", "slides": "Slides", "poster": "Poster",
                   "onepager": "One-pager", "worksheet": "Worksheet"}
 NAV_ORDER = ["cv", "dossier", "letter", "report", "thesis", "summary", "slides",
              "poster", "onepager", "worksheet", "swiss"]
+# (group label, [(source, label in the navigation)])
 NAV = [
     (None, [("README.md", "Start"),
             ("docs/basics.md", "How a document works"),

@@ -15,9 +15,6 @@
 #let _exercise = counter("swiss-exercise")
 #let _label-span = 2
 
-/// Whether solutions are shown (use inside `context`).
-#let solutions-shown() = _solutions.get()
-
 // ---- Answer space -----------------------------------------------------------
 
 /// `n` empty writing lines, 2 units (8 mm) apart.

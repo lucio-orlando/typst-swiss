@@ -106,6 +106,16 @@
   text(fill: t.gray, tags.map(x => [#x]).join(sep))
 }
 
+/// Stop with a clear message when a choice setting has an unknown value:
+/// `one-of("thesis", "footnotes", footnotes, ("margin", "page"))`.
+#let one-of(who, name, value, allowed) = {
+  if value not in allowed {
+    let names = allowed.map(repr)
+    let list = if names.len() > 1 { names.slice(0, -1).join(", ") + " or " + names.last() } else { names.first() }
+    panic(who + ": " + name + " must be " + list + ", got " + repr(value))
+  }
+}
+
 /// Turn a markup string from YAML into content. Content passes through;
 /// a number (a year in the data) becomes text.
 #let md(value) = {

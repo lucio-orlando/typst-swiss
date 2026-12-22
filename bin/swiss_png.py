@@ -18,7 +18,9 @@ import zlib
 def read_png(path):
     with open(path, "rb") as f:
         data = f.read()
-    pos, idat, width = 8, b"", 0
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("not a PNG: %s" % path)
+    pos, idat, width, height, bpp = 8, b"", 0, 0, 0
     while pos < len(data):
         n, kind = struct.unpack(">I4s", data[pos:pos + 8])
         body = data[pos + 8:pos + 8 + n]
@@ -30,6 +32,8 @@ def read_png(path):
         elif kind == b"IDAT":
             idat += body
         pos += 12 + n
+    if not width or not idat:
+        raise ValueError("PNG without image data: %s" % path)
     raw = zlib.decompress(idat)
     stride = width * bpp
     rows, prev = [], bytearray(stride)

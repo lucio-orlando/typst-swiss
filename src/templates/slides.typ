@@ -6,7 +6,7 @@
 
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, preview-grid
-#import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": format-date, str-for
 
@@ -33,7 +33,7 @@
   pagebreak(weak: true)
   [#metadata(none)#_plain]
   v(1fr)
-  span-row-with(t, (10, type-size-with(t, "display", weight: "bold", body)))
+  span-row-with(t, (t.columns - 2, type-size-with(t, "display", weight: "bold", body)))
   v(1fr)
   pagebreak(weak: true)
 }
@@ -45,7 +45,7 @@
     [#metadata(none)#_plain]
     set text(fill: white)
     v(1fr)
-    span-row-with(t, (10, type-size-with(t, "display", weight: "bold", fill: white, body)))
+    span-row-with(t, (t.columns - 2, type-size-with(t, "display", weight: "bold", fill: white, body)))
     v(1fr)
   })
 }
@@ -133,6 +133,7 @@
   assert(aspect in ("16-9", "4-3"), message: "slides: aspect must be \"16-9\" or \"4-3\"")
   let t = resolve(merge(merge(presentation, (paper: "presentation-" + aspect)), tokens), accent: accent, logo: logo)
   let logo = t.logo
+  one-of("slides", "section-fill", section-fill, ("ink", "accent", "none", none))
   set document(title: if type(title) == str { title } else { none })
   show: base.with(t)
   show: content-rules.with(t)
@@ -172,7 +173,7 @@
       text(size: t.size.large, weight: "bold", fill: if fill == t.accent { white } else { t.accent },
         if num < 10 { "0" + str(num) } else { str(num) })
       v(u(t, 1))
-      span-row-with(t, (10, type-size-with(t, "display", weight: "bold", fill: fg, it.body)))
+      span-row-with(t, (t.columns - 2, type-size-with(t, "display", weight: "bold", fill: fg, it.body)))
       v(1fr)
     })
   }
@@ -195,7 +196,7 @@
     )
     v(1fr)
     hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 1.5))
-    span-row-with(t, (11, {
+    span-row-with(t, (t.columns - 1, {
       type-size-with(t, "display", weight: "bold", md(title))
       if subtitle != none {
         v(u(t, 0.5))

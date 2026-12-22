@@ -110,10 +110,10 @@
     block(below: u(t, 4), {
       set text(hyphenate: false)
       hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2))
-      span-row-with(t, (11, type-size-with(t, "display", weight: "bold", par(md(title)))))
+      span-row-with(t, (t.columns - 1, type-size-with(t, "display", weight: "bold", par(md(title)))))
       if subtitle != none {
         v(u(t, 1))
-        span-row-with(t, (9, type-size-with(t, "large", fill: t.gray, par(md(subtitle)))))
+        span-row-with(t, (t.columns - 3, type-size-with(t, "large", fill: t.gray, par(md(subtitle)))))
       }
       let d = format-date(t, date)
       if author != none or d != none {

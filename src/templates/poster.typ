@@ -64,6 +64,9 @@
   show: content-rules.with(t)
   set page(flipped: landscape)
 
+  if type(columns) != int or columns < 1 or calc.rem(t.columns, columns) != 0 {
+    panic("poster: columns must divide " + str(t.columns) + " (1, 2, 3, 4 or 6), got " + repr(columns))
+  }
   let span = calc.div-euclid(t.columns, columns)
   // The head's right block: one text column, at most 4 grid columns wide,
   // so a one- or two-column poster keeps event and date beside the title.

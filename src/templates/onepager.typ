@@ -5,7 +5,7 @@
 
 #import "../tokens.typ": resolve, theme, u, line-gap, leading
 #import "../grid.typ": span-row-with
-#import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, logo-image
 #import "../i18n.typ": format-date
 
@@ -49,6 +49,7 @@
 ) = {
   let t = resolve(tokens, accent: accent, logo: logo)
   let logo = t.logo
+  one-of("onepager", "aside-side", aside-side, ("left", "right"))
   set document(title: if type(title) == str { title } else { none })
   show: base.with(t)
   show: content-rules.with(t)

@@ -46,6 +46,10 @@ jobs:
         if: runner.os == 'Linux'
         run: shellcheck -S warning bin/swiss tests/cli.sh
 
+      - name: Check the JavaScript
+        if: runner.os == 'Linux'
+        run: node --check ui/app.js && node --check site/site.js
+
       - name: CLI tests
         run: tests/cli.sh
 

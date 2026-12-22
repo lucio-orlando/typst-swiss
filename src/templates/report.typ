@@ -6,7 +6,7 @@
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": str-for, format-date
 #import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
@@ -99,7 +99,8 @@
 /// - meta: extra ((label, value), ..) pairs on the title page (client, project, …)
 /// - confidential: print a "Confidential" mark on the title page
 /// - title-page: bool
-/// - toc: bool; toc-depth: int
+/// - toc: table of contents (default true)
+/// - toc-depth: heading levels in the table of contents (default 2)
 /// - figures-list, tables-list: bool (list of figures / tables)
 /// - numbering: heading numbering pattern, default "1.1"
 /// - bibliography: none | path("refs.bib") | bibliography(..)
@@ -156,6 +157,8 @@
   let authors-plain = if type(authors) == array {
     authors.map(a => if type(a) == dictionary { a.name } else { a })
   } else { (authors,) }
+  one-of("report", "footnotes", footnotes, ("page", "margin"))
+  one-of("report", "figure-placement", figure-placement, (none, auto, top, bottom))
   set document(
     title: if type(title) == str { title } else { none },
     author: authors-plain.filter(a => type(a) == str),

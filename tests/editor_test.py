@@ -49,6 +49,12 @@ class LibraryTest(unittest.TestCase):
         self.assertIn("auto", p["figure-placement"].values)
         self.assertTrue(thesis.summary.startswith("Thesis with"))
 
+    def test_every_template_setting_is_described(self):
+        # swiss ui and swiss edit show these lines next to each setting
+        for f in LIB.templates:
+            empty = [p.name for p in f.named if not p.doc.strip()]
+            self.assertEqual(empty, [], "%s: settings without a /// line" % f.name)
+
     def test_free_document_values(self):
         p = {p.name: p for p in LIB.funcs["swiss"].params}
         self.assertEqual(p["heading-style"].values, ['"rule"', '"accent"', '"plain"'])

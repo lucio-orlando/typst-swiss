@@ -99,18 +99,3 @@
 #let hang-width(t, n, page-width) = {
   span-width(t, n, page-width - t.margin.left - t.margin.right) + t.gutter
 }
-
-/// Extend `body` to the left by n columns (use inside a hanging layout).
-#let hang-out(t, n, body) = context {
-  pad(left: -hang-width(t, n, page.width), body)
-}
-
-/// Grid with the hanging part (columns 1..n) and the body part.
-#let hang-row(t, n, side, body, page-width) = {
-  let h = hang-width(t, n, page-width)
-  pad(left: -h, grid(
-    columns: (h - t.gutter, 1fr),
-    column-gutter: t.gutter,
-    side, body,
-  ))
-}

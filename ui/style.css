@@ -163,7 +163,6 @@ body.resizing .pages { pointer-events: none; }
 }
 .field:focus-within .field-doc { -webkit-line-clamp: unset; display: block; }
 .field-doc code { font-size: var(--s-small); background: var(--tint); padding: 0 3px; }
-.field-name { font-family: var(--mono); font-size: var(--s-small); color: var(--soft); }
 
 .input, .field textarea, .field select, .field input[type=text] {
   width: 100%; min-height: 32px; border: 1px solid var(--rule); background: var(--paper);

@@ -821,7 +821,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._error(400, str(e))
 
 
-def serve(session, repo, port=0, open_browser=True, quiet=True):
+def serve(session, repo, port=0, quiet=True):
     token = secrets.token_urlsafe(24)
     handler = type("H", (Handler,), {
         "session": session, "token": token, "repo": repo, "quiet": quiet,

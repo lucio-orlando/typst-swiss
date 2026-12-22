@@ -6,7 +6,7 @@
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": base, content-rules, hrule-with, type-size-with, md, auto-link
+#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
 #import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
@@ -55,7 +55,7 @@
     text(weight: "bold", fill: t.accent, md(a.kind))
     v(u(t, 1.5))
   }
-  span-row-with(t, (11, {
+  span-row-with(t, (t.columns - 1, {
     type-size-with(t, "display", weight: "bold", par(md(a.title)))
     if a.subtitle != none {
       v(u(t, 1))
@@ -169,9 +169,12 @@
 /// - acknowledgements: content
 /// - declaration: auto (standard text) | content | none
 /// - declaration-position: "back" | "front"
-/// - toc, toc-depth, figures-list, tables-list
+/// - toc: table of contents (default true)
+/// - toc-depth: heading levels in the table of contents (default 3)
+/// - figures-list, tables-list: lists of figures / tables (default false)
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` and a list
-/// - bibliography: path("refs.bib") | bibliography(..); citation-style
+/// - bibliography: path("refs.bib") | bibliography(..)
+/// - citation-style: any Typst/CSL style name, default "apa"
 /// - appendix: content after the bibliography, numbered A, B, …
 /// Layout
 /// - numbering: heading numbering, default "1.1"
@@ -185,7 +188,7 @@
 /// - header: auto (title, chapter; not on chapter openings) | none |
 ///   (left:, middle:, right:, first:) slots | content
 /// - footer: auto (draft note, page number) | none | slots | content
-/// - tokens, accent
+/// - tokens, accent: design overrides
 #let thesis(
   title: none,
   subtitle: none,
@@ -231,6 +234,9 @@
 ) = {
   let t = resolve(tokens, accent: accent, logo: logo)
   let logo = t.logo
+  one-of("thesis", "declaration-position", declaration-position, ("back", "front"))
+  one-of("thesis", "footnotes", footnotes, ("margin", "page"))
+  one-of("thesis", "figure-placement", figure-placement, (auto, none, top, bottom))
   set document(
     title: if type(title) == str { title } else { none },
     author: _as-array(authors).map(_name).filter(a => type(a) == str),

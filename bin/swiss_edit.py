@@ -357,7 +357,8 @@ class Library:
         m = re.search(r'^name\s*=\s*"([^"]+)"', toml, re.M)
         if m:
             self.name = m.group(1)
-        lib = self._read("lib.typ")
+        # import lines only, not the example in the comment at the top
+        lib = re.sub(r"(?m)^\s*//.*$", "", self._read("lib.typ"))
         for m in re.finditer(r'#import\s+"([^"]+)"\s*:\s*(\([^)]*\)|[^\n]+)', lib):
             module, names = m.group(1), m.group(2).strip("() \n")
             try:
@@ -454,7 +455,7 @@ TOKEN_VALUES = {
 }
 MARGIN_KEYS = ["left", "right", "top", "bottom", "x", "y", "inside", "outside"]
 
-# Schema of the CV's data.yaml (see README).
+# Schema of the CV's data.yaml (see docs/templates/cv.md).
 YAML_TOP = [
     ("name", "Full name, set large"),
     ("role", "Job title under the name"),
@@ -1063,7 +1064,8 @@ def page_inputs(source: str, root: str, repo: str) -> list:
     Counted by `swiss __pages`, again only when a PDF changes."""
     try:
         with open(source, encoding="utf-8") as f:
-            if "dossier" not in f.read():
+            # calls the template (dossier.with( or dossier(), as swiss build checks
+            if not re.search(r"dossier(\.with)?\s*\(", f.read()):
                 return []
     except OSError:
         return []

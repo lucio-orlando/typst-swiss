@@ -227,7 +227,7 @@ ${B}swiss build | watch | png${N} [file.typ | dir] [typst args]
     swiss build --input solutions=true     worksheet with solutions
 EOF
     ;;
-    edit) cat <<EOF
+    edit|e) cat <<EOF
 ${B}swiss edit${N} [file.typ | data.yaml | dir]
   Small terminal editor with nano-style keys and Tab completion for swiss
   templates, parameters, values, design tokens and the CV's data.yaml.
@@ -741,7 +741,7 @@ cmd_new() {
       -h|--help) usage new; return ;;
       --dev) dev=1 ;;
       --no-style) nostyle=1 ;;
-      -*) die "unknown option '$1' for swiss new" ;;
+      -*) die "unknown option '$1' for swiss new (see: swiss help new)" ;;
       *)
         if [ -z "$template" ]; then template="$1"
         elif [ -z "$dest" ]; then dest="$1"
@@ -869,7 +869,7 @@ cmd_upgrade() {
       --dev) dev=1 ;;
       --check) check=1 ;;
       --open) open=1 ;;
-      -*) die "unknown option '$1' for swiss upgrade" ;;
+      -*) die "unknown option '$1' for swiss upgrade (see: swiss help upgrade)" ;;
       *) [ -z "$arg" ] || die "too many arguments — usage: swiss upgrade [file.typ | dir]"; arg="$1" ;;
     esac
     shift
@@ -1087,7 +1087,9 @@ pages_json() {
 DARGS=()
 dossier_args() { # dossier_args <source> [<root>] [<output pdf>]
   DARGS=()
-  grep -q 'dossier' "$1" 2>/dev/null || return 0
+  # A document that calls the template (dossier.with( or dossier(), not
+  # one that only mentions it.
+  grep -Eq 'dossier(\.with)?[[:space:]]*\(' "$1" 2>/dev/null || return 0
   local dir; dir="$(dirname "$1")"
   DARGS=(--input "swiss-pages=$(pages_json "${2:-$dir}" "$dir" "${3:-${1%.typ}.pdf}")")
 }
@@ -1522,6 +1524,7 @@ default_shell() {
 }
 
 cmd_completions() {
+  [ $# -le 1 ] || die "usage: swiss completions [zsh | bash]"
   local sh="${1:-$(default_shell)}"
   case "$sh" in
     -h|--help) usage completions ;;
@@ -1585,7 +1588,7 @@ _swiss() {
       else _files -/; fi ;;
     style)
       case $words[CURRENT-1] in
-        --logo) _files -g '*.(svg|png|jpg|jpeg)' ;;
+        --logo) _files -g '*.(svg|png|jpg|jpeg|gif|webp)' ;;
         --lang) compadd en de fr it ;;
         --region) compadd ch de at fr it none ;;
         *) compadd -- --accent --logo --no-logo --lang --region --edit --remove ;;
