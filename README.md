@@ -161,6 +161,9 @@ swiss doctor
   editor    swiss edit (Python 3.9)
 ```
 
+Each line is a check: the folders and versions are yours, and a line that
+needs a fix says what to run.
+
 ### 3. Make your first document
 
 ```sh
@@ -203,6 +206,8 @@ lets you pick a template first. See [`swiss ui`](docs/cli.md#swiss-ui--editor-in
 | do something specific: change the colour, add a photo, cite sources, make a German CV, hand in a PDF/A … | [How do I …?](docs/how-to.md) |
 | know what you can change, and where | [Settings and the look](docs/configure.md) |
 | put a logo, your company or page numbers in the header or footer | [Header and footer](docs/configure.md#header-and-footer) |
+| set your colour, logo and language once for every new document | [`swiss style`](docs/cli.md#swiss-style--your-house-style) |
+| move a document to a newer release | [`swiss upgrade`](docs/cli.md#swiss-upgrade--move-a-document-to-a-newer-version) |
 | find the right template, or every setting of one | [Templates](docs/README.md#templates) |
 | fix an error | [Troubleshooting](docs/troubleshooting.md) |
 

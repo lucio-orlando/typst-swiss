@@ -261,7 +261,7 @@ folder that holds both, e.g. `swiss build --root ..`.
 ## When the design says no
 
 The templates check the tokens against the [design rules](design.md):
-five sizes, sizes that do not grow, equal left and right margins, a grid
+more or fewer than four sizes, sizes that do not grow, equal left and right margins, a grid
 other than 12 columns or a misspelt token stop the build with a message
 that says what to change. To break a rule on purpose, add `strict: false`
 to the tokens.

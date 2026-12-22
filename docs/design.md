@@ -20,20 +20,22 @@ The library turns these ideas into rules every template follows:
   fitted to it, and a test checks every line.
 - **Type:** one typeface ([Inter](https://rsms.me/inter/)), Regular and
   Bold only, four sizes. Emphasis uses the accent colour (or bold)
-  instead of italics, also in bibliographies. Code and equations are the
+  instead of italics; in bibliographies, titles stay upright and plain. Code and equations are the
   only exceptions: they need a monospace and a maths font.
 - **Setting:** flush left, ragged right, never centred, never justified.
 - **Colour:** black and grey, plus a single accent colour (red by default).
 - **Margins:** deliberately asymmetric, wider on the left.
 - **Lines:** three weights only, hair (grey), regular and heavy.
-- **Header and footer:** three slots on the grid (columns 1–3 or 1–6, the
-  middle, the last two), in the small size and grey, set off from the text
-  by a hair rule. Every slot hangs from the same line; a logo is one unit
-  tall, its top on the cap height of the text beside it. Only the page
-  number on the outer edge is set flush right.
+- **Header and footer:** three slots on the grid (left: columns 1–6, or
+  the margin column in reports and theses; middle: the rest; right: the
+  last two), in the small size and grey, the title and page number
+  bold, set off from the text by a hair rule. Every slot hangs from the
+  same line; a logo is one unit tall, its top on the cap height of the text
+  beside it. The right slot is set flush with the outer edge, everything
+  else flush left.
 
-Every template checks its tokens against these rules: five sizes, sizes
-that do not grow, equal left and right margins, a grid other than 12
+Every template checks its tokens against these rules: more or fewer than
+four sizes, sizes that do not grow, equal left and right margins, a grid other than 12
 columns or an unknown option stop the build with a message that says what
 to change. To break a rule on purpose, add `strict: false` to the tokens.
 

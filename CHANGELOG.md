@@ -1,9 +1,10 @@
 # Changelog
 
-Every release is a git tag (`v0.1.0`) and, after `swiss install`, a frozen
-package `@local/swiss:0.1.0`: a document keeps the look of the release in
-its import line. To move a document to a newer release, change that line
-and look at the PDF again. The changes that alter how existing documents
+Every release is a git tag (`v0.2.0`) and, after `swiss install`, a frozen
+package `@local/swiss:0.2.0`: a document keeps the look of the release in
+its import line. To move a document to a newer release, run
+`swiss upgrade` in its folder: it changes that line and shows which pages
+look different. The changes that alter how existing documents
 look are marked **Look**.
 
 ## Unreleased
@@ -28,6 +29,18 @@ look are marked **Look**.
   as in the other templates.
 - **Look** (summary, worksheet): a one-page document has no footer, as in
   the CV, the letter and the free layout.
+- **Look** (report, thesis): on the title page, a list of people starts
+  on the same line as the other entries (it started one line lower).
+- A setting with a choice of values (`footnotes`, `figure-placement`,
+  `declaration-position`, `section-fill`, `aside-side`, a poster's
+  `columns`) stops the build with the allowed values when it gets another
+  one; it was ignored. Every template setting is described in `swiss ui`
+  and `swiss edit`.
+- `swiss upgrade` shows only the **Look** entries for the document's
+  template: entries name them as `**Look** (letter, cv):`.
+- Examples: the footers of the poster and one-pager on the grid, quiet
+  placeholder figures, and a two-page letter that shows the follow-up
+  header.
 
 - `swiss upgrade`: moves a document to the newest release (or `--to` any
   installed version), renders every page before and after, writes an image

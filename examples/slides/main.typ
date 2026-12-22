@@ -62,7 +62,7 @@ $ t(n) = alpha + beta n + gamma n^2 $
 
 #split(6)[
   Max Muster \
-  #text(fill: gray)[max.muster\@example.ch]
+  #muted[max.muster\@example.ch]
 ][
   Slides made with typst-swiss.
 ]

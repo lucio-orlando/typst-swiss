@@ -84,8 +84,7 @@ design @mueller-brockmann1981. Ruder adds that typography must serve
 legibility above all @ruder1967. #lorem(80)
 
 #figure(
-  rect(width: 100%, height: 55mm, fill: luma(232), stroke: none,
-    align(center + horizon, text(fill: luma(140))[Figure (placeholder)])),
+  block(width: 100%, height: 55mm, fill: rgb("#f2f2f2"), inset: 4mm, muted[Figure (placeholder)]),
   caption: [A 12-column grid with a 4 mm base unit.],
 ) <fig:grid>
 
@@ -98,8 +97,7 @@ As @fig:grid shows, #lorem(60)
 #lorem(100)
 
 #wide(figure(
-  rect(width: 100%, height: 45mm, fill: luma(215), stroke: none,
-    align(center + horizon, text(fill: luma(120))[Wide figure across the margin column])),
+  block(width: 100%, height: 45mm, fill: rgb("#f2f2f2"), inset: 4mm, muted[Wide figure across the margin column]),
   caption: [Three breakpoints side by side. Wide figures use the full width
     of the grid, including the margin column.],
 ))

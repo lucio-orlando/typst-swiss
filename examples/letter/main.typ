@@ -1,3 +1,4 @@
+// screenshots: 1,2
 // Example: letter. In your own projects use
 //   #import "@local/swiss:0.2.0": *
 #import "../../lib.typ": *
@@ -34,4 +35,11 @@ consequat.
 
 #lorem(60)
 
-#lorem(40)
+#lorem(120)
+
+A longer letter goes on to a second page, which gets a follow-up header:
+the recipient, the date and the page number. #lorem(90)
+
+#lorem(80)
+
+#lorem(140)

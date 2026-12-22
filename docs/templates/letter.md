@@ -12,9 +12,9 @@ column 1 = 24 mm). Your name sits under a short accent bar at the top; your
 address and contact details stand beside the window, level with the return
 address. The letter body runs in columns 1–9.
 
-| Right window |
-|---|
-| ![right window](../letter-1.png) |
+| Right window | Page 2: the follow-up header |
+|---|---|
+| ![a letter for a right window envelope](../letter-1.png) | ![the second page, with recipient, date and page number in its header](../letter-2.png) |
 
 - **Start one:** `swiss new letter ~/Documents/letter`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and

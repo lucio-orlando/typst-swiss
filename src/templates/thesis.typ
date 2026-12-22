@@ -25,10 +25,8 @@
   [#md(p.name)#if extra.len() > 0 { linebreak(); text(fill: t.gray, extra.join(linebreak())) }]
 }
 
-#let _people(t, list) = {
-  set par(spacing: line-gap(t, 0.5))
-  _as-array(list).map(p => _person(t, p)).join(parbreak())
-}
+// Several people: a paragraph each (the title page sets the spacing).
+#let _people(t, list) = _as-array(list).map(p => _person(t, p)).join(parbreak())
 
 #let _name(p) = if type(p) == dictionary { p.name } else { p }
 
@@ -87,6 +85,9 @@
     column-gutter: t.gutter,
     row-gutter: u(t, 2),
     ..meta.map(((k, v)) => {
+      // set for the whole cell: inside the value it would start a new
+      // paragraph, one line lower than a single value
+      set par(spacing: line-gap(t, 0.5))
       text(size: t.size.small, fill: t.gray, k)
       linebreak()
       v

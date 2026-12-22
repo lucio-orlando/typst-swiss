@@ -79,8 +79,10 @@ templates stop with a clear message if you forget.
 
 `@local/swiss:0.2.0` names the version of typst-swiss the document uses.
 That version never changes, so the document keeps its look when the
-library moves on. To use a newer one, change the number and look at the
-PDF again (see [Updates and versions](how-to.md#updates-and-versions)).
+library moves on. To use a newer one, run `swiss upgrade` in the
+document's folder: it changes the number, builds the PDF before and after,
+and shows the pages that look different (see
+[Updates and versions](how-to.md#updates-and-versions)).
 
 ## When something is wrong
 

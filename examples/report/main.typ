@@ -67,8 +67,7 @@ where the parameters are estimated from @tab:results. @eq:model only holds
 for running text.
 
 #figure(
-  rect(width: 100%, height: 45mm, fill: luma(235), stroke: none,
-    align(center + horizon, text(fill: luma(140))[Figure (placeholder)])),
+  block(width: 100%, height: 45mm, fill: rgb("#f2f2f2"), inset: 4mm, muted[Figure (placeholder)]),
   caption: [Test setup with two grid variants. Lorem ipsum dolor sit amet.],
 ) <fig:setup>
 

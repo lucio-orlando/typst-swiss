@@ -8,15 +8,15 @@
   subtitle: "A 12-column system with a 4 mm base unit adapts to fluid widths without losing its order.",
   authors: ("Max Muster", "Erika Beispiel"),
   affiliation: "Muster University of Applied Sciences \\ School of Design",
-  event: "Design Research Conference 2026",
+  event: "Design Research Conference",
   date: datetime(year: 2026, month: 6, day: 12),
   logo: path("logo.svg"),
   paper: "a1",
-  footer: grid(
-    columns: (1fr, 1fr, 1fr),
-    [*Contact* \ max.muster\@example.ch],
-    [*Project* \ example.ch/grids],
-    [*References* \ Müller-Brockmann 1981 · Ruder 1967],
+  // one footer cell per text column, on the grid
+  footer: span-row(
+    (4, [*Contact* \ max.muster\@example.ch]),
+    (4, [*Project* \ example.ch/grids]),
+    (4, [*References* \ Müller-Brockmann 1981 · Ruder 1967]),
   ),
 )
 
@@ -33,7 +33,7 @@ format is fluid? #lorem(25)
 #lorem(20)
 
 #figure(
-  rect(width: 100%, height: 100mm, fill: luma(225), stroke: none),
+  rect(width: 100%, height: 100mm, fill: rgb("#f2f2f2"), stroke: none),
   caption: [The three grid variants on a 1280 px viewport.],
 )
 
@@ -41,8 +41,8 @@ format is fluid? #lorem(25)
 
 #figure(
   table(
-    columns: (1fr, 1fr, 1fr),
-    table.header[Variant][Time (s)][Errors],
+    columns: (2fr, 1fr, 1fr),
+    table.header[Variant][Seconds][Errors],
     [6 columns], [182], [4],
     [12 columns], [164], [2],
     [12 + margin], [158], [1],
@@ -58,6 +58,6 @@ format is fluid? #lorem(25)
 
 - A fixed base unit survives fluid widths
 - Columns should collapse in pairs: 12 → 6 → 4
-- The margin column is the first to go
+- The margin column goes first
 
 #lorem(20)

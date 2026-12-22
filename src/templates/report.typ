@@ -63,18 +63,17 @@
     v(1fr)
     hrule-with(t, strength: "regular", below: u(t, 1))
     let meta = ()
-    let names = {
-      set par(spacing: line-gap(t, 0.5))
-      _authors(t, authors)
-    }
     if authors != none and authors != () {
-      meta.push((str-for(t, "authors"), names))
+      meta.push((str-for(t, "authors"), _authors(t, authors)))
     }
     if institution != none { meta.push((str-for(t, "institution"), md(institution))) }
     if date != none { meta.push((str-for(t, "date"), format-date(t, date))) }
     if extra.version != none { meta.push((str-for(t, "version"), md(extra.version))) }
     for (k, v) in extra.meta { meta.push((k, md(v))) }
     span-row-with(t, row-gutter: u(t, 1), ..meta.map(((key, value)) => (3, {
+      // set for the whole cell: inside the value it would start a new
+      // paragraph, one line lower than a single value
+      set par(spacing: line-gap(t, 0.5))
       text(size: t.size.small, fill: t.gray, key)
       linebreak()
       value

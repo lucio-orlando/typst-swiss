@@ -26,11 +26,10 @@
     *Funding* \
     Example Foundation
   ],
-  footer: grid(
-    columns: (1fr, 1fr, auto),
-    [Muster University of Applied Sciences · School of Design],
-    [max.muster\@example.ch],
-    [example.ch/grids],
+  footer: (
+    left: [Muster University of Applied Sciences · School of Design],
+    middle: [max.muster\@example.ch],
+    right: [example.ch/grids],
   ),
 )
 
