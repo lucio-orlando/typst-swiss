@@ -61,6 +61,31 @@ class SiteTest(unittest.TestCase):
         self.assertIn('"u": "docs/templates/cv.html#setting-photo"', index)
         self.assertIn('"u": "docs/templates/letter.html#setting-window"', index)
 
+    def test_every_doc_page_is_in_the_navigation(self):
+        # A page left out of NAV is not built: nobody would find it.
+        sys.path.insert(0, os.path.join(REPO, "site"))
+        import build
+        listed = set(build.PAGES)
+        for md in glob.glob(os.path.join(REPO, "docs", "**", "*.md"), recursive=True):
+            self.assertIn(os.path.relpath(md, REPO), listed)
+
+    def test_the_current_page_unfolds_its_sections(self):
+        page = self.read("docs/header-footer.html")
+        nav = page[page.index('<nav id="nav"'):page.index("</nav>")]
+        self.assertIn('aria-current="page">Header and footer</a><ul class="sub">', nav)
+        self.assertIn('<a href="#what-you-can-put-in-a-slot">', nav)
+        self.assertIn('<p class="eyebrow">Make it yours</p>', page)
+        # other pages stay folded
+        self.assertNotIn('#all-tokens"', nav)
+
+    def test_search_finds_a_feature_by_other_words(self):
+        index = self.read("assets/search-index.js")
+        entry = re.search(r'\{[^{}]*"u": "docs/house-style.html"[^{}]*\}', index).group(0)
+        self.assertIn("brand", entry)
+        self.assertIn("window.SEARCH_SUGGEST", index)
+        # the search comments are words for the index, not text on the page
+        self.assertNotIn("search:", self.read("docs/house-style.html"))
+
 
 if __name__ == "__main__":
     unittest.main()

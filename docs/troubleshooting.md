@@ -60,13 +60,13 @@ says what to change. To break the rule on purpose, add
 Typst only reads files inside the folder of the document. A house-style
 file one folder up needs `swiss build --root ..` (or `swiss watch --root
 ..`). Simpler: `swiss style`, which works from every folder. See
-[One look for all your documents](configure.md#one-look-for-all-your-documents).
+[One look for all your documents](house-style.md).
 
 ### `report: header has no slot "…"`
 
 `header:` and `footer:` take the slots `left`, `middle`, `right` and
 `first`: `header: (left: logo, right: [Text])`. See
-[Header and footer](configure.md#header-and-footer).
+[Header and footer](header-footer.md).
 
 ### `letter: pass the logo as path("logo.svg") or image(..), not as a string`
 

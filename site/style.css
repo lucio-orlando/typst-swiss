@@ -108,6 +108,8 @@ body {
 #results small { display: block; color: var(--gray); font-size: var(--small); line-height: 20px; }
 #results mark { background: none; color: var(--accent); }
 #results .none { padding: var(--u) calc(2 * var(--u)); color: var(--gray); }
+#results .hint { padding: var(--u) calc(2 * var(--u)) 0; color: var(--gray); font-size: var(--small); }
+#results .hint + li a { border-top: 0; }
 
 /* ---- Navigation: columns 1–2 ------------------------------------------- */
 
@@ -122,13 +124,22 @@ body {
 }
 #nav::-webkit-scrollbar { display: none; }
 #nav div + div { margin-top: calc(3 * var(--u)); }
-#nav .group { margin: 0; color: var(--gray); }
+#nav .group { margin: 0 0 calc(0.5 * var(--u)); color: var(--gray); }
 #nav ul { list-style: none; margin: 0; padding: 0; }
 #nav li { padding: 0; margin: 0; }
 #nav li::before { content: none; }
 #nav a { color: var(--ink); text-decoration: none; }
 #nav a:hover { color: var(--accent); }
 #nav a[aria-current="page"] { color: var(--accent); font-weight: 700; }
+/* The page you are on, unfolded: its sections on a hair rule, the one you
+   are reading marked with the accent. */
+#nav .sub { margin: calc(0.5 * var(--u)) 0 var(--u); border-left: 1px solid var(--hair); }
+#nav .sub a {
+  display: block; margin-left: -1px; padding: 2px 0 2px calc(1.5 * var(--u));
+  border-left: 2px solid transparent; color: var(--gray); line-height: 20px;
+}
+#nav .sub a:hover { color: var(--ink); }
+#nav .sub a[aria-current="location"] { color: var(--ink); border-left-color: var(--accent); }
 
 /* ---- Content: columns 3–12, sections hang their label in 3–4 ------------ */
 
@@ -141,6 +152,13 @@ main {
 }
 main > * { grid-column: 1 / 10; min-width: 0; }
 
+/* The group of the navigation the page belongs to, over its title. */
+.eyebrow {
+  margin: calc(6 * var(--u)) 0 0;
+  font-size: var(--small); line-height: calc(3 * var(--u)); font-weight: 700;
+  color: var(--accent);
+}
+.eyebrow + .title { margin-top: var(--u); }
 .title {
   font-size: var(--display); line-height: calc(8 * var(--u)); font-weight: 700;
   letter-spacing: -0.025em;
@@ -172,6 +190,21 @@ main > * { grid-column: 1 / 10; min-width: 0; }
 .toc.full > ul > li { margin-bottom: calc(2 * var(--u)); }
 .toc .group { font-weight: 700; color: var(--accent); }
 .toc li ul { columns: 1; }
+/* With the navigation beside the page, it lists the sections already. */
+@media (min-width: 961px) { .toc:not(.full) { display: none; } }
+
+/* What it can do: an index, two features a row, each on a hair rule. */
+.features section ul {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--gutter); row-gap: calc(2 * var(--u));
+  padding: 0;
+}
+.features section li { padding: var(--u) 0 0; border-top: 1px solid var(--hair); max-width: none; }
+.features section li::before { content: none; }
+.features section li + li { margin-top: 0; }
+.features section li > strong:first-child { display: block; }
+.features section li > strong a { text-decoration: none; }
+@media (max-width: 640px) { .features section ul { grid-template-columns: 1fr; } }
 
 section {
   grid-column: 1 / -1;

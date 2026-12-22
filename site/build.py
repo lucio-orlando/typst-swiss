@@ -31,22 +31,39 @@ TEMPLATE_NAMES = {"swiss": "Free layout", "cv": "CV", "dossier": "Job applicatio
                   "onepager": "One-pager", "worksheet": "Worksheet"}
 NAV_ORDER = ["cv", "dossier", "letter", "report", "thesis", "summary", "slides",
              "poster", "onepager", "worksheet", "swiss"]
-# (group label, [(source, label in the navigation)])
+# (group label, [(source, label in the navigation)]): grouped by what the
+# reader wants to do, so a feature is found by its name in the navigation.
 NAV = [
-    (None, [("README.md", "Start"),
-            ("docs/basics.md", "How a document works"),
-            ("docs/how-to.md", "How do I …?"),
-            ("docs/configure.md", "Settings and the look")]),
+    ("Get started", [("README.md", "Overview"),
+                     ("docs/features.md", "What it can do"),
+                     ("docs/install.md", "Installation"),
+                     ("docs/basics.md", "How a document works")]),
     ("Templates", [("docs/README.md", "Which one?")]
      + [("docs/templates/%s.md" % t, TEMPLATE_NAMES[t]) for t in NAV_ORDER]),
-    ("Reference", [("docs/building-blocks.md", "Building blocks"),
-                   ("docs/cli.md", "The swiss command"),
-                   ("docs/design.md", "The design"),
-                   ("docs/install.md", "Installation"),
-                   ("docs/troubleshooting.md", "Troubleshooting"),
-                   ("docs/contributing.md", "Contributing"),
-                   ("CHANGELOG.md", "Changelog")]),
+    ("Make it yours", [("docs/configure.md", "Change a setting"),
+                       ("docs/header-footer.md", "Header and footer"),
+                       ("docs/look.md", "Colour, type and spacing"),
+                       ("docs/language.md", "Language and dates"),
+                       ("docs/house-style.md", "House style")]),
+    ("Guides and tools", [("docs/how-to.md", "How do I …?"),
+                          ("docs/cli.md", "The swiss command"),
+                          ("docs/building-blocks.md", "Building blocks")]),
+    ("Help and background", [("docs/troubleshooting.md", "Troubleshooting"),
+                             ("docs/design.md", "The design"),
+                             ("CHANGELOG.md", "Changelog"),
+                             ("docs/contributing.md", "Contributing")]),
 ]
+# Shown in the empty search box: what people look for first.
+SUGGEST = [("What it can do", "docs/features.md"),
+           ("Change the accent colour", "docs/how-to.md#change-the-accent-colour"),
+           ("Put a logo in the header", "docs/how-to.md#put-a-logo-in-the-header"),
+           ("One look for all your documents", "docs/house-style.md"),
+           ("Write in German, French or Italian", "docs/language.md"),
+           ("Add my photo to the CV", "docs/how-to.md#add-my-photo"),
+           ("Make an application for a company", "docs/how-to.md#make-an-application-for-a-company"),
+           ("Make a PDF/A to hand in a thesis", "docs/how-to.md#make-a-pdfa-to-hand-in-a-thesis")]
+# <!-- search: words --> under a heading: more words that find it.
+KEYWORDS = re.compile(r"^<!--\s*search:\s*(.*?)\s*-->\s*$")
 PAGES = [src for _, items in NAV for src, _ in items]
 # Pages whose "On this page" lists every subsection: the question pages.
 FULL_TOC = {"docs/how-to.md", "docs/troubleshooting.md"}
@@ -273,6 +290,7 @@ class Page:
         self.sections = []   # (heading, id, text) for the search index
         self.settings = []   # (name, id, text): rows of the settings tables
         self.toc = []        # (id, title html) of the sections
+        self.keywords = {}   # section id -> extra search words
         self.title = label
 
     def anchor_id(self, text):
@@ -389,7 +407,18 @@ class Site:
     def render(self, page):
         with open(os.path.join(REPO, page.src), encoding="utf-8") as f:
             lines = f.read().split("\n")
-        blocks = parse(lines)
+        # Search words for the section they stand in ("" before the first ##).
+        kept, under = [], ""
+        for line in lines:
+            m = KEYWORDS.match(line)
+            if m:
+                page.keywords[under] = (page.keywords.get(under, "") + " " + m.group(1)).strip()
+                continue
+            h = re.match(r"^(#{2,3}) +(.*?)\s*$", line)
+            if h:
+                under = slug(h.group(2))
+            kept.append(line)
+        blocks = parse(kept)
         # The way back on top of the reference pages: the navigation does that.
         if blocks and blocks[0][0] == "p" and " › " in blocks[0][1]:
             blocks = blocks[1:]
@@ -400,9 +429,15 @@ class Site:
             title = blocks[0][2]
             blocks = blocks[1:]
         page.title = plain(title) or page.label
-        parts = ['<h1 class="title" id="top">%s</h1>' % inline(title, lambda h, i: self.link(page, h, i))]
+        parts = ['<p class="eyebrow">%s</p>' % html.escape(page.group),
+                 '<h1 class="title" id="top">%s</h1>' % inline(title, lambda h, i: self.link(page, h, i))]
         parts += self.sectioned(page, blocks)
-        return "\n".join(parts)
+        out = "\n".join(parts)
+        if page.src == "docs/features.md":
+            # "**Name**: what it does" -> name over the text, in the grid
+            out = re.sub(r"<li><strong>(.*?)</strong>:\s*(\w)",
+                         lambda m: "<li><strong>%s</strong> %s" % (m.group(1), m.group(2).upper()), out)
+        return out
 
     def sectioned(self, page, blocks):
         parts, intro, k = [], [], 0
@@ -498,7 +533,13 @@ class Site:
             for src, label in items:
                 p = self.pages[src]
                 cur = ' aria-current="page"' if p is page else ""
-                lis.append('<li><a href="%s"%s>%s</a></li>' % (rel(p.out, page.out), cur, html.escape(label)))
+                # The page you are on unfolds its sections; site.js marks the
+                # one you are reading.
+                sub = ""
+                if p is page and len(page.toc) >= 2:
+                    sub = '<ul class="sub">%s</ul>' % "".join(
+                        '<li><a href="#%s">%s</a></li>' % (i, strip_tags(t).strip()) for i, t, _ in page.toc)
+                lis.append('<li><a href="%s"%s>%s</a>%s</li>' % (rel(p.out, page.out), cur, html.escape(label), sub))
             head = '<p class="group">%s</p>' % group if group else ""
             out.append('<div>%s<ul>%s</ul></div>' % (head, "".join(lis)))
         return "\n".join(out)
@@ -536,6 +577,8 @@ class Site:
             title = page.title if src == "README.md" else "%s · typst-swiss" % page.title
             desc = page.sections[0][2][:160] if page.sections else ""
             body_class = "home" if src == "README.md" else ("template" if src.startswith("docs/templates/") else "doc")
+            if src == "docs/features.md":
+                body_class += " features"
             doc = (shell.replace("{{title}}", html.escape(title))
                    .replace("{{description}}", html.escape(desc.strip(), quote=True))
                    .replace("{{root}}", root)
@@ -560,16 +603,30 @@ class Site:
         for src in PAGES:
             page = self.pages[src]
             for heading, hid, text in page.sections:
-                index.append({"p": page.title, "h": heading, "u": page.out + ("#" + hid if hid else ""),
-                              "x": re.sub(r"\s+", " ", text).strip()[:400]})
+                entry = {"p": page.title, "h": heading, "u": page.out + ("#" + hid if hid else ""),
+                         "x": re.sub(r"\s+", " ", text).strip()[:400]}
+                if page.keywords.get(hid):
+                    entry["k"] = page.keywords[hid]
+                index.append(entry)
             for name, rid, text in page.settings:
                 index.append({"p": page.title, "h": name, "u": page.out + "#" + rid,
                               "x": re.sub(r"\s+", " ", text).strip()[:400], "s": 1})
         with open(os.path.join(self.out, "assets", "search-index.js"), "w", encoding="utf-8") as f:
             f.write("window.SEARCH_INDEX = %s;\n" % json.dumps(index, ensure_ascii=False))
+            f.write("window.SEARCH_SUGGEST = %s;\n" % json.dumps(self.suggestions(), ensure_ascii=False))
         # GitHub Pages: serve the files as they are.
         open(os.path.join(self.out, ".nojekyll"), "w").close()
         return len(PAGES), len(self.assets)
+
+    def suggestions(self):
+        out = []
+        for label, target in SUGGEST:
+            src, _, anchor = target.partition("#")
+            p = self.pages[src]
+            if anchor and anchor not in p.ids:
+                raise SystemExit("site/build.py: SUGGEST links to a missing section: " + target)
+            out.append({"h": label, "u": p.out + ("#" + anchor if anchor else "")})
+        return out
 
     def check_links(self):
         ids = {p.out: set(p.ids) | {"top", ""} for p in self.pages.values()}

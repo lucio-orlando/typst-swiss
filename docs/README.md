@@ -11,8 +11,20 @@ every setting of every template.
   writing text, and the values you see in settings. Five minutes.
 - **[How do I …?](how-to.md)**: short answers for everyday tasks, from
   "change the colour" to "make a German CV" and "hand in a PDF/A".
-- **[Settings and the look](configure.md)**: what you can change, where,
-  and the three ways to do it (by hand, `swiss ui`, `swiss edit`).
+- **[What it can do](features.md)**: every feature, one line each, with a
+  link to how it works.
+
+## Make it yours
+
+- **[Change a setting](configure.md)**: what you can change, where, and the
+  three ways to do it (by hand, `swiss ui`, `swiss edit`).
+- **[Header and footer](header-footer.md)**: a logo, your company, page
+  numbers.
+- **[Colour, type and spacing](look.md)**: the accent colour, sizes,
+  margins, font, and every design token.
+- **[Language and dates](language.md)**: German, French, Italian, Swiss
+  quotes.
+- **[House style](house-style.md)**: one look for all your documents.
 
 ## Templates
 

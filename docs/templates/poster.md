@@ -17,7 +17,7 @@ columns with numbered sections, footer row for contact and references.
 
 - **Start one:** `swiss new poster ~/Documents/poster`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
-  language work the same in every template: [Settings and the look](../configure.md).
+  language work the same in every template: [Colour, type and spacing](../look.md) and [Language and dates](../language.md).
 - **Everyday tasks:** [How do I …?](../how-to.md#slides-posters-worksheets)
 
 ## Example
@@ -44,10 +44,10 @@ columns with numbered sections, footer row for contact and references.
 | `paper` | `"a1"` | `"a3"`, `"a2"`, `"a1"`, `"a0"` |
 | `landscape` | `false` | |
 | `columns` | `3` | 2, 3, 4 or 6 stay on the 12-column grid |
-| `footer` | `none` | the bottom row: `[content]` (contact, URL, QR code), or [slots](../configure.md#header-and-footer) |
+| `footer` | `none` | the bottom row: `[content]` (contact, URL, QR code), or [slots](../header-footer.md) |
 | `head-fill` | `none` | `"accent"` or `"ink"`: the head in white on a colour field |
 | `numbering` | `"01"` | section numbers; `none` for plain headings |
-| `header` | `none` | [slots](../configure.md#header-and-footer) above the head |
-| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); applied before scaling |
+| `header` | `none` | [slots](../header-footer.md) above the head |
+| `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md); applied before scaling |
 
 `scale-tokens(t, k)` is exported for your own large formats.

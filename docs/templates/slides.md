@@ -16,7 +16,7 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 
 - **Start one:** `swiss new slides ~/Documents/talk`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
-  language work the same in every template: [Settings and the look](../configure.md).
+  language work the same in every template: [Colour, type and spacing](../look.md) and [Language and dates](../language.md).
 - **Everyday tasks:** [How do I …?](../how-to.md#slides-posters-worksheets)
 
 ## Example
@@ -48,7 +48,7 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 | `aspect` | `"16-9"` | `"16-9"` or `"4-3"` |
 | `agenda` | `false` | slide listing the sections after the title slide |
 | `page-numbers` | `"1 / 1"` | slide number in the footer: `"1 / 1"`, `"1"` or `none` |
-| `footer` | `auto` | title, section and slide number; `none`, your own title as `[Text]`, or [slots](../configure.md#header-and-footer) |
+| `footer` | `auto` | title, section and slide number; `none`, your own title as `[Text]`, or [slots](../header-footer.md) |
 | `section-fill` | `"ink"` | behind section slides: `"ink"`, `"accent"` or `none` |
-| `header` | `none` | [slots](../configure.md#header-and-footer), e.g. `(right: logo)` for the logo on every slide; the top margin grows to three units to make room |
-| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); merged over the presentation defaults |
+| `header` | `none` | [slots](../header-footer.md), e.g. `(right: logo)` for the logo on every slide; the top margin grows to three units to make room |
+| `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md); merged over the presentation defaults |

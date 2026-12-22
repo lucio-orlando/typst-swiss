@@ -12,7 +12,7 @@ fields, and answer space. The same source gives the solution sheet:
 
 - **Start one:** `swiss new worksheet ~/Documents/worksheet`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
-  language work the same in every template: [Settings and the look](../configure.md).
+  language work the same in every template: [Colour, type and spacing](../look.md) and [Language and dates](../language.md).
 - **Everyday tasks:** [How do I …?](../how-to.md#slides-posters-worksheets)
 
 ## Example
@@ -54,7 +54,7 @@ fields, and answer space. The same source gives the solution sheet:
 | `solutions` | `auto` | `auto` reads `--input solutions=true` |
 | `numbering` | `"1"` | exercise numbers: `"1"`, `"A"`, `"a"`, `"I"`, … |
 | `answer-style` | `"lines"` | space left by `solution`: `"lines"` or `"squares"` (maths) |
-| `header` | `none` | [slots](../configure.md#header-and-footer) from page 2, e.g. `(left: logo, right: [School])` |
-| `footer` | `auto` | title and page number; `none`, or [slots](../configure.md#header-and-footer) |
+| `header` | `none` | [slots](../header-footer.md) from page 2, e.g. `(left: logo, right: [School])` |
+| `footer` | `auto` | title and page number; `none`, or [slots](../header-footer.md) |
 | `logo` | `none` | for `logo` in a header or footer |
-| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
+| `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |

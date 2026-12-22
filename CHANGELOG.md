@@ -52,6 +52,16 @@ look are marked **Look**.
   `columns`) stops the build with the allowed values when it gets another
   one; it was ignored. Every template setting is described in `swiss ui`
   and `swiss edit`.
+- Documentation: the navigation is grouped by what you want to do (Get
+  started, Templates, Make it yours, Guides and tools, Help); the page you
+  are on unfolds its sections and marks the one you read. New pages: [What
+  it can do](docs/features.md), every feature in one line, and, from the
+  former "Settings and the look", [Change a setting](docs/configure.md),
+  [Header and footer](docs/header-footer.md), [Colour, type and
+  spacing](docs/look.md), [Language and dates](docs/language.md) and [House
+  style](docs/house-style.md). The search box suggests common tasks before
+  you type and finds pages by other words ("brand", "German", "page x of
+  y").
 - **Look** (cv, dossier, onepager, worksheet): every document opens with
   the heavy accent rule above its title, as the letter, report, thesis,
   poster, slides and free layout do; black heavy rules only divide.

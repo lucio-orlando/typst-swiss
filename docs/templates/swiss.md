@@ -15,7 +15,7 @@ delete.
 
 - **Start one:** `swiss new blank ~/Documents/programme`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
-  language work the same in every template: [Settings and the look](../configure.md).
+  language work the same in every template: [Colour, type and spacing](../look.md) and [Language and dates](../language.md).
 - **Everyday tasks:** [How do I …?](../how-to.md#text-pictures-and-tables)
 
 ## Example
@@ -53,9 +53,9 @@ to 12. Without a title there is no head, and the page starts empty.
 | `columns` | `1` | text columns; 2, 3, 4 or 6 line up with the grid |
 | `numbering` | `none` | heading numbering, e.g. `"1.1"` |
 | `heading-style` | `"rule"` | level-1 headings with a rule above: `"rule"`, `"accent"`, `"plain"` (no rule) |
-| `header` | `none` | `auto` = title and subtitle, or [slots](../configure.md#header-and-footer); from page 2 |
-| `footer` | `auto` | title, authors and page number (from 2 pages); `none`, or [slots](../configure.md#header-and-footer) |
+| `header` | `none` | `auto` = title and subtitle, or [slots](../header-footer.md); from page 2 |
+| `footer` | `auto` | title, authors and page number (from 2 pages); `none`, or [slots](../header-footer.md) |
 | `page-numbers` | `"1 / 1"` | `"1 / 1"`, `"1"` or `none` |
 | `show-grid` | `false` | draw the column and baseline grid |
 | `logo` | `none` | for `logo` in a header or footer |
-| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
+| `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |

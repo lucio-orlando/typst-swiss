@@ -48,4 +48,4 @@ to change. To break a rule on purpose, add `strict: false` to the tokens.
 
 Colour, type sizes, margins, font and language are *tokens*: values every
 template reads. How to change them, and the list of all tokens, is in
-[Settings and the look](configure.md).
+[Colour, type and spacing](look.md).

@@ -28,7 +28,7 @@ portals read the whole file.
 
 - **Start one:** `swiss apply "Company"` in your CV folder (see [Start an application](#start-an-application)).
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
-  language work the same in every template: [Settings and the look](../configure.md).
+  language work the same in every template: [Colour, type and spacing](../look.md) and [Language and dates](../language.md).
 - **Everyday tasks:** [How do I …?](../how-to.md#job-applications)
 
 ## Start an application
@@ -104,5 +104,5 @@ give the number yourself: `pages: 2`, or `pages: (1, 3)` for single pages.
 | `documents` | `()` | `(title:, file: path(..), pages: auto \| n \| (1, 3))` each |
 | `contents` | `true` | the contents page after the letter |
 | `cv-options` | `(:)` | options for `cv`, e.g. `(dates: "inline")` for job portals |
-| `header`, `footer` | `auto`, `auto` | the letter's follow-up header and the CV's footer, and the page number on every page, where the contents page points; `none` (no footers, no numbers), or [slots](../configure.md#header-and-footer) for both |
-| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); for all parts |
+| `header`, `footer` | `auto`, `auto` | the letter's follow-up header and the CV's footer, and the page number on every page, where the contents page points; `none` (no footers, no numbers), or [slots](../header-footer.md) for both |
+| `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md); for all parts |

@@ -97,5 +97,6 @@ terminal, `swiss ui` shows it under the text and underlines the line, and
 ## Where to go from here
 
 - [How do I …?](how-to.md): short answers for everyday tasks.
-- [Settings and the look](configure.md): what you can change, and where.
+- [Change a setting](configure.md): what you can change, and where.
+- [What it can do](features.md): every feature, one line each.
 - [Templates](README.md): every setting of every template.

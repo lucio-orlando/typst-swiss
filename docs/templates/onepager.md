@@ -14,7 +14,7 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
 
 - **Start one:** `swiss new onepager ~/Documents/factsheet`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
-  language work the same in every template: [Settings and the look](../configure.md).
+  language work the same in every template: [Colour, type and spacing](../look.md) and [Language and dates](../language.md).
 - **Everyday tasks:** [How do I …?](../how-to.md#text-pictures-and-tables)
 
 ## Example
@@ -39,9 +39,9 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
 | `sidebar` | `none` | content beside the text; `none` = no sidebar |
 | `sidebar-side`, `sidebar-columns` | `"left"`, `4` | `"left"` or `"right"`; its width in grid columns |
 | `columns` | `1` | text columns when there is no sidebar |
-| `footer` | `none` | the bottom row: `[content]`, or [slots](../configure.md#header-and-footer) |
+| `footer` | `none` | the bottom row: `[content]`, or [slots](../header-footer.md) |
 | `head-fill` | `none` | `"accent"` or `"ink"`: the head in white on a colour field |
 | `meta` | `()` | facts row under the head: `(Client: "Muster AG", Duration: "6 months")`, three columns per fact |
 | `sidebar-fill` | `none` | `"tint"`: a grey field behind the sidebar |
-| `header` | `none` | [slots](../configure.md#header-and-footer) above the head |
-| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
+| `header` | `none` | [slots](../header-footer.md) above the head |
+| `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |

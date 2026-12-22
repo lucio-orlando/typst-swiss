@@ -578,7 +578,7 @@ EOF
   cat > "$d/lib.typ" <<'EOF'
 // My house style, made by `swiss style`. Documents started with `swiss new`
 // use it as `tokens: house`. Change it with `swiss style` (see swiss help
-// style) or here: any token works, see "Settings and the look" in the docs.
+// style) or here: any token works, see "Colour, type and spacing" in the docs (docs/look.md).
 #let house = (
 )
 EOF

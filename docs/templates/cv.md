@@ -20,7 +20,7 @@ name and page number appears.
 
 - **Start one:** `swiss new cv ~/Documents/cv`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
-  language work the same in every template: [Settings and the look](../configure.md).
+  language work the same in every template: [Colour, type and spacing](../look.md) and [Language and dates](../language.md).
 - **Everyday tasks:** [How do I …?](../how-to.md#cv)
 
 ## Example
@@ -70,9 +70,9 @@ sidebar:             # narrow column
 | `label-columns` | `auto` | grid columns for dates and labels (auto: 2); 3 for long dates like "September 2021–today" |
 | `dates` | `"column"` | `"inline"` sets each date on the grey line under its title and label rows as one line, in one column, for upload forms (see below) |
 | `profile-size` | `"large"` | `"large"` or `"body"` for a longer profile |
-| `footer` | `auto` | name, role and page number, from two pages on; `none`, or [slots](../configure.md#header-and-footer) such as `(left: [Text])` |
-| `header` | `none` | [slots](../configure.md#header-and-footer), from page 2; a logo comes from `tokens: (logo: path(..))` |
-| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
+| `footer` | `auto` | name, role and page number, from two pages on; `none`, or [slots](../header-footer.md) such as `(left: [Text])` |
+| `header` | `none` | [slots](../header-footer.md), from page 2; a logo comes from `tokens: (logo: path(..))` |
+| `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |
 
 ## The data file
 

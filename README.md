@@ -202,11 +202,13 @@ lets you pick a template first. See [`swiss ui`](docs/cli.md#swiss-ui--editor-in
 
 | You want to … | Read |
 |---|---|
+| see everything it can do | [What it can do](docs/features.md): every feature, one line each |
 | understand the file you write in | [How a document works](docs/basics.md): five minutes |
 | do something specific: change the colour, add a photo, cite sources, make a German CV, hand in a PDF/A … | [How do I …?](docs/how-to.md) |
-| know what you can change, and where | [Settings and the look](docs/configure.md) |
-| put a logo, your company or page numbers in the header or footer | [Header and footer](docs/configure.md#header-and-footer) |
-| set your colour, logo and language once for every new document | [`swiss style`](docs/cli.md#swiss-style--your-house-style) |
+| know what you can change, and where | [Change a setting](docs/configure.md) |
+| put a logo, your company or page numbers in the header or footer | [Header and footer](docs/header-footer.md) |
+| write in German, French or Italian | [Language and dates](docs/language.md) |
+| set your colour, logo and language once for every new document | [House style](docs/house-style.md) |
 | move a document to a newer release | [`swiss upgrade`](docs/cli.md#swiss-upgrade--move-a-document-to-a-newer-version) |
 | find the right template, or every setting of one | [Templates](docs/README.md#templates) |
 | fix an error | [Troubleshooting](docs/troubleshooting.md) |
@@ -284,7 +286,9 @@ Everything about the command and the two editors is in [the CLI reference](docs/
 
 - [How a document works](docs/basics.md): the file you write in, writing text, values
 - [How do I …?](docs/how-to.md): short answers for everyday tasks
-- [Settings and the look](docs/configure.md): what you can change, where, and all design tokens
+- [What it can do](docs/features.md): every feature, one line each
+- [Change a setting](docs/configure.md): what you can change, and where
+- [Colour, type and spacing](docs/look.md), [Header and footer](docs/header-footer.md), [Language and dates](docs/language.md), [House style](docs/house-style.md)
 - [Templates](docs/README.md#templates): which one you need, and every setting of each
 - [Building blocks](docs/building-blocks.md): `span-row`, rules, callouts, key figures … for your own layouts
 - [The design](docs/design.md): the rules every template follows, and why

@@ -15,7 +15,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 
 - **Start one:** `swiss new thesis ~/Documents/thesis`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
-  language work the same in every template: [Settings and the look](../configure.md).
+  language work the same in every template: [Colour, type and spacing](../look.md) and [Language and dates](../language.md).
 - **Everyday tasks:** [How do I …?](../how-to.md#reports-and-theses)
 
 ## Example
@@ -90,6 +90,6 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `footnotes` | `"margin"` | |
 | `figure-placement` | `auto` | floating |
 | `draft` | `false` | |
-| `header` | `auto` | title and chapter, not on chapter openings; `none`, or [slots](../configure.md#header-and-footer) |
-| `footer` | `auto` | draft note and page number; `none`, or [slots](../configure.md#header-and-footer) |
-| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
+| `header` | `auto` | title and chapter, not on chapter openings; `none`, or [slots](../header-footer.md) |
+| `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
+| `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |

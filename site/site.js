@@ -66,10 +66,11 @@
     if (!terms.length) return [];
     var found = [];
     (window.SEARCH_INDEX || []).forEach(function (e) {
-      var h = (e.h + " " + e.p).toLowerCase(), x = e.x.toLowerCase(), score = 0;
+      var h = (e.h + " " + e.p).toLowerCase(), k = (e.k || "").toLowerCase(), x = e.x.toLowerCase(), score = 0;
       for (var i = 0; i < terms.length; i++) {
         var t = terms[i];
         if (h.indexOf(t) >= 0) score += 10;
+        else if (k.indexOf(t) >= 0) score += 8;   // the words a section is also known by
         else if (x.indexOf(t) >= 0) score += 1;
         else return;
       }
@@ -88,10 +89,22 @@
     active = i;
     if (links[i]) links[i].scrollIntoView({ block: "nearest" });
   }
+  // Before typing: what people look for first, so the box shows what exists.
+  function suggest() {
+    var s = window.SEARCH_SUGGEST || [];
+    if (!s.length) { list.hidden = true; return; }
+    list.innerHTML = '<li class="hint">Often looked for</li>' + s.map(function (e) {
+      return '<li><a role="option" href="' + root + e.u + '"><b>' + esc(e.h) + "</b></a></li>";
+    }).join("");
+    hits = s;
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    select(-1);
+  }
   function show() {
     var q = input.value.trim();
+    if (!q) { suggest(); return; }
     hits = search(q);
-    if (!q) { list.hidden = true; input.setAttribute("aria-expanded", "false"); return; }
     if (!hits.length) {
       list.innerHTML = '<li class="none">Nothing found for “' + esc(q) + '”. Try a setting such as accent or photo.</li>';
     } else {
@@ -106,7 +119,7 @@
     select(hits.length ? 0 : -1);
   }
   input.addEventListener("input", show);
-  input.addEventListener("focus", function () { if (input.value.trim()) show(); });
+  input.addEventListener("focus", show);
   input.addEventListener("keydown", function (ev) {
     var links = list.querySelectorAll("a");
     if (ev.key === "ArrowDown") { ev.preventDefault(); select(Math.min(active + 1, links.length - 1)); }
@@ -117,6 +130,36 @@
   document.addEventListener("click", function (ev) {
     if (!ev.target.closest(".search")) list.hidden = true;
   });
+
+  // ---- The page you are on, in view in the navigation -----------------------
+  var nav = document.getElementById("nav");
+  var current = nav && nav.querySelector('a[aria-current="page"]');
+  if (current && nav.scrollHeight > nav.clientHeight) {
+    var item = current.parentNode;
+    var below = item.offsetTop + item.offsetHeight - nav.clientHeight;
+    if (below > 0) nav.scrollTop = Math.min(item.offsetTop - 3 * 24, below + 3 * 24);
+  }
+
+  // ---- The section you are reading, marked in the navigation --------------
+  var subLinks = Array.prototype.slice.call(document.querySelectorAll("#nav .sub a"));
+  if (subLinks.length) {
+    var heads = subLinks.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
+    var ticking = false;
+    var mark_here = function () {
+      ticking = false;
+      var line = window.innerHeight / 3, k = -1;   // the upper third of the window
+      heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < line) k = i; });
+      // at the very end of the page, the last section
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) k = heads.length - 1;
+      subLinks.forEach(function (a, i) {
+        if (i === k) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+      });
+    };
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(mark_here); }
+    }, { passive: true });
+    mark_here();
+  }
 
   // "/" searches, "g" switches the grid (not while typing).
   document.addEventListener("keydown", function (ev) {

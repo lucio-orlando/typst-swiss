@@ -64,7 +64,7 @@ CV data, preview) happens in the browser. See
 ## Change the look
 
 The look is the same for every template: `accent:` and `tokens:` in the
-`#show:` line. More in [Settings and the look](configure.md).
+`#show:` line. More in [Colour, type and spacing](look.md).
 
 ### Change the accent colour
 
@@ -138,7 +138,7 @@ swiss style --accent "#007a5e" --logo ~/logo.svg --lang de --region ch
 ```
 
 Every new document uses it. See
-[One look for all your documents](configure.md#one-look-for-all-your-documents).
+[One look for all your documents](house-style.md).
 
 ### Change my house style
 
@@ -159,7 +159,7 @@ For any template:
 
 Every template has a header and a footer with three slots: left, middle
 and right. All the details:
-[Header and footer](configure.md#header-and-footer).
+[Header and footer](header-footer.md).
 
 ### Put a logo in the header
 
@@ -216,7 +216,7 @@ today's date.
 `swiss style --logo ~/logo.svg`: every new document then shows it in its
 place (title page, letterhead, title slide), and `logo` works in every
 header and footer. See
-[One look for all your documents](configure.md#one-look-for-all-your-documents).
+[One look for all your documents](house-style.md).
 
 ### Put the logo on every slide
 

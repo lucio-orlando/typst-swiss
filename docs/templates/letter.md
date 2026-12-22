@@ -18,7 +18,7 @@ address. The letter body runs in columns 1–9.
 
 - **Start one:** `swiss new letter ~/Documents/letter`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
-  language work the same in every template: [Settings and the look](../configure.md).
+  language work the same in every template: [Colour, type and spacing](../look.md) and [Language and dates](../language.md).
 - **Everyday tasks:** [How do I …?](../how-to.md#letters)
 
 ## Example
@@ -73,9 +73,9 @@ Dear Ms Beispiel
 | `window` | `"right"` | `"right"` or `"left"` |
 | `window-geometry` | `(:)` | overrides `top`, `left`, `width`, `height`, `ref`, `column` |
 | `fold-marks` | `true` | fold marks at 105 and 210 mm |
-| `header` | `auto` | the follow-up pages: recipient, date and page number, from page 2; `none`, or [slots](../configure.md#header-and-footer) such as `(left: logo)` |
-| `footer` | `auto` | name and subject, from two pages on; `none`, or [slots](../configure.md#header-and-footer), e.g. your address |
-| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
+| `header` | `auto` | the follow-up pages: recipient, date and page number, from page 2; `none`, or [slots](../header-footer.md) such as `(left: logo)` |
+| `footer` | `auto` | name and subject, from two pages on; `none`, or [slots](../header-footer.md), e.g. your address |
+| `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |
 
 ## Window geometry
 

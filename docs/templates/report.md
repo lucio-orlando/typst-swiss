@@ -18,7 +18,7 @@ figures and tables, appendix.
 
 - **Start one:** `swiss new report ~/Documents/report`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
-  language work the same in every template: [Settings and the look](../configure.md).
+  language work the same in every template: [Colour, type and spacing](../look.md) and [Language and dates](../language.md).
 - **Everyday tasks:** [How do I …?](../how-to.md#reports-and-theses)
 
 ## Example
@@ -86,9 +86,9 @@ figures and tables, appendix.
 | `footnotes` | `"page"` | `"page"` or `"margin"` (footnotes become sidenotes) |
 | `two-sided` | `false` | mirrored margins for printing; margin column on the outside |
 | `draft` | `false` | line numbers, visible `todo`s, "Draft" in the footer |
-| `header` | `auto` | title and chapter, from page 2; `none`, or [slots](../configure.md#header-and-footer) such as `(left: logo)` |
-| `footer` | `auto` | draft note and page number; `none`, or [slots](../configure.md#header-and-footer) |
-| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
+| `header` | `auto` | title and chapter, from page 2; `none`, or [slots](../header-footer.md) such as `(left: logo)` |
+| `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
+| `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |
 
 The appendix can also be switched on manually: `#show: appendix` anywhere
 in the document.

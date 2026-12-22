@@ -163,7 +163,7 @@ The CV form with the grid shown is at the [top of the README](../README.md).
   right) with buttons that insert the logo, the page number, the chapter,
   the title or the date, a switch for the first page, and "Empty" to leave
   a slot blank. A red mark shows what is set in the file; "Reset"
-  goes back to the default. **Design** edits the [tokens](configure.md#all-tokens) as a
+  goes back to the default. **Design** edits the [tokens](look.md#all-tokens) as a
   form: the four type sizes, base unit, gutter, margins, grey, rule
   weights (Light, Regular, Strong or your own), hyphenation, figures,
   emphasis, links and the list marker. Values that break the rules
