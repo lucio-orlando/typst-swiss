@@ -531,6 +531,44 @@ dossier_args() { # dossier_args <source> [<root>] [<output pdf>]
   DARGS=(--input "swiss-pages=$(pages_json "${2:-$dir}" "$dir" "${3:-${1%.typ}.pdf}")")
 }
 
+# Text of a PDF (pdftotext, or PDFKit on macOS); empty when neither is there.
+pdf_text() {
+  if command -v pdftotext >/dev/null 2>&1; then pdftotext -q "$1" - 2>/dev/null
+  elif [ "$(uname -s)" = Darwin ] && command -v osascript >/dev/null 2>&1; then
+    osascript -l JavaScript -e 'ObjC.import("PDFKit"); function run(a) {
+      var d = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(a[0]));
+      return d ? d.string.js || "" : "" }' "$1" 2>/dev/null
+  fi
+}
+can_read_pdf_text() {
+  command -v pdftotext >/dev/null 2>&1 || { [ "$(uname -s)" = Darwin ] && command -v osascript >/dev/null 2>&1; }
+}
+# After a dossier build: what a job portal will say about the file.
+DOSSIER_MAX_MB="${SWISS_MAX_MB:-5}"
+dossier_report() { # dossier_report <source> <pdf>
+  local pdf="$2" dir size f big
+  dir="$(abs_path "$(dirname "$1")")"
+  size="$(wc -c < "$pdf" | tr -d ' ')"
+  if [ "$size" -gt $((DOSSIER_MAX_MB * 1024 * 1024)) ]; then
+    warn "$(basename "$pdf") is $((size / 1024 / 1024)) MB; many job portals accept only $DOSSIER_MAX_MB MB."
+    big="$(find "$dir" -maxdepth 4 -name '.*' -prune -o -type f -name '*.pdf' -print \
+      | while IFS= read -r f; do
+          [ "$f" = "$pdf" ] || printf '%s\t%s\n' "$(wc -c < "$f" | tr -d ' ')" "$f"
+        done | sort -rn | head -n 3)"
+    while IFS="$(printf '\t')" read -r size f; do
+      if [ -n "$f" ]; then say "         ${G}$((size / 1024)) KB${N}  ${f#"$dir"/}"; fi
+    done <<< "$big"
+    say "         ${G}scan documents at 150–200 dpi in greyscale, or compress them before adding them${N}"
+  fi
+  can_read_pdf_text || return 0
+  while IFS= read -r f; do
+    [ "$f" = "$pdf" ] && continue
+    if [ -z "$(pdf_text "$f" | tr -d '[:space:]' | head -c 20)" ]; then
+      warn "${f#"$dir"/} has no text (a scan?): job portals cannot read it — run it through OCR (e.g. ocrmypdf) if they need to."
+    fi
+  done < <(find "$dir" -maxdepth 4 -name '.*' -prune -o -type f -name '*.pdf' -print | sort)
+}
+
 # Hidden helper for swiss ui and swiss edit: swiss __pages <folder> [<root>] [<skip pdf>]
 cmd_pages() {
   [ $# -ge 1 ] && [ -d "$1" ] || die "usage: swiss __pages <folder> [<root>] [<skip pdf>]"
@@ -588,6 +626,15 @@ cmd_apply() {
     cp "$(dirname "$data")/$photo" "$dest/"
     sed 's#^  // photo: path(data.photo),#  photo: path(data.photo),#' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
   fi
+  # A signature image next to the CV data goes under the letter.
+  local sig
+  for sig in signature.png signature.jpg signature.svg; do
+    if [ -f "$(dirname "$data")/$sig" ]; then
+      cp "$(dirname "$data")/$sig" "$dest/"
+      sed "s#^  // signature: image(\"signature.png\", height: 12mm),#  signature: image(\"$sig\", height: 12mm),#" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      break
+    fi
+  done
   sed -e "s#Company Ltd#$(sed_text "$company")#g" \
       -e "s#lang: \"en\"#lang: \"$lang\"#" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
   if [ -n "$position" ]; then
@@ -634,7 +681,12 @@ compile_like() {
   shift "$NSHIFT"
   dossier_args "$SRC"
   case "$mode" in
-    build) typst compile --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} "$SRC" "$@" && info "${SRC%.typ}.pdf" ;;
+    build)
+      typst compile --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} "$SRC" "$@" || return 1
+      info "${SRC%.typ}.pdf"
+      # A dossier built to its default name: size and readability.
+      if [ ${#DARGS[@]} -gt 0 ] && [ $# -eq 0 ]; then dossier_report "$SRC" "$(abs_path "${SRC%.typ}.pdf")"; fi
+      ;;
     watch)
       # Page counts are taken once: restart after adding a document.
       exec typst watch --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} "$SRC" "$@" ;;

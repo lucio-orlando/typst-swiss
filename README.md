@@ -551,6 +551,19 @@ Dear Ms Beispiel
 The text of your letter.
 ```
 
+**Signature.** Put a `signature.png` (or `.jpg`, `.svg`) next to your CV
+data: `swiss apply` copies it and sets it under the letter.
+
+**Before you send it**, `swiss build` checks what a job portal will see:
+
+- **File size.** Above 5 MB it names the largest documents, because many
+  portals accept no more. Scan at 150–200 dpi in greyscale, or compress the
+  scans first. Set another limit with `SWISS_MAX_MB=10 swiss build`.
+- **Scans without text.** A scanned reference is an image: portals that read
+  the text get nothing from it. `swiss build` lists such documents; run them
+  through OCR (for example [ocrmypdf](https://ocrmypdf.readthedocs.io)) if it
+  matters. The check uses `pdftotext`, or PDFKit on macOS.
+
 **Page counts.** Typst cannot tell how many pages a PDF has. `swiss build`,
 `watch`, `ui` and `edit` count them for you. With a plain `typst compile`,
 give the number yourself: `pages: 2`, or `pages: (1, 3)` for single pages.

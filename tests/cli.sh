@@ -217,6 +217,7 @@ sections:
       - {date: "2024", title: Job}
 YAML
 cp "$REPO/examples/cv/photo.svg" "$TMP/cv/photo.svg"
+cp "$REPO/examples/cv/photo.svg" "$TMP/cv/signature.svg"
 cd "$TMP" || exit 1
 run apply;                  expect_fail "apply needs a company"
 run apply "Nope AG" --cv "$TMP/missing";  expect_fail "apply needs CV data"
@@ -226,11 +227,25 @@ check "apply folder named after the company" '[ -f "$D/main.typ" ] && [ -d "$D/d
 check "apply copies data and photo" '[ -f "$D/data.yaml" ] && [ -f "$D/photo.svg" ]'
 check "apply fills in company, position and language" 'grep -q "company: \"Müller & Co AG\"" "$D/main.typ" && grep -q "position: \"Entwickler\"" "$D/main.typ" && grep -q "lang: \"de\"" "$D/main.typ"'
 check "apply enables the photo" 'grep -q "^  photo: path(data.photo)," "$D/main.typ"'
+check "apply copies and enables the signature" '[ -f "$D/signature.svg" ] && grep -q "^  signature: image(\"signature.svg\"" "$D/main.typ"'
 run apply "Müller & Co AG" --cv cv/data-de.yaml; expect_fail "apply refuses an existing folder"
 run apply "X" --cv cv/data-de.yaml --lang xx;     expect_fail "apply rejects an unknown language"
 cp "$REPO/examples/worksheet/worksheet.pdf" "$D/documents/diploma.pdf"
 sed 's#^    // (title: "Diploma"#    (title: "Diploma"#' "$D/main.typ" > "$D/main.tmp" && mv "$D/main.tmp" "$D/main.typ"
 run build "$D";             expect_ok "dossier builds with counted pages"
+check "no warnings for a small dossier with text" '! printf "%s" "$OUT" | grep -q "note:"'
+OUT="$(SWISS_MAX_MB=0 "$SWISS" build "$D" 2>&1)"; CODE=$?
+expect_out "dossier warns about the file size" "many job portals accept only 0 MB"
+expect_out "and names the largest document" "documents/diploma.pdf"
+printf '#set page(margin: 0pt)\n#image("photo.svg", width: 100%%)\n' > "$D/scan.typ"
+typst compile "$D/scan.typ" "$D/documents/scan.pdf" 2>/dev/null; rm -f "$D/scan.typ"
+OUT="$("$SWISS" build "$D" 2>&1)"; CODE=$?
+if [ -n "$(command -v pdftotext)" ] || [ "$(uname -s)" = Darwin ]; then
+  expect_out "dossier warns about a document without text" "documents/scan.pdf has no text"
+else
+  printf '  skip  scan warning: no pdftotext\n'
+fi
+rm -f "$D/documents/scan.pdf"
 run __pages "$D"
 expect_out "dossier has letter, contents, CV and both diploma pages" '"/main.pdf": 5'
 OUT="$(typst compile --font-path "$REPO/fonts" "$D/main.typ" "$TMP/plain.pdf" 2>&1)"; CODE=$?
