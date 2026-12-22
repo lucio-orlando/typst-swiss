@@ -21,11 +21,10 @@ grid shown. Prefer a text editor? Every document is a plain `.typ` file.
 1. [What is this?](#what-is-this)
 2. [What you can make](#what-you-can-make)
 3. [Quick start](#quick-start)
-4. [How a document works](#how-a-document-works)
-5. [Common tasks](#common-tasks)
-6. [Templates](#templates)
-7. [The `swiss` command](#the-swiss-command)
-8. [More](#more): every setting, building blocks, the design, the editors,
+4. [Find your way](#find-your-way)
+5. [Templates](#templates)
+6. [The `swiss` command](#the-swiss-command)
+7. [More](#more): every setting, building blocks, the design, the editors,
    installation, troubleshooting, contributing
 
 ---
@@ -186,160 +185,32 @@ lets you pick a template first. See [`swiss ui`](docs/cli.md#swiss-ui--editor-in
 
 ### 4. Next steps
 
-- Read [How a document works](#how-a-document-works) to understand the
-  file you just edited (five minutes).
+- Read [How a document works](docs/basics.md) to understand the file you
+  just edited (five minutes).
 - Uncomment the options in the starter file: every template lists its
   most useful settings there as `// comments`.
-- Look up a template in the [template reference](docs/README.md#templates) for
-  all its settings.
+- Look for what you want to do in [How do I …?](docs/how-to.md), and for
+  every setting of your template in the [template reference](docs/README.md#templates).
 
 ---
 
-## How a document works
+## Find your way
 
-Every document is a folder with a `main.typ` file (and sometimes a few
-more, like `data.yaml` for the CV or a photo). A `main.typ` has three
-parts:
-
-```typst
-#import "@local/swiss:0.1.0": *        // 1. load the library
-
-#show: report.with(                    // 2. choose a template and fill in its settings
-  title: "Grids and Legibility",
-  authors: ("Max Muster",),
-  date: auto,                          //    auto = today
-  accent: rgb("#0055a4"),              //    blue instead of red
-)
-
-= Introduction                         // 3. your content
-The grid gives every page the *same* order.
-```
-
-1. **The import line** loads typst-swiss. `swiss new` writes it for you.
-2. **The `#show:` line** picks the template (`report`, `cv`, `letter`, …)
-   and its settings, written as `name: value,`. All settings are optional;
-   leave out what you do not need. Lines starting with `//` are comments:
-   remove the `//` to switch an option on.
-3. **Everything after it** is your content, written in Typst markup.
-
-### Writing text
-
-The few things you need most:
-
-| You write | You get |
+| You want to … | Read |
 |---|---|
-| `= Heading`, `== Subheading` | headings (numbered in reports and theses) |
-| a blank line | a new paragraph |
-| `*bold*` | **bold** |
-| `_highlight_` | text in the accent colour (this design uses colour instead of italics) |
-| `- item` / `+ item` | bullet list / numbered list |
-| `\` at the end of a line | line break |
-| `#link("https://example.com")[a link]` | a clickable link |
-| `#image("photo.jpg", width: 50%)` | an image from the document folder |
-| `#footnote[More detail.]` | a footnote |
-| `$a^2 + b^2 = c^2$` | maths |
-| `@muster2024` | a citation, with a bibliography file |
-| `name\@example.com` | an e-mail address in the text (a bare `@` starts a citation) |
-| `// note to self` | a comment, not printed |
+| understand the file you write in | [How a document works](docs/basics.md): five minutes |
+| do something specific: change the colour, add a photo, cite sources, make a German CV, hand in a PDF/A … | [How do I …?](docs/how-to.md) |
+| know what you can change, and where | [Settings and the look](docs/configure.md) |
+| find the right template, or every setting of one | [Templates](docs/README.md#templates) |
+| fix an error | [Troubleshooting](docs/troubleshooting.md) |
 
-The [Typst documentation](https://typst.app/docs/reference/syntax/) has
-the full syntax: tables, figures, maths and more.
-
-### Settings: values you will see
-
-| Value | Meaning |
-|---|---|
-| `"text"` | a piece of text, read as markup: `"*Bold* name"` works |
-| `[text]` | content, can hold anything: `[Line one \ Line two]` |
-| `auto` | let the template decide (e.g. `date: auto` is today) |
-| `none` | switch off (e.g. `footer: none`) |
-| `true` / `false` | on / off |
-| `("a", "b")` | a list; a list with one item needs a comma: `("a",)` |
-| `(Client: "Muster AG", Year: "2026")` | pairs of label and value |
-| `path("logo.svg")` | a file next to your `main.typ`, for logos, photos and bibliographies (see below) |
-| `rgb("#0055a4")` | a colour |
-| `12mm`, `9pt`, `50%` | lengths |
-
-**Files you pass to a template** (`photo`, `logo`, `bibliography`) are
-written as `path("photo.jpg")`, not just `"photo.jpg"`. A plain string
-would be looked up inside the library instead of in your folder. The
-templates stop with a clear message if you forget.
-
----
-
-## Common tasks
-
-**Change the accent colour**
+A few things people do first:
 
 ```typst
-#show: cv.with(data: data, accent: rgb("#0055a4"))
+#show: cv.with(data: data, accent: rgb("#0055a4"))        // another accent colour
+#show: letter.with(…, tokens: (lang: "de", region: "ch")) // German, Swiss quotes «…»
+#show: report.with(…, tokens: (size: (body: 10pt)))       // larger text
 ```
-
-**Write in German, French or Italian.** Labels, dates, quotes and
-hyphenation follow:
-
-```typst
-#show: letter.with(…, tokens: (lang: "de", region: "ch"))   // «Swiss quotes», 12. März 2026
-```
-
-**Bigger or smaller text**
-
-```typst
-#show: report.with(…, tokens: (size: (body: 10pt)))
-```
-
-**Add a photo or logo**
-
-```typst
-#show: cv.with(data: data, photo: path("photo.jpg"))
-#show: report.with(…, logo: path("logo.svg"))
-```
-
-**A two-column CV** (photo, contact and short sections in a narrow
-column): put those sections under `sidebar:` instead of `sections:` in
-`data.yaml`. See [`cv`](docs/templates/cv.md).
-
-**Something no template covers**
-
-```sh
-swiss new blank ~/Documents/programme
-```
-
-This gives you the page, fonts and headings without a fixed structure. You
-arrange the content with [building blocks](docs/building-blocks.md) such as
-`span-row((8, [text]), (4, [note]))`: 8 grid columns for the text, 4 for
-the note. Add `show-grid: true` to see the columns while you work. See
-[`swiss`](docs/templates/swiss.md).
-
-**Split a long document into several files**
-
-```typst
-#include "chapters/introduction.typ"
-#include "chapters/method.typ"
-```
-
-The `thesis` starter is already set up like this.
-
-**Citations and a bibliography.** Put your sources in a `.bib` file
-(exported from Zotero, Citavi, Mendeley …), then cite them as `@key`:
-
-```typst
-#show: thesis.with(…, bibliography: path("refs.bib"), citation-style: "apa")
-```
-
-**One look for all your documents**: see
-[Overriding tokens](docs/design.md#overriding-tokens-per-document).
-
-**A PDF for archiving or submission** (PDF/A, often required for theses):
-
-```sh
-swiss build --pdf-standard a-2b
-```
-
-**Images of the pages** (e.g. for a website): `swiss png --ppi 200`.
-
-**The solution sheet of a worksheet**:
-`swiss build main.typ solutions.pdf --input solutions=true`.
 
 ---
 
@@ -402,9 +273,12 @@ Everything about the command and the two editors is in [the CLI reference](docs/
 
 ## More
 
-- [Templates](docs/README.md#templates): every setting of every template
+- [How a document works](docs/basics.md): the file you write in, writing text, values
+- [How do I …?](docs/how-to.md): short answers for everyday tasks
+- [Settings and the look](docs/configure.md): what you can change, where, and all design tokens
+- [Templates](docs/README.md#templates): which one you need, and every setting of each
 - [Building blocks](docs/building-blocks.md): `span-row`, rules, callouts, key figures … for your own layouts
-- [The design](docs/design.md): the rules, the tokens, and how to change them for all your documents
+- [The design](docs/design.md): the rules every template follows, and why
 - [The `swiss` command](docs/cli.md): every command, `swiss ui`, `swiss edit`, completion in other editors
 - [Installation in detail](docs/install.md): updating, fonts, the Typst web app
 - [Troubleshooting](docs/troubleshooting.md)

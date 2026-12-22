@@ -67,7 +67,7 @@ python3 site/build.py --serve     # build into _site/ and open http://127.0.0.1:
 A new page goes into `NAV` in `site/build.py`. Links between the Markdown
 files become links between the pages, links to other files point to
 GitHub, and a broken link or anchor stops the build. Every row of a
-`| Parameter |` table gets its own anchor (`#setting-photo`) and its own
+`| Setting |` table gets its own anchor (`#setting-photo`) and its own
 search entry.
 
 On every push to `main` that changes the docs, the `pages` workflow builds

@@ -2,17 +2,21 @@
 
 # `swiss` — free document, from scratch
 
-> All templates work the same way: `#show: name.with(settings)`, then the
-> content. Every setting is optional. Strings from parameters or YAML are
-> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
-> passed as `path("…")`.
-
 For anything the other templates do not cover (programme, flyer, price
 list, notes, invitation …): `swiss` sets up the page, the grid, the four
 type sizes, the colours, headings, tables, code and footnotes, and leaves
 the layout to you. You build it from the [building blocks](../building-blocks.md).
 `swiss new blank <dir>` starts one, with a short tour of the blocks to
 delete.
+
+| A programme |
+|---|
+| ![a programme](../blank-1.png) |
+
+- **Start one:** `swiss new blank ~/Documents/programme`, then `swiss watch --open` in that folder.
+- **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
+  language work the same in every template: [Settings and the look](../configure.md).
+- **Everyday tasks:** [How do I …?](../how-to.md#text-pictures-and-tables)
 
 ## Example
 
@@ -40,7 +44,7 @@ to 12. Without a title there is no head, and the page starts empty.
 
 ## Settings
 
-| Parameter | Default | |
+| Setting | Default | What it does |
 |---|---|---|
 | `title`, `subtitle` | `none` | with a title, a head opens the document (accent rule, title, subtitle) |
 | `author`, `date` | `none` | shown under the title; `date: auto` is today |
@@ -53,4 +57,4 @@ to 12. Without a title there is no head, and the page starts empty.
 | `footer` | `auto` | title, author and page number (from 2 pages); `none` or your own content |
 | `page-numbers` | `"1 / 1"` | `"1 / 1"`, `"1"` or `none` |
 | `show-grid` | `false` | draw the column and baseline grid |
-| `tokens`, `accent` | | |
+| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |

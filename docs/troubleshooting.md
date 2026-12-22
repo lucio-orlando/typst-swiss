@@ -2,36 +2,91 @@
 
 # Troubleshooting
 
-**`swiss: command not found`**
+Start with `swiss doctor`: it checks Typst, the fonts, the library and the
+command, and says what to do for each problem. The most common messages
+and their fixes follow; search (`/`) finds them by their wording.
+
+## Installing
+
+### `swiss: command not found`
+
 `~/.local/bin` is not on your `PATH`. Run
 `~/projects/typst-swiss/bin/swiss install` again: it prints the line to
 add to `~/.zshrc` or `~/.bashrc`. Then open a new terminal.
 
-**`error: package not found (searched for @local/swiss:0.1.0)`**
-The library is not installed for Typst, or the version in the import line
-does not match. Run `swiss install`, then `swiss doctor`, and compare the
-version it shows with your import line.
+### `package not found (searched for @local/swiss:0.1.0)`
 
-**`cv: pass the photo as path("photo.jpg") …`**
-Files given to a template must be written as `path("photo.jpg")`, not
-`"photo.jpg"` (see [Settings](../README.md#settings-values-you-will-see)).
+The library is not installed for Typst, or not in the version your
+document names in its first line. Run `swiss install`, then
+`swiss doctor`: it lists the installed versions. Either install them, or
+change the version in the import line to one that is installed (see
+[Updates and versions](how-to.md#updates-and-versions)).
 
-**`error: file not found (searched at …/photo.jpg)`**
-The file is not where the path says. Paths are relative to the `.typ`
-file in which `path(..)` is written.
+### `package manifest contains mismatched version`
 
-**``error: label `<example.ch>` does not exist in the document``**
+A package folder holds another version than its name says, usually an old
+link to the repo. `swiss install` replaces it.
+
+## Building
+
+### `cv: pass the photo as path("photo.jpg") …`
+
+Files given to a template are written as `path("photo.jpg")`, not
+`"photo.jpg"`: a plain string would be looked up inside the library (see
+[Values you will see in settings](basics.md#values-you-will-see-in-settings)).
+
+### `file not found (searched at …/photo.jpg)`
+
+The file is not where the path says. Paths are relative to the `.typ` file
+in which `path(..)` is written; check the spelling, including upper and
+lower case.
+
+### ``label `<example.ch>` does not exist in the document``
+
 An e-mail address in your text: in markup, `@` starts a reference. Write
-`name\@example.com`. A value that is only an address (like the CV
-contact `Email: max@example.ch`) works as it is.
+`name\@example.com`. A value that is only an address (like the CV contact
+`Email: max@example.ch`) works as it is.
 
-**The PDF does not update.** Is `swiss watch` still running? Typst errors
-appear in that terminal; the PDF keeps the last good version until the
-error is fixed. `swiss edit` marks errors in the margin.
+### `tokens: sizes must grow …` and other `tokens:` messages
 
-**The fonts look different from the screenshots.** You probably called
-`typst` directly without the bundled fonts. Use `swiss build`, or see
-[Fonts](install.md#fonts).
+A design value breaks one of the [design rules](design.md): sizes that do
+not grow from small to display, equal left and right margins, a misspelt
+token. The message says what to change. To break the rule on purpose, add
+`strict: false` to the tokens.
 
-**Something else.** `swiss doctor` checks Typst, the fonts, the package
-link and the CLI, and says what to do for each problem.
+### `dossier: the page count of "…" is unknown`
+
+Typst cannot count the pages of a PDF itself. Build an application with
+`swiss build` (or `watch`, `ui`, `edit`), which counts them, or give the
+number in the document list: `pages: 2`.
+
+### `unexpected argument` or `unknown variable`
+
+A setting name is misspelt, or belongs to another template. Each template
+page lists its settings; `swiss edit` and `swiss ui` only offer the ones
+that exist.
+
+## The PDF
+
+### The PDF does not update
+
+Is `swiss watch` still running? Errors appear in that terminal; the PDF
+keeps the last good version until the error is fixed. `swiss edit` marks
+errors in the margin, `swiss ui` underlines them in the text.
+
+### The fonts look different from the screenshots
+
+You probably called `typst` directly, without the bundled fonts. Use
+`swiss build`, or run `swiss fonts install` once so plain `typst` finds
+Inter too (see [Fonts](install.md#fonts)).
+
+### The application PDF is too large for the job portal
+
+`swiss build` names the largest documents. Scan at 150–200 dpi in
+greyscale, or compress the scans, before adding them (see
+[Before you send it](templates/dossier.md#before-you-send-it)).
+
+### A document changed its look after an update
+
+It imports the development version. Change its first line to a release
+(`@local/swiss:0.1.0`); `swiss doctor` lists the installed ones.

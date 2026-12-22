@@ -2,11 +2,6 @@
 
 # `dossier` — job application
 
-> All templates work the same way: `#show: name.with(settings)`, then the
-> content. Every setting is optional. Strings from parameters or YAML are
-> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
-> passed as `path("…")`.
-
 In Switzerland you usually send an application as one PDF: the cover
 letter, the CV, then your references (Arbeitszeugnisse) and diplomas. The
 `dossier` template builds exactly that from the `data.yaml` of your CV:
@@ -22,7 +17,15 @@ letter, the CV, then your references (Arbeitszeugnisse) and diplomas. The
 Every part is a bookmark in the PDF, and nothing is hyphenated, because job
 portals read the whole file.
 
-![dossier](../dossier-2.png)
+
+| Cover letter | Contents | CV |
+|---|---|---|
+| ![cover letter](../dossier-1.png) | ![contents](../dossier-2.png) | ![cv](../dossier-3.png) |
+
+- **Start one:** `swiss apply "Company"` in your CV folder (see [Start an application](#start-an-application)).
+- **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
+  language work the same in every template: [Settings and the look](../configure.md).
+- **Everyday tasks:** [How do I …?](../how-to.md#job-applications)
 
 ## Start an application
 
@@ -84,7 +87,7 @@ give the number yourself: `pages: 2`, or `pages: (1, 3)` for single pages.
 
 ## Settings
 
-| Parameter | Default | |
+| Setting | Default | What it does |
 |---|---|---|
 | `data`, `photo` | | the CV data and photo, as for `cv` |
 | `company`, `position` | `none` | for the subject and the contents page |
@@ -97,4 +100,4 @@ give the number yourself: `pages: 2`, or `pages: (1, 3)` for single pages.
 | `documents` | `()` | `(title:, file: path(..), pages: auto \| n \| (1, 3))` each |
 | `contents` | `true` | the contents page after the letter |
 | `cv-options` | `(:)` | options for `cv`, e.g. `(dates: "inline")` for job portals |
-| `tokens`, `accent` | | for all parts |
+| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); for all parts |

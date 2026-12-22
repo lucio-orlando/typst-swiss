@@ -2,14 +2,21 @@
 
 # `summary` — exam summary
 
-> All templates work the same way: `#show: name.with(settings)`, then the
-> content. Every setting is optional. Strings from parameters or YAML are
-> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
-> passed as `path("…")`.
+Small, dense type in two or three columns, to get a whole course onto a
+few pages for the exam.
 
-Two columns (6 grid columns each), dense typography with its own default
+**Layout.** Two columns (6 grid columns each), dense typography with its own default
 sizes (`6.5 / 7.5 / 9 / 16 pt`), narrower margins, no title page, just a
 header strip.
+
+| Two columns |
+|---|
+| ![two columns](../summary-1.png) |
+
+- **Start one:** `swiss new summary ~/Documents/summary`, then `swiss watch --open` in that folder.
+- **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
+  language work the same in every template: [Settings and the look](../configure.md).
+- **Everyday tasks:** [How do I …?](../how-to.md#text-pictures-and-tables)
 
 ## Example
 
@@ -24,7 +31,7 @@ header strip.
 
 ## Settings
 
-| Parameter | Default | |
+| Setting | Default | What it does |
 |---|---|---|
 | `title`, `subtitle`, `author` | `none` | |
 | `date` | `auto` | |
@@ -34,4 +41,4 @@ header strip.
 | `column-rule` | `false` | hair rule in the middle of each column gutter |
 | `column-break` | `false` | every `=` heading starts a new column |
 | `toc` | `false` | compact table of contents at the start |
-| `tokens`, `accent` | | merged over the compact defaults |
+| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); merged over the compact defaults |

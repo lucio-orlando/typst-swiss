@@ -28,19 +28,30 @@ GITHUB = "https://github.com/lucio-orlando/typst-swiss"
 TEMPLATES = ["swiss", "cv", "dossier", "report", "thesis", "letter", "summary",
              "slides", "poster", "onepager", "worksheet"]
 # (group label, [(source, label in the navigation)])
+TEMPLATE_NAMES = {"swiss": "Free layout", "cv": "CV", "dossier": "Job application",
+                  "report": "Report", "thesis": "Thesis", "letter": "Letter",
+                  "summary": "Exam summary", "slides": "Slides", "poster": "Poster",
+                  "onepager": "One-pager", "worksheet": "Worksheet"}
+NAV_ORDER = ["cv", "dossier", "letter", "report", "thesis", "summary", "slides",
+             "poster", "onepager", "worksheet", "swiss"]
 NAV = [
-    (None, [("README.md", "Start")]),
-    ("Templates", [("docs/README.md", "Overview")]
-     + [("docs/templates/%s.md" % t, t) for t in TEMPLATES]),
+    (None, [("README.md", "Start"),
+            ("docs/basics.md", "How a document works"),
+            ("docs/how-to.md", "How do I …?"),
+            ("docs/configure.md", "Settings and the look")]),
+    ("Templates", [("docs/README.md", "Which one?")]
+     + [("docs/templates/%s.md" % t, TEMPLATE_NAMES[t]) for t in NAV_ORDER]),
     ("Reference", [("docs/building-blocks.md", "Building blocks"),
-                   ("docs/design.md", "The design"),
                    ("docs/cli.md", "The swiss command"),
+                   ("docs/design.md", "The design"),
                    ("docs/install.md", "Installation"),
                    ("docs/troubleshooting.md", "Troubleshooting"),
                    ("docs/contributing.md", "Contributing"),
                    ("CHANGELOG.md", "Changelog")]),
 ]
 PAGES = [src for _, items in NAV for src, _ in items]
+# Pages whose "On this page" lists every subsection: the question pages.
+FULL_TOC = {"docs/how-to.md", "docs/troubleshooting.md"}
 IMAGE = re.compile(r"\.(png|jpe?g|svg|gif|webp)$", re.I)
 
 
@@ -261,6 +272,7 @@ class Page:
         self.links = []      # (href as written, resolved page out, anchor)
         self.sections = []   # (heading, id, text) for the search index
         self.settings = []   # (name, id, text): rows of the settings tables
+        self.toc = []        # (id, title html) of the sections
         self.title = label
 
     def anchor_id(self, text):
@@ -338,7 +350,8 @@ class Site:
         if kind == "table":
             rows = b[1]
             head, body = rows[0], rows[1:]
-            only_images = all(re.fullmatch(r"(!\[[^\]]*\]\([^)\s]+\)\s*)*", c) for r in body for c in r)
+            pic = r"(\[!\[[^\]]*\]\([^)\s]+\)\]\([^)\s]+\)|!\[[^\]]*\]\([^)\s]+\))"
+            only_images = all(re.fullmatch(r"(%s\s*)*" % pic, c) for r in body for c in r)
             if only_images:
                 figs = []
                 caption = ""
@@ -350,7 +363,7 @@ class Site:
                         figs.append("<figure>%s%s</figure>" % (inline(cell, link), cap))
                 return '<div class="gallery">%s</div>' % "".join(figs)
             th = "".join("<th>%s</th>" % inline(c, link) for c in head)
-            settings = head[0].strip() == "Parameter"
+            settings = head[0].strip() in ("Setting", "Parameter")
             trs = []
             for r in body:
                 cells = "".join("<td>%s</td>" % inline(c, link) for c in r)
@@ -407,7 +420,26 @@ class Site:
             body_html = self.blocks_html(page, body)
             parts.append('<section aria-labelledby="%s"><h2 id="%s">%s</h2><div class="body">%s</div></section>'
                          % (hid, hid, inline(head[2], link), body_html))
-            page.sections.append((plain(head[2]), hid, strip_tags(body_html)))
+            # Each subsection is found on its own (the questions of the how-to).
+            pieces = re.split(r'<h3 id="([^"]+)">(.*?)</h3>', body_html)
+            page.sections.append((plain(head[2]), hid, strip_tags(pieces[0]) if len(pieces) > 1 else strip_tags(body_html)))
+            subs = []
+            for j in range(1, len(pieces), 3):
+                page.sections.append((strip_tags(pieces[j + 1]).strip(), pieces[j], strip_tags(pieces[j + 2])))
+                subs.append((pieces[j], pieces[j + 1]))
+            page.toc.append((hid, inline(head[2], link), subs))
+        full = page.src in FULL_TOC
+        if len(page.toc) >= 4 or (full and page.toc):
+            if full:
+                items = "".join('<li><a class="group" href="#%s">%s</a><ul>%s</ul></li>' % (
+                    i, t, "".join('<li><a href="#%s">%s</a></li>' % s for s in subs)) for i, t, subs in page.toc)
+                cls = "toc full"
+            else:
+                items = "".join('<li><a href="#%s">%s</a></li>' % (i, t) for i, t, _ in page.toc)
+                cls = "toc"
+            nav = '<nav class="%s" aria-label="On this page"><p>On this page</p><ul>%s</ul></nav>' % (cls, items)
+            k = 1 if parts and parts[0].startswith('<div class="intro') else 0
+            parts.insert(k, nav)
         return parts
 
     def render_home(self, page, blocks):

@@ -2,17 +2,21 @@
 
 # `thesis` — Bachelor, Master or Matura thesis
 
-> All templates work the same way: `#show: name.with(settings)`, then the
-> content. Every setting is optional. Strings from parameters or YAML are
-> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
-> passed as `path("…")`.
-
 The report layout with everything a submission needs: a title page with
 programme, supervisors and examiners; roman-numbered front matter
 (abstracts in several languages, acknowledgements, contents, lists,
 abbreviations); chapters that open on a new page with a large number;
 sidenotes by default; floating figures; bibliography; appendix A, B, …; and
 a declaration of originality with signature lines (texts in en/de/fr/it).
+
+| Title page | Chapter | Notes in the margin |
+|---|---|---|
+| ![title page](../thesis-1.png) | ![chapter](../thesis-5.png) | ![notes in the margin](../thesis-7.png) |
+
+- **Start one:** `swiss new thesis ~/Documents/thesis`, then `swiss watch --open` in that folder.
+- **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
+  language work the same in every template: [Settings and the look](../configure.md).
+- **Everyday tasks:** [How do I …?](../how-to.md#reports-and-theses)
 
 ## Example
 
@@ -38,7 +42,9 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 
 ## Settings
 
-| Parameter | Default | |
+### Title page
+
+| Setting | Default | What it does |
 |---|---|---|
 | `title`, `subtitle`, `short-title` | `none`, `none`, `auto` | |
 | `kind` | `none` | e.g. `"Master Thesis"` |
@@ -48,19 +54,40 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `logo` | `none` | `path(..)` or `image(..)` |
 | `meta` | `()` | extra `(label, value)` pairs on the title page |
 | `confidential` | `false` | confidentiality mark on the title page |
+
+### Front and back matter
+
+| Setting | Default | What it does |
+|---|---|---|
 | `abstract`, `abstracts` | `none`, `(:)` | abstract, plus others by language: `(de: [..], fr: [..])` |
 | `keywords` | `()` | list of strings, under the abstract and in the PDF metadata |
 | `acknowledgements` | `none` | |
 | `declaration` | `auto` | standard text in the document language, own content or `none` |
 | `declaration-position` | `"back"` | `"back"` or `"front"` |
+
+### Contents and lists
+
+| Setting | Default | What it does |
+|---|---|---|
 | `toc`, `toc-depth` | `true`, `3` | |
 | `figures-list`, `tables-list` | `false` | |
 | `abbreviations` | `(:)` | see `report` |
+
+### Sources and appendix
+
+| Setting | Default | What it does |
+|---|---|---|
 | `bibliography`, `citation-style` | `none`, `"apa"` | |
 | `appendix` | `none` | content, numbered A, B, … |
+
+### Chapters and page layout
+
+| Setting | Default | What it does |
+|---|---|---|
 | `numbering`, `hang` | `"1.1"`, `4` | |
-| `two-sided` | `false` | chapters start on odd pages |
 | `chapter-style` | `"opening"` | `"opening"` (large number and title) or `"compact"` (new page, rule heading as in `report`) |
+| `two-sided` | `false` | chapters start on odd pages |
 | `footnotes` | `"margin"` | |
 | `figure-placement` | `auto` | floating |
 | `draft` | `false` | |
+| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |

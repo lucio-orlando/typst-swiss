@@ -2,29 +2,54 @@
 
 # Documentation
 
+Everything about typst-swiss: how a document works, how to do things, and
+every setting of every template.
+
+## Start here
+
+- **[How a document works](basics.md)**: the three parts of `main.typ`,
+  writing text, and the values you see in settings. Five minutes.
+- **[How do I …?](how-to.md)**: short answers for everyday tasks, from
+  "change the colour" to "make a German CV" and "hand in a PDF/A".
+- **[Settings and the look](configure.md)**: what you can change, where,
+  and the three ways to do it (by hand, `swiss ui`, `swiss edit`).
+
 ## Templates
 
-All templates work the same way. Each page lists every setting.
+Which one do you need? Every template shares the same design; pick the one
+whose structure fits.
 
-| Template | For |
-|---|---|
-| [`swiss`](templates/swiss.md) | free document, from scratch |
-| [`cv`](templates/cv.md) | curriculum vitae |
-| [`dossier`](templates/dossier.md) | job application |
-| [`report`](templates/report.md) | report, project paper |
-| [`thesis`](templates/thesis.md) | Bachelor, Master or Matura thesis |
-| [`letter`](templates/letter.md) | letter, Swiss format |
-| [`summary`](templates/summary.md) | exam summary |
-| [`slides`](templates/slides.md) | presentation, 16:9 or 4:3 |
-| [`poster`](templates/poster.md) | A3 to A0 |
-| [`onepager`](templates/onepager.md) | fact sheet, project summary |
-| [`worksheet`](templates/worksheet.md) | worksheet, exam |
+| You want to make | Template | Start with |
+|---|---|---|
+| a CV, one page or more, with a photo | [`cv`](templates/cv.md) | `swiss new cv ~/Documents/cv` |
+| a job application in one PDF: letter, contents, CV, references | [`dossier`](templates/dossier.md) | `swiss apply "Company"` (in your CV folder) |
+| a letter for a Swiss window envelope | [`letter`](templates/letter.md) | `swiss new letter ~/Documents/letter` |
+| a report or project paper, with title page, contents and sources | [`report`](templates/report.md) | `swiss new report ~/Documents/report` |
+| a Bachelor, Master or Matura thesis | [`thesis`](templates/thesis.md) | `swiss new thesis ~/Documents/thesis` |
+| an exam summary or cheat sheet, small and dense | [`summary`](templates/summary.md) | `swiss new summary ~/Documents/summary` |
+| slides for a talk | [`slides`](templates/slides.md) | `swiss new slides ~/Documents/talk` |
+| a conference poster, A3 to A0 | [`poster`](templates/poster.md) | `swiss new poster ~/Documents/poster` |
+| a fact sheet, project summary or flyer on one page | [`onepager`](templates/onepager.md) | `swiss new onepager ~/Documents/factsheet` |
+| a worksheet or exam with points and a solution sheet | [`worksheet`](templates/worksheet.md) | `swiss new worksheet ~/Documents/worksheet` |
+| anything else: programme, invitation, price list | [`swiss`](templates/swiss.md) (free layout) | `swiss new blank ~/Documents/programme` |
+
+| CV | Application | Letter | Report | Thesis | Summary |
+|---|---|---|---|---|---|
+| [![cv](cv-1.png)](templates/cv.md) | [![dossier](dossier-2.png)](templates/dossier.md) | [![letter](letter-1.png)](templates/letter.md) | [![report](report-1.png)](templates/report.md) | [![thesis](thesis-5.png)](templates/thesis.md) | [![summary](summary-1.png)](templates/summary.md) |
+
+| Slides | Poster | One-pager | Worksheet | Free layout |
+|---|---|---|---|---|
+| [![slides](slides-4.png)](templates/slides.md) | [![poster](poster-1.png)](templates/poster.md) | [![onepager](onepager-1.png)](templates/onepager.md) | [![worksheet](worksheet-1.png)](templates/worksheet.md) | [![blank](blank-1.png)](templates/swiss.md) |
 
 ## Reference
 
-- [Building blocks](building-blocks.md)
-- [The design](design.md)
-- [The `swiss` command](cli.md)
-- [Installation in detail](install.md)
-- [Troubleshooting](troubleshooting.md)
-- [For contributors](contributing.md)
+- [Building blocks](building-blocks.md): `span-row`, rules, callouts, key
+  figures … for your own layouts and additions.
+- [The design](design.md): the rules every template follows, and why.
+- [The `swiss` command](cli.md): every command, `swiss ui` and `swiss edit`.
+- [Installation in detail](install.md): updating, versions, fonts, the
+  Typst web app.
+- [Troubleshooting](troubleshooting.md): error messages and what to do.
+- [For contributors](contributing.md): repo structure, adding a template,
+  tests, releases.
+- [Changelog](../CHANGELOG.md): what changed in each release.

@@ -2,16 +2,24 @@
 
 # `report` — report, project paper
 
-> All templates work the same way: `#show: name.with(settings)`, then the
-> content. Every setting is optional. Strings from parameters or YAML are
-> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
-> passed as `path("…")`.
+For reports and project papers: title page, table of contents, numbered
+chapters with figures and tables, footnotes, sources and an appendix, all
+set up for you.
 
-Running text in columns 5–12; chapter numbers, captions and running heads
+**Layout.** Running text in columns 5–12; chapter numbers, captions and running heads
 hang in the margin column 1–4. Title page, table of contents, numbered
 headings, figures/tables/code with captions, footnotes, numbered
 (left-aligned) equations, bibliography, page numbers, optional lists of
 figures and tables, appendix.
+
+| Title page | Chapter |
+|---|---|
+| ![title page](../report-1.png) | ![chapter](../report-3.png) |
+
+- **Start one:** `swiss new report ~/Documents/report`, then `swiss watch --open` in that folder.
+- **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
+  language work the same in every template: [Settings and the look](../configure.md).
+- **Everyday tasks:** [How do I …?](../how-to.md#reports-and-theses)
 
 ## Example
 
@@ -29,7 +37,9 @@ figures and tables, appendix.
 
 ## Settings
 
-| Parameter | Default | |
+### Title page
+
+| Setting | Default | What it does |
 |---|---|---|
 | `title`, `subtitle` | `none` | |
 | `authors` | `()` | string, list of strings or `(name:, affiliation:)` |
@@ -42,20 +52,41 @@ figures and tables, appendix.
 | `meta` | `()` | extra `(label, value)` pairs on the title page (client, project number, …) |
 | `confidential` | `false` | confidentiality mark on the title page |
 | `title-page` | `true` | |
+
+### Contents and lists
+
+| Setting | Default | What it does |
+|---|---|---|
 | `toc`, `toc-depth` | `true`, `2` | table of contents |
 | `figures-list`, `tables-list` | `false` | list of figures / tables |
+| `abbreviations` | `(:)` | `(UI: "User Interface")` for `abbr("UI")` and a list after the contents |
+
+### Chapters and headings
+
+| Setting | Default | What it does |
+|---|---|---|
 | `numbering` | `"1.1"` | heading numbering |
+| `chapter-pagebreak` | `false` | start every chapter on a new page |
+| `short-title` | `auto` | shorter title for the running head |
+
+### Sources and appendix
+
+| Setting | Default | What it does |
+|---|---|---|
 | `bibliography` | `none` | `path("refs.bib")` (BibTeX or Hayagriva YAML) or `bibliography(..)` |
 | `citation-style` | `"ieee"` | any Typst style (`"apa"`, `"chicago-author-date"`, `"mla"`, `"harvard-cite-them-right"`, …) or `path("style.csl")` |
 | `appendix` | `none` | content after the bibliography, numbered A, A.1, … |
+
+### Page layout
+
+| Setting | Default | What it does |
+|---|---|---|
 | `hang` | `4` | width of the margin column in grid columns |
-| `chapter-pagebreak` | `false` | start every chapter on a new page |
-| `short-title` | `auto` | shorter title for the running head |
 | `figure-placement` | `none` | `none` (in the text flow), `auto`, `top` or `bottom` (floating) |
 | `footnotes` | `"page"` | `"page"` or `"margin"` (footnotes become sidenotes) |
 | `two-sided` | `false` | mirrored margins for printing; margin column on the outside |
 | `draft` | `false` | line numbers, visible `todo`s, "Draft" in the footer |
-| `abbreviations` | `(:)` | `(UI: "User Interface")` for `abbr("UI")` and a list after the contents |
+| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
 
 The appendix can also be switched on manually: `#show: appendix` anywhere
 in the document.

@@ -2,14 +2,18 @@
 
 # `worksheet` — worksheet, exam
 
-> All templates work the same way: `#show: name.with(settings)`, then the
-> content. Every setting is optional. Strings from parameters or YAML are
-> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
-> passed as `path("…")`.
-
 Numbered exercises with points, a points table that adds itself up, name
 fields, and answer space. The same source gives the solution sheet:
 `swiss build main.typ solutions.pdf --input solutions=true`.
+
+| Worksheet |
+|---|
+| ![worksheet](../worksheet-1.png) |
+
+- **Start one:** `swiss new worksheet ~/Documents/worksheet`, then `swiss watch --open` in that folder.
+- **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
+  language work the same in every template: [Settings and the look](../configure.md).
+- **Everyday tasks:** [How do I …?](../how-to.md#slides-posters-worksheets)
 
 ## Example
 
@@ -39,7 +43,7 @@ fields, and answer space. The same source gives the solution sheet:
 
 ## Settings
 
-| Parameter | Default | |
+| Setting | Default | What it does |
 |---|---|---|
 | `title`, `subject`, `course` | `none` | |
 | `date`, `duration` | `auto`, `none` | top right |
@@ -50,4 +54,4 @@ fields, and answer space. The same source gives the solution sheet:
 | `solutions` | `auto` | `auto` reads `--input solutions=true` |
 | `numbering` | `"1"` | exercise numbers: `"1"`, `"A"`, `"a"`, `"I"`, … |
 | `answer-style` | `"lines"` | space left by `solution`: `"lines"` or `"squares"` (maths) |
-| `tokens`, `accent` | | |
+| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |

@@ -152,6 +152,26 @@ main > * { grid-column: 1 / 10; min-width: 0; }
 .intro > p:first-child { font-size: var(--large); line-height: calc(4 * var(--u)); max-width: 30em; }
 .intro blockquote { margin-top: calc(3 * var(--u)); }
 
+/* On this page: the sections of a long page, in columns like a contents list. */
+.toc {
+  grid-column: 3 / 10;
+  border-top: 1px solid var(--ink);
+  padding-top: var(--u);
+  margin: calc(2 * var(--u)) 0 0;
+  font-size: var(--small); line-height: calc(3 * var(--u));
+}
+.toc p { margin: 0 0 var(--u); color: var(--gray); }
+.toc ul { columns: 3 12em; column-gap: var(--gutter); margin: 0; }
+.toc li { padding: 0; margin: 0; break-inside: avoid; }
+.toc li::before { content: none; }
+.toc a { text-decoration: none; }
+.toc a:hover { color: var(--accent); }
+.toc code { font-size: 0.9em; }
+.toc.full > ul { columns: 3 15em; }
+.toc.full > ul > li { margin-bottom: calc(2 * var(--u)); }
+.toc .group { font-weight: 700; color: var(--accent); }
+.toc li ul { columns: 1; }
+
 section {
   grid-column: 1 / -1;
   display: grid;
@@ -254,6 +274,8 @@ img { max-width: 100%; height: auto; display: block; }
   margin-bottom: calc(3 * var(--u));
 }
 .gallery figure { margin: 0; }
+.gallery a { display: block; text-decoration: none; }
+.gallery a:hover img { border-color: var(--accent); }
 .gallery figcaption { font-size: var(--small); line-height: calc(3 * var(--u)); padding-top: var(--u); }
 figcaption { color: var(--gray); }
 
@@ -313,6 +335,7 @@ body { position: relative; }
   #nav div { break-inside: avoid; }
   .menu-open #nav { display: block; }
   main, main > *, section, .pager { grid-column: 1 / -1; }
+  .toc ul { columns: 2; }
   main, section, .pager { display: block; }
   .title { line-height: 1.1; }
   section > h2 { position: static; margin-bottom: var(--u); }

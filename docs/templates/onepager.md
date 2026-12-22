@@ -2,13 +2,20 @@
 
 # `onepager` — fact sheet, project summary
 
-> All templates work the same way: `#show: name.with(settings)`, then the
-> content. Every setting is optional. Strings from parameters or YAML are
-> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
-> passed as `path("…")`.
+Everything on one page: a fact sheet, a project summary or a flyer, with a
+big title, key figures in a sidebar and the text beside it.
 
-One A4 page: kicker, title and lead at the top, then a sidebar with key
+**Layout.** One A4 page: kicker, title and lead at the top, then a sidebar with key
 figures (columns 1–4) next to the text (5–12), or the text in columns.
+
+| Fact sheet |
+|---|
+| ![fact sheet](../onepager-1.png) |
+
+- **Start one:** `swiss new onepager ~/Documents/factsheet`, then `swiss watch --open` in that folder.
+- **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
+  language work the same in every template: [Settings and the look](../configure.md).
+- **Everyday tasks:** [How do I …?](../how-to.md#text-pictures-and-tables)
 
 ## Example
 
@@ -25,7 +32,7 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
 
 ## Settings
 
-| Parameter | Default | |
+| Setting | Default | What it does |
 |---|---|---|
 | `kicker`, `title`, `lead` | `none` | |
 | `date`, `logo` | `none` | top right |
@@ -36,4 +43,4 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
 | `band` | `false` | head in white on the accent colour |
 | `meta` | `()` | facts row under the head: `(Client: "Muster AG", Duration: "6 months")`, three columns per fact |
 | `aside-fill` | `false` | grey tint behind the sidebar |
-| `tokens`, `accent` | | |
+| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |

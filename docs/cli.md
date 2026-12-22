@@ -82,7 +82,7 @@ The CV form with the grid shown is at the [top of the README](../README.md).
   picker, and the language is one click. Files like a photo or logo have a
   "Choose…" button or can be dropped on the field (the file is copied into
   the document folder). A red mark shows what is set in the file; "Reset"
-  goes back to the default. **Design** edits the [tokens](design.md#tokens) as a
+  goes back to the default. **Design** edits the [tokens](configure.md#all-tokens) as a
   form: the four type sizes, base unit, gutter, margins, grey, rule
   weights (Light, Regular, Strong or your own), hyphenation, figures,
   emphasis, links and the list marker. Values that break the rules

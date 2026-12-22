@@ -1,0 +1,528 @@
+[typst-swiss](../README.md) › [Docs](README.md)
+
+# How do I …?
+
+Short answers to the things people want to do, sorted by topic. Each one
+shows what to type and links to the full reference. Search (`/` on the
+documentation site) finds every question here.
+
+New to typst-swiss? Read [How a document works](basics.md) first: five
+minutes, and every answer below makes sense.
+
+## Start and build
+
+### Start a new document
+
+```sh
+swiss new                            # choose a template from a menu
+swiss new report ~/Documents/report  # or name the template and the folder
+```
+
+The folder gets a `main.typ` with the most useful settings already in it,
+switched off as `// comments`. Remove the `//` to switch one on. Prefer
+forms? `swiss ui ~/Documents/report` lets you pick the template in the
+browser. All templates: [Templates](README.md).
+
+### See the PDF while I write
+
+```sh
+cd ~/Documents/report
+swiss watch --open      # opens main.pdf and rebuilds it on every save
+```
+
+Or edit with a preview next to the text: `swiss ui` (in the browser) or
+`swiss edit` (in the terminal). See [The `swiss` command](cli.md).
+
+### Find the PDF
+
+It is `main.pdf`, next to `main.typ`. For another name:
+`swiss build main.typ report.pdf`.
+
+### Export only some pages, or pictures of the pages
+
+```sh
+swiss build main.typ first-page.pdf --pages 1
+swiss png --ppi 200                  # main-1.png, main-2.png, …
+```
+
+### Make a PDF/A to hand in a thesis
+
+```sh
+swiss build --pdf-standard a-2b
+```
+
+Many universities ask for PDF/A. For an accessible PDF use
+`--pdf-standard ua-1`; Typst then asks for a description (`alt:`) of every
+image.
+
+### Work without the terminal
+
+Run `swiss ui` once in a document folder: everything else (settings, text,
+CV data, preview) happens in the browser. See
+[`swiss ui`](cli.md#swiss-ui--editor-in-the-browser).
+
+## Change the look
+
+The look is the same for every template: `accent:` and `tokens:` in the
+`#show:` line. More in [Settings and the look](configure.md).
+
+### Change the accent colour
+
+```typst
+#show: report.with(title: "…", accent: rgb("#0055a4"))
+```
+
+It colours the rules, labels and highlights. Black and grey stay.
+
+### Make the text bigger or smaller
+
+```typst
+#show: report.with(…, tokens: (size: (body: 10pt)))
+```
+
+The four sizes are `small`, `body`, `large` and `display`; set only the ones
+you change. Each must stay larger than the one before.
+
+### Change the margins
+
+```typst
+#show: report.with(…, tokens: (margin: (left: 30mm)))
+```
+
+The other margins stay. Left and right must differ: the design is
+asymmetric on purpose.
+
+### Use another font
+
+```typst
+#show: report.with(…, tokens: (font: ("Helvetica Neue",), cap: 0.717))
+```
+
+The font has to be installed on your computer. `cap` is its cap height; it
+keeps the lines on the grid. Inter ships with typst-swiss.
+
+### Set _highlighted_ text in bold instead of colour
+
+```typst
+#show: report.with(…, tokens: (emphasis: "bold"))
+```
+
+### Show links in colour or underlined
+
+```typst
+#show: report.with(…, tokens: (links: "accent"))   // or "underline"
+```
+
+### Line up the numbers in tables
+
+```typst
+#show: report.with(…, tokens: (figures: "tabular"))
+```
+
+All digits then have the same width.
+
+### Turn off hyphenation
+
+```typst
+#show: report.with(…, tokens: (hyphenate: false))
+```
+
+The CV and the application dossier never hyphenate.
+
+### Use the same look in all my documents
+
+Write the look once and import it everywhere: see
+[One look for all your documents](configure.md#one-look-for-all-your-documents).
+
+### See the grid while I work
+
+Press **Grid** in `swiss ui`, or in the free document set `show-grid: true`.
+For any template:
+
+```typst
+#set page(background: grid-overlay())   // before the #show line
+```
+
+## Language and dates
+
+### Write in German, French or Italian
+
+```typst
+#show: letter.with(…, tokens: (lang: "de"))      // "fr", "it"; "en" is the default
+```
+
+Labels ("Inhalt", "Seite", "Beilagen"), dates ("14. März 2026"), quotes and
+hyphenation follow the language.
+
+### Use Swiss quotation marks «…»
+
+```typst
+#show: letter.with(…, tokens: (lang: "de", region: "ch"))
+```
+
+### Write the date myself
+
+```typst
+date: auto,                                    // today (the default)
+date: datetime(year: 2026, month: 3, day: 14), // written in the document language
+date: "Spring 2026",                           // exactly this text
+date: none,                                    // no date
+```
+
+## Text, pictures and tables
+
+The basics (headings, bold, lists, links) are in
+[Writing text](basics.md#writing-text).
+
+### Add a picture with a caption
+
+```typst
+#figure(
+  image("photo.jpg", width: 80%),
+  caption: [The grid of the 1959 poster.],
+)
+```
+
+The picture file lies in the document folder. Without a caption, just
+`#image("photo.jpg", width: 50%)`.
+
+### Add a table
+
+```typst
+#figure(
+  table(
+    columns: 3,
+    table.header[Year][Students][Change],
+    [2024], [120], [+4 %],
+    [2025], [131], [+9 %],
+  ),
+  caption: [Students per year.],
+)
+```
+
+The design draws the lines: a rule under the header, hair lines between
+the rows.
+
+### Add a footnote or a note in the margin
+
+```typst
+Text#footnote[At the foot of the page.] continues.
+Text#sidenote[In the margin column, next to this line.] continues.
+```
+
+`sidenote` and `margin-note` work in `report` and `thesis`. To turn all
+footnotes into margin notes: `footnotes: "margin"`.
+
+### Cite sources and add a bibliography
+
+Export your sources as a `.bib` file (Zotero, Citavi, Mendeley …), put it
+in the document folder, then:
+
+```typst
+#show: thesis.with(…, bibliography: path("refs.bib"), citation-style: "apa")
+
+As shown by @muster2024, …       // cites the entry with the key muster2024
+```
+
+The bibliography appears at the end. Other styles: `"ieee"`,
+`"chicago-author-date"`, `"mla"`, …
+
+### Split a long document into several files
+
+```typst
+#include "chapters/introduction.typ"
+#include "chapters/method.typ"
+```
+
+The `thesis` starter is already set up like this.
+
+### Add an appendix
+
+```typst
+#show: report.with(…, appendix: include "appendix.typ")
+```
+
+Its headings are numbered A, A.1, … Or switch it on in the text with
+`#show: appendix`.
+
+### Explain abbreviations
+
+```typst
+#show: report.with(…, abbreviations: (UI: "User Interface"))
+
+The #abbr("UI") of …     // first time "User Interface (UI)", then "UI"
+```
+
+A list of all abbreviations follows the table of contents.
+
+### Start a new page
+
+```typst
+#pagebreak()
+```
+
+### Put things side by side
+
+```typst
+#span-row(
+  (8, [The text, eight grid columns wide.]),
+  (4, [A note, the other four.]),
+)
+```
+
+The numbers are grid columns and add up to 12. More pieces like this:
+[Building blocks](building-blocks.md).
+
+### Write an e-mail address in the text
+
+`max\@example.ch`: in the text, a bare `@` starts a citation. In settings
+and in `data.yaml` it works as it is.
+
+## CV
+
+### Start my CV
+
+```sh
+swiss new cv ~/Documents/cv
+```
+
+Your details go into `data.yaml`, the layout settings into `main.typ`. With
+`swiss ui ~/Documents/cv`, `data.yaml` is a form. Every field:
+[The data file](templates/cv.md#the-data-file).
+
+### Add my photo
+
+Put the photo into the CV folder, name it in `data.yaml` and switch on the
+line in `main.typ`:
+
+```yaml
+photo: photo.jpg
+```
+
+```typst
+#show: cv.with(data: data, photo: path(data.photo))
+```
+
+A 4:5 portrait fits best; others are cropped.
+
+### Add a section or an entry
+
+```yaml
+sections:
+  - title: Experience
+    entries:
+      - date: 2023 – today
+        title: Interaction Designer
+        org: Muster AG
+        location: Zurich
+        bullets: [Led the design system, Ran the user tests]
+  - title: Languages
+    entries:
+      - label: German
+        text: Native
+```
+
+### Put the short sections in a narrow column
+
+Move them from `sections:` to `sidebar:` in `data.yaml`. The photo and the
+contact details go there too. `sidebar: "right"` in `main.typ` moves the
+column to the right.
+
+### Make a German version of my CV
+
+Copy `data.yaml` to `data-de.yaml` and translate it. Then a second file
+`main-de.typ`:
+
+```typst
+#import "@local/swiss:0.1.0": *
+#let data = yaml("data-de.yaml")
+#show: cv.with(data: data, photo: path(data.photo), tokens: (lang: "de", region: "ch"))
+```
+
+Build it with `swiss build main-de.typ`.
+
+### Make a version for job portals
+
+Portals that read your PDF can lose the dates in the date column. Build a
+second copy with the dates under each title:
+
+```typst
+#show: cv.with(data: data, photo: path(data.photo), dates: "inline")
+```
+
+Why: [Upload forms (ATS)](templates/cv.md#upload-forms-ats).
+
+### Fit long dates
+
+For dates like "September 2021 – today", make the date column wider:
+`label-columns: 3`.
+
+## Job applications
+
+### Make an application for a company
+
+From your CV folder:
+
+```sh
+swiss apply "Beispiel AG" --position "Interaction Designer"
+cd application-beispiel-ag
+swiss watch --open
+```
+
+It copies your CV data and photo into a new folder and starts the letter.
+Write the letter in `main.typ`; the contents page and the CV follow. See
+[`dossier`](templates/dossier.md).
+
+### Add references and diplomas
+
+Put the PDFs into `documents/` and list them in `main.typ`:
+
+```typst
+documents: (
+  (title: "Reference Muster AG", file: path("documents/reference.pdf")),
+  (title: "Bachelor diploma", file: path("documents/diploma.pdf")),
+),
+```
+
+They are added at full size, listed in the contents and as enclosures.
+
+### Sign the letter
+
+Put `signature.png` next to your CV data before `swiss apply`, or into the
+application folder, and set:
+
+```typst
+signature: image("signature.png", height: 12mm),
+```
+
+### Check the file before I upload it
+
+`swiss build` warns when the PDF is larger than 5 MB and when a document is
+a scan without text, which portals cannot read. See
+[Before you send it](templates/dossier.md#before-you-send-it).
+
+## Letters
+
+### Use an envelope with the window on the left
+
+```typst
+#show: letter.with(…, window: "left")
+```
+
+### Let several people sign
+
+```typst
+signer: ("Max Muster", "Erika Beispiel"),
+signature: (image("max.png", height: 12mm), image("erika.png", height: 12mm)),
+```
+
+### Add a reference line, enclosures or copies
+
+```typst
+references: ("Your reference": "AB 12", "Our reference": "MM"),
+enclosures: ("CV", "References"),
+cc: ("Erika Beispiel",),
+```
+
+All settings: [`letter`](templates/letter.md#settings).
+
+## Reports and theses
+
+### Leave out the title page or the table of contents
+
+```typst
+#show: report.with(…, title-page: false, toc: false)
+```
+
+### Start every chapter on a new page
+
+`chapter-pagebreak: true` in `report`. In `thesis` every chapter starts on
+a new page anyway.
+
+### Print on both sides
+
+```typst
+#show: thesis.with(…, two-sided: true)
+```
+
+The margin column and page numbers move to the outer edge, and chapters
+start on a right-hand page.
+
+### Mark it as a draft with to-dos
+
+```typst
+#show: report.with(…, draft: true)
+
+#todo[Check this number.]     // only shown in the draft
+```
+
+The draft has line numbers and "Draft" in the footer.
+
+### Add the declaration of originality
+
+The `thesis` has one at the end, in the document language. Put it at the
+front with `declaration-position: "front"`, write your own with
+`declaration: [ … ]`, or leave it out with `declaration: none`.
+
+### Add the abstract in a second language
+
+```typst
+#show: thesis.with(…, abstract: [English text …], abstracts: (de: [Deutscher Text …]))
+```
+
+## Slides, posters, worksheets
+
+### Make 4:3 slides
+
+```typst
+#show: slides.with(…, aspect: "4-3")
+```
+
+New slides start with a heading: `=` for a section slide, `==` for a slide.
+
+### Choose the poster size
+
+```typst
+#show: poster.with(…, paper: "a0")      // "a3", "a2", "a1" (default), "a0"
+```
+
+Everything scales with it, so the A1 design looks the same on A0.
+
+### Print the solution sheet of a worksheet
+
+```sh
+swiss build main.typ solutions.pdf --input solutions=true
+```
+
+The same file gives the worksheet and, with this input, the solutions.
+
+### Leave squares instead of lines for the answers
+
+```typst
+#show: worksheet.with(…, answer-style: "squares")
+```
+
+## Updates and versions
+
+### Update typst-swiss
+
+```sh
+swiss update
+```
+
+### Keep the look of a document when typst-swiss changes
+
+Nothing to do: every document names its version in the first line
+(`@local/swiss:0.1.0`), and that version stays as it is. New documents use
+the newest release.
+
+### Move a document to a newer version
+
+Change the version in its first line, for example to
+`@local/swiss:0.2.0`, and look at the PDF before you send it again. What
+changed is in the [Changelog](../CHANGELOG.md).
+
+## Something went wrong
+
+See [Troubleshooting](troubleshooting.md), or run `swiss doctor`: it checks
+Typst, the fonts, the library and the command, and says what to do.

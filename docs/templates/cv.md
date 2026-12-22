@@ -2,18 +2,26 @@
 
 # `cv` — curriculum vitae
 
-> All templates work the same way: `#show: name.with(settings)`, then the
-> content. Every setting is optional. Strings from parameters or YAML are
-> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
-> passed as `path("…")`.
+Your CV from one simple data file: a photo, your contact details and as
+many sections as you need, on one page or several. Short sections can go
+into a narrow column, and a second version reads well in job portals.
 
-A heavy rule runs across the top. Below it the photo sits in columns 1–3;
+**Layout.** A heavy rule runs across the top. Below it the photo sits in columns 1–3;
 beside it the name (bold) and the role (grey), both large, start at the
 photo's top edge, and the contact details, label over value in cells of
 three columns, end at its bottom edge. The sections follow on three edges: titles in columns 1–3,
 dates in columns 4–5, entries from column 6, which keeps lines near 70
 characters. One or more pages; from two pages on, a footer with
 name and page number appears.
+
+| One column | With a sidebar |
+|---|---|
+| ![one column](../cv-1.png) | ![with a sidebar](../cv-sidebar-1.png) |
+
+- **Start one:** `swiss new cv ~/Documents/cv`, then `swiss watch --open` in that folder.
+- **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
+  language work the same in every template: [Settings and the look](../configure.md).
+- **Everyday tasks:** [How do I …?](../how-to.md#cv)
 
 ## Example
 
@@ -50,11 +58,10 @@ sidebar:             # narrow column
       - text: Diving, football, tennis
 ```
 
-![cv with sidebar](../cv-sidebar-1.png)
 
 ## Settings
 
-| Parameter | Default | |
+| Setting | Default | What it does |
 |---|---|---|
 | `data` | `(:)` | dictionary, usually `yaml("data.yaml")` |
 | `photo` | `none` | `path("photo.jpg")`, `image(..)` or bytes; 4:5 aspect ratio, columns 1–3 |
@@ -64,7 +71,7 @@ sidebar:             # narrow column
 | `dates` | `"column"` | `"inline"` sets each date on the grey line under its title and label rows as one line, in one column, for upload forms (see below) |
 | `profile-size` | `"large"` | `"large"` or `"body"` for a longer profile |
 | `footer` | `auto` | `auto` (multi-page only), `none` or custom content |
-| `tokens`, `accent` | | see above |
+| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
 
 ## The data file
 

@@ -2,16 +2,24 @@
 
 # `letter` — letter, Swiss format
 
-> All templates work the same way: `#show: name.with(settings)`, then the
-> content. Every setting is optional. Strings from parameters or YAML are
-> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
-> passed as `path("…")`.
+A letter that fits a Swiss window envelope: your name and contact details
+at the top, the recipient in the window, then place and date, subject,
+text, closing and signature where they belong.
 
-For C5/C6 window envelopes following SN 010 130. The address snaps to the
+**Layout.** For C5/C6 window envelopes following SN 010 130. The address snaps to the
 grid column that lies inside the window (right: column 7 ≈ 113 mm, left:
 column 1 = 24 mm). Your name sits under a short accent bar at the top; your
 address and contact details stand beside the window, level with the return
 address. The letter body runs in columns 1–9.
+
+| Right window |
+|---|
+| ![right window](../letter-1.png) |
+
+- **Start one:** `swiss new letter ~/Documents/letter`, then `swiss watch --open` in that folder.
+- **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
+  language work the same in every template: [Settings and the look](../configure.md).
+- **Everyday tasks:** [How do I …?](../how-to.md#letters)
 
 ## Example
 
@@ -36,23 +44,36 @@ Dear Ms Beispiel
 
 ## Settings
 
-| Parameter | Default | |
+### Sender and recipient
+
+| Setting | Default | What it does |
 |---|---|---|
 | `sender` | `(:)` | `(name:, address:, contact:)`; `address` as a list or a string with line breaks |
 | `recipient` | `()` | lines as a list, a string with `\n` or content |
+| `logo` | `none` | replaces the name in the letterhead |
+| `return-address` | `auto` | return address line in the window; `none` or custom content |
+
+### The letter
+
+| Setting | Default | What it does |
+|---|---|---|
 | `place`, `date` | `none`, `auto` | gives "Zurich, 14 March 2026" |
+| `references` | `()` | reference line above the subject: `("Your reference": "AB 12", "Our reference": "MM")`; the date joins it |
 | `subject` | `none` | bold |
 | `closing` | `none` | e.g. "Kind regards" |
 | `signature` | `none` | e.g. `image("signature.png", height: 12mm)` |
 | `signer` | `auto` | name below the closing (default: `sender.name`); a list for several signers side by side, with `signature` as a list too |
 | `enclosures` | `()` | enclosures |
 | `cc` | `()` | who gets a copy, listed after the enclosures |
-| `references` | `()` | reference line above the subject: `("Your reference": "AB 12", "Our reference": "MM")`; the date joins it |
-| `logo` | `none` | replaces the name in the letterhead |
+
+### Envelope and paper
+
+| Setting | Default | What it does |
+|---|---|---|
 | `window` | `"right"` | `"right"` or `"left"` |
 | `window-geometry` | `(:)` | overrides `top`, `left`, `width`, `height`, `ref`, `column` |
-| `return-address` | `auto` | return address line in the window; `none` or custom content |
 | `fold-marks` | `true` | fold marks at 105 and 210 mm |
+| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |
 
 ## Window geometry
 

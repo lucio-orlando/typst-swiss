@@ -2,15 +2,22 @@
 
 # `slides` — presentation, 16:9 or 4:3
 
-> All templates work the same way: `#show: name.with(settings)`, then the
-> content. Every setting is optional. Strings from parameters or YAML are
-> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
-> passed as `path("…")`.
+Slides for a talk, in 16:9 or 4:3. Every heading starts a slide, so a
+talk is a list of headings with the content under them.
 
-`= Section` makes a section slide, `== Title` starts a new slide; the
+**How it works.** `= Section` makes a section slide, `== Title` starts a new slide; the
 content between two headings belongs to that slide. A footer with title,
 section and "n / N", and a thin progress bar in the accent colour. Own
 defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
+
+| Title | Content | Statement | Section |
+|---|---|---|---|
+| ![title](../slides-1.png) | ![content](../slides-4.png) | ![statement](../slides-6.png) | ![section](../slides-7.png) |
+
+- **Start one:** `swiss new slides ~/Documents/talk`, then `swiss watch --open` in that folder.
+- **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
+  language work the same in every template: [Settings and the look](../configure.md).
+- **Everyday tasks:** [How do I …?](../how-to.md#slides-posters-worksheets)
 
 ## Example
 
@@ -32,7 +39,7 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 
 ## Settings
 
-| Parameter | Default | |
+| Setting | Default | What it does |
 |---|---|---|
 | `title`, `subtitle`, `author`, `event` | `none` | title slide |
 | `date` | `auto` | |
@@ -43,4 +50,4 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 | `slide-numbers` | `true` | "n / total" in the footer |
 | `footer` | `auto` | the title; `none` hides the footer, or own content |
 | `section-fill` | `"ink"` | section slides: `"ink"`, `"accent"` or `"none"` |
-| `tokens`, `accent` | | merged over the presentation defaults |
+| `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); merged over the presentation defaults |
