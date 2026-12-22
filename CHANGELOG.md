@@ -6,6 +6,8 @@ its import line. To move a document to a newer release, change that line
 and look at the PDF again. The changes that alter how existing documents
 look are marked **Look**.
 
+## Unreleased
+
 ## 0.1.0 — 2026-12-22
 
 The first release.
