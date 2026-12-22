@@ -1,6 +1,6 @@
 // screenshots: 1
 // Example: one-pager. In your own projects use
-//   #import "@local/swiss:0.1.0": *
+//   #import "@local/swiss:0.2.0": *
 #import "../../lib.typ": *
 
 #show: onepager.with(

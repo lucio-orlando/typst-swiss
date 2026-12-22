@@ -6,7 +6,10 @@ its import line. To move a document to a newer release, change that line
 and look at the PDF again. The changes that alter how existing documents
 look are marked **Look**.
 
-## Unreleased
+## 0.2.0 — 2026-12-22
+
+Headers, footers and a logo in every template, and a house style for all
+your documents.
 
 - Headers and footers in every template: `header:` and `footer:` take three
   slots on the grid, `(left: …, middle: …, right: …)`, plus `first: true`;
@@ -34,7 +37,11 @@ look are marked **Look**.
 - **Look**: plain content as the CV's `footer:` now fills the name and
   role slots and keeps the page number, instead of replacing the whole
   footer.
-- A documentation site in the style of the templates, built from `docs/` with `site/build.py` and published on GitHub Pages, with a search that finds every setting.
+- A documentation site in the style of the templates, built from `docs/`
+  with `site/build.py` and published on GitHub Pages: how-to answers, a
+  settings guide, and a search that finds every question and setting.
+- `swiss install` makes the frozen releases readable for every user on the
+  computer.
 
 ## 0.1.0 — 2026-12-22
 

@@ -44,7 +44,7 @@ list them in `main.typ`, write the letter below the settings and run
 `swiss watch --open`.
 
 ```typst
-#import "@local/swiss:0.1.0": *
+#import "@local/swiss:0.2.0": *
 #let data = yaml("data.yaml")
 
 #show: dossier.with(

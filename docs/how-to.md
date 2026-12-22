@@ -417,7 +417,7 @@ Copy `data.yaml` to `data-de.yaml` and translate it. Then a second file
 `main-de.typ`:
 
 ```typst
-#import "@local/swiss:0.1.0": *
+#import "@local/swiss:0.2.0": *
 #let data = yaml("data-de.yaml")
 #show: cv.with(data: data, photo: path(data.photo), tokens: (lang: "de", region: "ch"))
 ```
@@ -603,14 +603,15 @@ swiss update
 ### Keep the look of a document when typst-swiss changes
 
 Nothing to do: every document names its version in the first line
-(`@local/swiss:0.1.0`), and that version stays as it is. New documents use
+(`@local/swiss:0.2.0`), and that version stays as it is. New documents use
 the newest release.
 
 ### Move a document to a newer version
 
-Change the version in its first line, for example to
-`@local/swiss:0.2.0`, and look at the PDF before you send it again. What
-changed is in the [Changelog](../CHANGELOG.md).
+Change the version in its first line, for example from
+`@local/swiss:0.1.0` to `@local/swiss:0.2.0`, and look at the PDF before
+you send it again. What changed is in the [Changelog](../CHANGELOG.md);
+the changes marked **Look** are the ones to look for.
 
 ## Something went wrong
 

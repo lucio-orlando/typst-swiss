@@ -1,5 +1,5 @@
 // swiss:blank — free document: Swiss grid and type, you build the layout
-#import "@local/swiss:0.1.0": *
+#import "@local/swiss:0.2.0": *
 
 #show: swiss.with(
   title: "Title of the document",
