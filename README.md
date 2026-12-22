@@ -16,6 +16,9 @@ document you make looks like it belongs to the same family.
 CV as a form, and the pages next to it, updated as you type. Here with the
 grid shown. Prefer a text editor? Every document is a plain `.typ` file.
 
+**Documentation:** [lucio-orlando.github.io/typst-swiss](https://lucio-orlando.github.io/typst-swiss/),
+with search. The same pages are in [`docs/`](docs/README.md).
+
 **Contents**
 
 1. [What is this?](#what-is-this)

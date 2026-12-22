@@ -495,6 +495,8 @@ class Site:
         for b in intro:
             if b[0] == "h" or b[0] == "hr":
                 continue
+            if b[0] == "p" and b[1].startswith("**Documentation:**"):
+                continue  # the link to this site, for readers on GitHub
             if b[0] == "p" and b[1] == "**Contents**":
                 skip_list = True
                 continue
