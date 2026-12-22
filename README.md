@@ -963,7 +963,7 @@ columns and the note the remaining 4.
 | `vu(2)` | vertical space of 2u |
 | `cv-section`, `cv-entry` | CV sections by hand |
 | `appendix` | `#show: appendix` |
-| `grid-overlay()` | column and baseline grid overlay |
+| `grid-overlay()` | column and baseline grid overlay: the lines are where body text sits |
 | `make-tokens(..)`, `merge(a, b)`, `scale-tokens(t, k)`, `defaults`, `theme` | tokens |
 | `format-date(t, datetime)` | localised date |
 
@@ -983,7 +983,10 @@ The library turns these ideas into rules every template follows:
   columns, never at arbitrary positions
   (`span-row((3, [Label]), (9, [Content]))`).
 - **Baseline grid:** all vertical spacing is a multiple of one unit
-  (4 mm), so lines of text sit at the same heights across the page.
+  (4 mm), so lines of text sit at the same heights across the page. In the
+  CV every baseline sits on this grid (or half-way, 2 mm, between entries):
+  the large name and profile, the small contact labels and the photo are
+  fitted to it, and a test checks every line.
 - **Type:** one typeface ([Inter](https://rsms.me/inter/)), Regular and
   Bold only, four sizes. Emphasis uses the accent colour (or bold)
   instead of italics, also in bibliographies. Code and equations are the
@@ -1401,11 +1404,22 @@ Documents of your own always use `@local/swiss:<version>`.
 
 ```sh
 tests/cli.sh                                                # every command, in a temporary HOME
-python3 -m unittest discover -s tests -p '*_test.py'        # editor completion, swiss ui files and API
+python3 -m unittest discover -s tests -p '*_test.py'        # editor, swiss ui, pages, baselines
+python3 tests/visual_test.py --update                       # after an intended design change
 ```
 
-CI runs both, `shellcheck` and a build of all examples on Linux and macOS
-for every push.
+- **Visual tests** (`tests/visual_test.py`) render every page of every
+  example and option test and compare it with the reference in
+  `tests/visual/`. A changed page writes `tests/visual/diff/<page>.png`:
+  the old page, the changes in red, the new page. After an intended change,
+  `--update` replaces the references; look at them in the git diff before
+  committing.
+- **Baseline test** (`tests/baseline_test.py`) checks that every line of the
+  single-column CV sits on the baseline grid.
+
+CI runs all of them, `shellcheck` and a build of all examples on Linux and
+macOS for every push; when pages differ it keeps the diff images as a
+download of the run.
 
 ## Licence
 

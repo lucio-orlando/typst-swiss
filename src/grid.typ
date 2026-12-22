@@ -70,7 +70,8 @@
     place(dx: m.left + i * (col + t.gutter), dy: 0pt,
       rect(width: col, height: ph, fill: color, stroke: none))
   }
-  let y = m.top
+  // The baseline grid: where body text sits, one line apart.
+  let y = m.top + t.cap * t.size.body
   while y < ph {
     place(dx: 0pt, dy: y, line(length: pw, stroke: 0.2pt + color.opacify(60%)))
     y += t.unit

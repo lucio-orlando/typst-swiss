@@ -16,7 +16,28 @@
 
 // ---- Photo ----------------------------------------------------------------
 
-#let _photo(p) = {
+// Baseline grid: every text baseline of the single-column CV sits on a grid
+// of half lines (2 mm) from the top margin, counted from the cap height of
+// body text. Blocks start where a body line's cap would start and end on a
+// baseline, so their gaps are line-gap(t, n) with n in half lines.
+
+// Text of size `key` whose line box is as tall as a body line's: its first
+// baseline falls where a body line's would, and its lines keep their pitch.
+#let _on-grid(t, key, body) = {
+  let cap = t.cap * t.size.body
+  set text(size: t.size.at(key), top-edge: cap)
+  set par(leading: pitch(t, key) - cap)
+  body
+}
+
+// Height of the photo for a width: 4:5, rounded so that the photo ends on a
+// baseline when it starts where a line's cap starts.
+#let _photo-height(t, w) = {
+  let cap = t.cap * t.size.body
+  calc.max(1, calc.round((w * 1.25 - cap) / u(t, 1))) * u(t, 1) + cap
+}
+
+#let _photo(t, p) = {
   if p == none or p == auto { return none }
   if type(p) == str {
     panic(
@@ -25,7 +46,7 @@
     )
   }
   if type(p) == content { return p }
-  layout(size => image(p, width: size.width, height: size.width * 1.25, fit: "cover", alt: "Portrait photo"))
+  layout(size => image(p, width: size.width, height: _photo-height(t, size.width), fit: "cover", alt: "Portrait photo"))
 }
 
 // ---- Entries --------------------------------------------------------------
@@ -143,7 +164,8 @@
 /// see a grid of `t.columns - 3` columns, so they stay on the page grid.
 #let cv-section-with(t, title, body, hang: false, rule: true) = {
   if hang {
-    block(above: u(t, 1), below: 0pt, {
+    // Half a line above the rule, one below it: on the baseline grid.
+    block(above: line-gap(t, 0.5), below: 0pt, {
       if rule { hrule-with(t, strength: "hair", below: u(t, 1)) }
       span-row-with(t, (_title-columns, _title(t, title)), (t.columns - _title-columns, body))
     })
@@ -220,7 +242,8 @@
     grid.cell(colspan: span, {
       set text(hyphenate: false)
       set par(leading: leading(t, "body"))
-      text(size: t.size.small, fill: t.gray, k)
+      // The small label in a line box as tall as a body line's.
+      text(size: t.size.small, fill: t.gray, top-edge: t.cap * t.size.body, k)
       linebreak()
       lines.map(l => auto-link(if type(l) == str { l } else { md(l) })).join(linebreak())
     })
@@ -243,26 +266,25 @@
   let total = page.width - t.margin.left - t.margin.right
   hrule-with(t, strength: "heavy")
   v(u(t, 2))
-  let p = _photo(photo)
-  let head = block(below: 0pt, {
-    set text(size: t.size.large, hyphenate: false)
-    set par(leading: leading(t, "large"))
+  let p = _photo(t, photo)
+  let head = block(below: 0pt, _on-grid(t, "large", {
+    set text(hyphenate: false)
     text(weight: "bold", md(name))
     if role != none {
       linebreak()
       text(fill: t.gray, md(role))
     }
-  })
+  }))
   let contact = _contact-grid(t, data.at("contact", default: none), total)
   let main = if p != none {
-    // Height of the photo: three columns wide, 4:5.
-    let h = span-width(t, _title-columns, total) * 1.25
+    // Height of the photo: three columns wide, 4:5, on the grid.
+    let h = _photo-height(t, span-width(t, _title-columns, total))
     let w = span-width(t, t.columns - _title-columns, total)
     let need = measure(width: w, { head; v(line-gap(t, 1)); contact }).height
     block(height: calc.max(h, need), width: 100%, { head; v(1fr); contact })
   } else {
     head
-    if contact != none { v(u(t, 3)) }
+    if contact != none { v(line-gap(t, 2.5)) }
     contact
   }
   span-row-with(t, (_title-columns, p), (t.columns - _title-columns, main), breakable: false)
@@ -271,7 +293,8 @@
 // Single-column layout: header across, labels in columns 1–3.
 #let _single(t, data, photo, side-sections, split, profile-size) = {
   _header(t, data, photo, split)
-  v(u(t, 2))
+  // Weak, so it merges with the space above the first section.
+  v(line-gap(t, 1.5), weak: true)
 
   let profile = data.at("profile", default: none)
   if profile != none {
@@ -279,10 +302,10 @@
     label-row-with(
       t,
       _title(t, data.at("profile-title", default: str-for(t, "profile"))),
-      type-size-with(t, profile-size, text(hyphenate: false, md(profile))),
+      _on-grid(t, profile-size, text(hyphenate: false, md(profile))),
       label-style: "plain",
       split: _title-columns,
-      gap: u(t, 2),
+      gap: line-gap(t, 1.5),
     )
   }
 
@@ -385,7 +408,7 @@
     // the main part.
     let ts = (..t, columns: n - 1)
     let side = {
-      let p = _photo(photo)
+      let p = _photo(t, photo)
       if p != none {
         span-row-with(ts, (n - 1, p))
         v(u(t, 2))
