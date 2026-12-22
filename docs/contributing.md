@@ -52,6 +52,24 @@ Documents of your own always use `@local/swiss:<version>`.
    tables of the README and `docs/README.md`, and a screenshot in the
    README gallery.
 
+## Releasing
+
+The repo is the development version: `typst.toml` holds the version that
+comes next. A release freezes it.
+
+1. In [`CHANGELOG.md`](../CHANGELOG.md), turn `## Unreleased` into
+   `## X.Y.Z — <date>`, and mark changes that alter how existing documents
+   look with **Look**. Make sure `typst.toml` says `X.Y.Z`, then commit
+   (`chore(release): X.Y.Z`).
+2. Tag it: `git tag -a vX.Y.Z -m X.Y.Z`, and push the tag with the branch
+   (`git push --follow-tags`).
+3. Set `typst.toml` to the next version (`X.Y+1.0`), add an empty
+   `## Unreleased` section, commit, and run `swiss install`: the tag becomes
+   a frozen package, the repo is linked as the new development version.
+
+Users get the release with `swiss update`; their documents stay on the
+version in their import line until they change it.
+
 ## Tests
 
 ```sh

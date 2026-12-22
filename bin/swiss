@@ -156,22 +156,26 @@ usage() {
   case "${1:-}" in
     install) cat <<EOF
 ${B}swiss install${N} [--no-bin]
-  Link this repo as the Typst package @local/$NAME:$VERSION and the CLI into
-  ~/.local/bin. --no-bin skips the CLI link. Safe to run again.
+  Link this repo as the Typst package @local/$NAME:$VERSION (the development
+  version) and the CLI into ~/.local/bin, and install every release tag
+  (vX.Y.Z) as a frozen copy at @local/$NAME:X.Y.Z, so documents that import
+  a release keep their look. --no-bin skips the CLI link. Safe to run again.
 EOF
     ;;
     uninstall) cat <<EOF
 ${B}swiss uninstall${N}
-  Remove the package and CLI links again (only if they point to this repo).
+  Remove the package and CLI links again (only if they point to this repo),
+  and the installed releases.
 EOF
     ;;
     update) cat <<EOF
 ${B}swiss update${N}
-  git pull the library (fast-forward only) and relink if the version changed.
+  git pull the library and its release tags (fast-forward only) and install
+  new releases. Existing documents keep the version in their import line.
 EOF
     ;;
     apply) cat <<EOF
-${B}swiss apply${N} <company> [--cv <file|dir>] [--position <job title>] [--lang en|de|fr|it] [<dir>]
+${B}swiss apply${N} <company> [--cv <file|dir>] [--position <job title>] [--lang en|de|fr|it] [--dev] [<dir>]
   Start a job application dossier: cover letter, contents, CV and your
   documents (references, diplomas) in one PDF. Copies the CV data and photo
   from --cv (a data*.yaml, or a folder with data.yaml; default: this folder)
@@ -181,9 +185,11 @@ ${B}swiss apply${N} <company> [--cv <file|dir>] [--position <job title>] [--lang
 EOF
     ;;
     new) cat <<EOF
-${B}swiss new${N} [<template>] [<dir>]
+${B}swiss new${N} [--dev] [<template>] [<dir>]
   Start a document from a template. Without arguments it asks for both;
   the folder prompt completes paths with Tab. Templates: swiss list
+  The document imports the newest release, so it keeps its look when the
+  library changes. --dev (or SWISS_DEV=1) uses the development version.
 EOF
     ;;
     build|b|watch|w|png) cat <<EOF
@@ -299,6 +305,61 @@ cmd_help() {
   esac
 }
 
+# ---- Releases ---------------------------------------------------------------
+# Every tag vX.Y.Z is installed as a frozen copy of the library at
+# @local/swiss:X.Y.Z, so the documents that import it keep their look. The
+# repo itself is the development version (typst.toml), linked at its version.
+RELEASE_MARK=".swiss-release"
+version_sort() { sort -t. -k1,1n -k2,2n -k3,3n; }
+is_git_repo() { command -v git >/dev/null 2>&1 && [ -e "$REPO/.git" ]; }
+# Versions of the release tags in this repo, oldest first.
+release_tags() {
+  is_git_repo || return 0
+  git -C "$REPO" tag -l 'v*' | sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' | version_sort
+}
+# Versions installed as frozen copies, oldest first.
+installed_releases() {
+  local d root; root="$(package_root)/local/$NAME"
+  [ -d "$root" ] || return 0
+  for d in "$root"/*/; do
+    if [ -f "$d$RELEASE_MARK" ]; then basename "$d"; fi
+  done | version_sort
+}
+latest_release() { installed_releases | tail -n 1; }
+# The development version is released already (typst.toml not bumped yet).
+dev_is_released() { release_tags | grep -x "$VERSION" >/dev/null; }
+
+# install_release <version>: export the tag into the package folder, once.
+install_release() {
+  local v="$1" root target tmp got
+  root="$(package_root)/local/$NAME"
+  target="$root/$v"
+  [ -f "$target/$RELEASE_MARK" ] && return 0
+  if [ -L "$target" ]; then
+    # A development link of this version from before the release: replace it.
+    if [ "$(link_target "$target")" != "$REPO" ]; then
+      warn "$target points to $(link_target "$target") — release $v not installed."; return 0
+    fi
+    rm "$target"
+  elif [ -e "$target" ]; then
+    warn "$target exists and is not a release — release $v not installed."; return 0
+  fi
+  mkdir -p "$root"
+  tmp="$(mktemp -d "$root/.release.XXXXXX")"
+  if ! git -C "$REPO" archive "v$v" | tar -x -C "$tmp"; then
+    rm -rf "$tmp"; warn "could not export the tag v$v."; return 0
+  fi
+  got="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$tmp/typst.toml" 2>/dev/null)"
+  if [ "$got" != "$v" ]; then
+    rm -rf "$tmp"; warn "tag v$v has version ${got:-none} in typst.toml — not installed."; return 0
+  fi
+  # The library and its starter files; the rest is not needed to build.
+  rm -rf "$tmp/examples" "$tmp/docs" "$tmp/bin" "$tmp/fonts" "$tmp/tests" "$tmp/ui" "$tmp/.github"
+  git -C "$REPO" rev-parse "v$v^{commit}" > "$tmp/$RELEASE_MARK"
+  mv "$tmp" "$target"
+  info "release  @local/$NAME:$v"
+}
+
 # Fail on unexpected arguments: no_args <command> "$@"
 no_args() {
   local c="$1"; shift
@@ -321,19 +382,32 @@ cmd_install() {
     shift
   done
 
-  local target old
+  local target old v d
   target="$(package_dir)"
   mkdir -p "$(dirname "$target")"
-  if [ -L "$target" ]; then
-    old="$(link_target "$target")"
-    [ "$old" = "$REPO" ] || warn "relinking $target (was: $old)"
-    rm "$target"
-  elif [ -e "$target" ]; then
-    die "$target exists and is not a symlink — remove it first."
+  # Releases first: a tag replaces the development link of its version.
+  for v in $(release_tags); do install_release "$v"; done
+  # Development links of older versions no longer match typst.toml.
+  for d in "$(dirname "$target")"/*; do
+    if [ -L "$d" ] && [ "$d" != "$target" ] && [ "$(link_target "$d")" = "$REPO" ]; then
+      rm "$d"; info "removed  the old development link @local/$NAME:$(basename "$d")"
+    fi
+  done
+  if dev_is_released; then
+    info "package  @local/$NAME:$VERSION is a release"
+    say  "         ${G}bump the version in typst.toml to develop the next one${N}"
+  else
+    if [ -L "$target" ]; then
+      old="$(link_target "$target")"
+      [ "$old" = "$REPO" ] || warn "relinking $target (was: $old)"
+      rm "$target"
+    elif [ -e "$target" ]; then
+      die "$target exists and is not a symlink — remove it first."
+    fi
+    ln -s "$REPO" "$target"
+    info "package  @local/$NAME:$VERSION -> $REPO (development)"
+    say  "         ${G}$target${N}"
   fi
-  ln -s "$REPO" "$target"
-  info "package  @local/$NAME:$VERSION -> $REPO"
-  say  "         ${G}$target${N}"
 
   if [ "$with_bin" = 1 ]; then
     local link bindir
@@ -364,10 +438,17 @@ cmd_uninstall() {
   local target link
   target="$(package_dir)"
   link="$(bin_link)"
-  if [ -L "$target" ]; then
-    if [ "$(link_target "$target")" = "$REPO" ]; then rm "$target"; info "removed $target"
-    else warn "$target points to another checkout — left untouched."; fi
+  if [ -L "$target" ] && [ "$(link_target "$target")" != "$REPO" ]; then
+    warn "$target points to another checkout — left untouched."
   fi
+  local v d
+  # Development links of this repo, also of older versions.
+  for d in "$(dirname "$target")"/*; do
+    if [ -L "$d" ] && [ "$(link_target "$d")" = "$REPO" ]; then rm "$d"; info "removed $d"; fi
+  done
+  for v in $(installed_releases); do
+    rm -rf "$(package_root)/local/$NAME/$v"; info "removed release @local/$NAME:$v"
+  done
   if [ -L "$link" ]; then
     if [ "$(link_target "$link")" = "$REPO/bin/swiss" ]; then rm "$link"; info "removed $link"
     else warn "$link points elsewhere — left untouched."; fi
@@ -378,14 +459,18 @@ cmd_update() {
   no_args update "$@"
   command -v git >/dev/null 2>&1 || die "git not found."
   [ -d "$REPO/.git" ] || die "$REPO is not a git checkout — update it by hand."
-  git -C "$REPO" pull --ff-only
-  local new; new="$(toml_value version)"
-  if [ "$new" != "$VERSION" ]; then
-    info "version $VERSION -> $new"
-    "$REPO/bin/swiss" install --no-bin
-    warn "documents still import @local/$NAME:$VERSION — bump them to $new when you are ready."
+  local before new="" v
+  before=" $(installed_releases | tr '\n' ' ')"
+  git -C "$REPO" pull --ff-only --tags
+  "$REPO/bin/swiss" install --no-bin >/dev/null
+  for v in $(installed_releases); do
+    case "$before" in *" $v "*) ;; *) new="$new $v" ;; esac
+  done
+  if [ -n "$new" ]; then
+    info "new release:$new — new documents use $(latest_release)"
+    say  "         ${G}existing documents keep the version in their import line${N}"
   else
-    info "$NAME $VERSION is up to date"
+    info "up to date (development $(toml_value version)$(v="$(latest_release)"; [ -n "$v" ] && printf ', release %s' "$v"))"
   fi
 }
 
@@ -422,10 +507,11 @@ pick_template() {
 }
 
 cmd_new() {
-  local template="" dest=""
+  local template="" dest="" dev="${SWISS_DEV:-}"
   while [ $# -gt 0 ]; do
     case "$1" in
       -h|--help) usage new; return ;;
+      --dev) dev=1 ;;
       -*) die "unknown option '$1' for swiss new" ;;
       *)
         if [ -z "$template" ]; then template="$1"
@@ -470,16 +556,26 @@ cmd_new() {
     "$REPO/"*) rmdir "$abs" 2>/dev/null || true; die "please create documents outside the library repo ($REPO)." ;;
   esac
 
-  cp -R "$REPO/scaffolds/$template/." "$abs/"
+  # The newest release, with its own starter files, so the document keeps its
+  # look; with --dev (or SWISS_DEV=1) the development version of this repo.
+  local pin="$VERSION" from="$REPO/scaffolds" rel
+  rel="$(latest_release)"
+  if [ "$dev" != 1 ] && [ -n "$rel" ]; then
+    if [ -d "$(package_root)/local/$NAME/$rel/scaffolds/$template" ]; then
+      pin="$rel"; from="$(package_root)/local/$NAME/$rel/scaffolds"
+    else
+      warn "$template is not in release $rel yet — this document uses the development version $VERSION."
+    fi
+  fi
+  cp -R "$from/$template/." "$abs/"
   find "$abs" -name .DS_Store -exec rm -f {} +
-  # Pin the import to the version of this checkout.
   local f
   while IFS= read -r f; do
-    sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$VERSION#g" "$f" > "$f.tmp"
+    sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$pin#g" "$f" > "$f.tmp"
     mv "$f.tmp" "$f"
   done < <(find "$abs" -name '*.typ')
 
-  info "created $template in $abs"
+  info "created $template in $abs (@local/$NAME:$pin$([ "$pin" = "$VERSION" ] && ! dev_is_released && printf ', development'))"
   (cd "$abs" && find . -type f | sed 's#^\./#    #' | sort)
   [ -e "$(package_dir)" ] || warn "package not installed yet — run swiss install first."
   say ""
@@ -587,6 +683,7 @@ cmd_apply() {
       --cv) [ $# -ge 2 ] || die "--cv needs a file or folder"; cv="$2"; shift ;;
       --position) [ $# -ge 2 ] || die "--position needs a job title"; position="$2"; shift ;;
       --lang) [ $# -ge 2 ] || die "--lang needs en, de, fr or it"; lang="$2"; shift ;;
+      --dev) export SWISS_DEV=1 ;;
       -*) die "unknown option '$1' for swiss apply (see: swiss help apply)" ;;
       *)
         if [ -z "$company" ]; then company="$1"
@@ -886,9 +983,17 @@ cmd_doctor() {
   fi
 
   target="$(package_dir)"
-  if [ "$(link_target "$target")" = "$REPO" ]; then ok package "@local/$NAME:$VERSION -> $REPO"
+  if dev_is_released && [ -f "$target/$RELEASE_MARK" ]; then ok package "@local/$NAME:$VERSION (release)"
+  elif [ "$(link_target "$target")" = "$REPO" ]; then ok package "@local/$NAME:$VERSION -> $REPO (development)"
   elif [ -L "$target" ]; then bad package "$target points to $(link_target "$target") — run swiss install"
   else bad package "not installed — run swiss install"; fi
+  local rels missing=""
+  rels="$(installed_releases | tr '\n' ' ')"
+  for v in $(release_tags); do
+    case " $rels" in *" $v "*) ;; *) missing="$missing $v" ;; esac
+  done
+  if [ -n "$rels" ]; then ok releases "${rels% } (new documents use $(latest_release))"; fi
+  if [ -n "$missing" ]; then bad releases "not installed:$missing — run swiss install"; fi
 
   cli="$(command -v swiss 2>/dev/null || true)"
   if [ -z "$cli" ]; then bad cli "swiss is not on your PATH — run swiss install"
@@ -947,7 +1052,8 @@ _swiss() {
   fi
   case $words[2] in
     new)
-      if (( CURRENT == 3 )); then
+      if [[ $PREFIX == -* ]]; then compadd -- --dev
+      elif (( CURRENT == 3 )); then
         tpls=(${(f)"$(swiss __templates 2>/dev/null)"})
         _describe 'template' tpls
       else
@@ -963,7 +1069,7 @@ _swiss() {
     fonts) compadd install uninstall status ;;
     apply)
       if [[ $words[CURRENT-1] == --cv ]]; then _files -g '*.(yaml|yml)(-.)' -g '*(-/)'
-      elif [[ $PREFIX == -* ]]; then compadd -- --cv --position --lang
+      elif [[ $PREFIX == -* ]]; then compadd -- --cv --position --lang --dev
       elif [[ $words[CURRENT-1] == --lang ]]; then compadd en de fr it
       else _files -/; fi ;;
     completions) compadd zsh bash ;;
@@ -989,7 +1095,8 @@ _swiss() {
   fi
   case "\$cmd" in
     new)
-      if [ "\$COMP_CWORD" -eq 2 ]; then
+      if [[ "\$cur" == -* ]]; then COMPREPLY=( \$(compgen -W "--dev" -- "\$cur") )
+      elif [ "\$COMP_CWORD" -eq 2 ]; then
         COMPREPLY=( \$(compgen -W "\$(swiss __templates 2>/dev/null | cut -d: -f1)" -- "\$cur") )
       else
         COMPREPLY=( \$(compgen -d -- "\$cur") )
@@ -1011,7 +1118,7 @@ _swiss() {
       case "\${COMP_WORDS[COMP_CWORD-1]}" in
         --cv) COMPREPLY=( \$(compgen -f -X '!*.y*ml' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
         --lang) COMPREPLY=( \$(compgen -W "en de fr it" -- "\$cur") ) ;;
-        *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--cv --position --lang" -- "\$cur") ) ;; *) COMPREPLY=( \$(compgen -d -- "\$cur") ) ;; esac ;;
+        *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--cv --position --lang --dev" -- "\$cur") ) ;; *) COMPREPLY=( \$(compgen -d -- "\$cur") ) ;; esac ;;
       esac ;;
     completions) COMPREPLY=( \$(compgen -W "zsh bash" -- "\$cur") ) ;;
     help) COMPREPLY=( \$(compgen -W "$COMMANDS" -- "\$cur") ) ;;

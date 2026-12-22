@@ -14,6 +14,8 @@ export HOME="$TMP/home"
 export TYPST_PACKAGE_PATH="$TMP/packages"
 export PATH="$HOME/.local/bin:$PATH"
 export NO_COLOR=1
+# New documents use this repo's code, not its releases (tested on their own).
+export SWISS_DEV=1
 mkdir -p "$HOME"
 VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$REPO/typst.toml")"
 # Used inside the check '…' conditions, which shellcheck cannot see.
@@ -267,6 +269,59 @@ run uninstall;         expect_ok "uninstall"
 check "package link removed" '[ ! -e "$PKG" ] && [ ! -L "$PKG" ]'
 check "foreign CLI link kept" '[ "$(readlink "$HOME/.local/bin/swiss")" = "/somewhere/else" ]'
 run doctor;            expect_fail "doctor reports the missing package"
+
+echo "releases"
+# A library of its own in git, so the tags are known: 1.0.0 released, then
+# 1.1.0 in development with another accent colour.
+L="$TMP/lib"; RP="$TMP/release-packages"; R="$RP/local/swiss"
+mkdir -p "$L" "$TMP/rel"
+cp -R "$REPO/bin" "$REPO/src" "$REPO/scaffolds" "$REPO/fonts" "$REPO/lib.typ" "$L/"
+sed 's/^version = .*/version = "1.0.0"/' "$REPO/typst.toml" > "$L/typst.toml"
+G() { git -C "$1" -c user.name=test -c user.email=test@example.com -c commit.gpgsign=false -c tag.gpgsign=false "${@:2}" >/dev/null 2>&1; }
+run_l() { OUT="$(TYPST_PACKAGE_PATH="$RP" SWISS_DEV="" "$L/bin/swiss" "$@" 2>&1 < /dev/null)"; CODE=$?; }
+G "$L" init -q && G "$L" add -A && G "$L" commit -q -m one
+run_l install --no-bin;  expect_ok "install before the first release"
+check "development link" '[ "$(readlink "$R/1.0.0")" = "$L" ]'
+G "$L" tag v1.0.0
+run_l install --no-bin;  expect_ok "install at the release";      expect_out "says the version is a release" "is a release"
+check "the release replaces the development link" '[ -d "$R/1.0.0" ] && [ ! -L "$R/1.0.0" ] && [ -f "$R/1.0.0/.swiss-release" ]'
+check "the release has the library and starter files, not the tools" '[ -f "$R/1.0.0/lib.typ" ] && [ -f "$R/1.0.0/scaffolds/letter/main.typ" ] && [ ! -e "$R/1.0.0/bin" ] && [ ! -e "$R/1.0.0/fonts" ]'
+sed 's/^version = .*/version = "1.1.0"/' "$L/typst.toml" > "$L/t" && mv "$L/t" "$L/typst.toml"
+sed 's/accent: rgb("#e2001a")/accent: rgb("#0055a4")/' "$L/src/tokens.typ" > "$L/t" && mv "$L/t" "$L/src/tokens.typ"
+cp -R "$L/scaffolds/letter" "$L/scaffolds/memo"
+sed '1s#.*#// swiss:memo — a template that is not released yet#' "$L/scaffolds/letter/main.typ" > "$L/scaffolds/memo/main.typ"
+G "$L" add -A && G "$L" commit -q -m two
+run_l install --no-bin;  expect_ok "install after the version bump"
+check "development link for the new version" '[ "$(readlink "$R/1.1.0")" = "$L" ]'
+check "the release stays" '[ -f "$R/1.0.0/.swiss-release" ]'
+run_l doctor;            expect_out "doctor lists the releases" "1.0.0 (new documents use 1.0.0)"
+run_l new letter "$TMP/rel/letter";            expect_ok "new letter"
+expect_out "new names the version" "@local/swiss:1.0.0"
+check "new documents import the newest release" 'grep -q "@local/swiss:1.0.0" "$TMP/rel/letter/main.typ"'
+run_l new --dev letter "$TMP/rel/letter-dev";  expect_ok "new --dev"
+check "--dev imports the development version" 'grep -q "@local/swiss:1.1.0" "$TMP/rel/letter-dev/main.typ"'
+OUT="$(TYPST_PACKAGE_PATH="$RP" SWISS_DEV=1 "$L/bin/swiss" new letter "$TMP/rel/letter-env" 2>&1)"
+check "SWISS_DEV=1 does the same" 'grep -q "@local/swiss:1.1.0" "$TMP/rel/letter-env/main.typ"'
+run_l new memo "$TMP/rel/memo";                expect_ok "new with a template the release does not have"
+expect_out "says it uses the development version" "not in release 1.0.0"
+check "and imports it" 'grep -q "@local/swiss:1.1.0" "$TMP/rel/memo/main.typ"'
+run_l build "$TMP/rel/letter/main.typ" "$TMP/rel/letter.svg";         expect_ok "the release builds"
+run_l build "$TMP/rel/letter-dev/main.typ" "$TMP/rel/letter-dev.svg"; expect_ok "the development version builds"
+check "the release keeps the old look" 'grep -qi "e2001a" "$TMP/rel/letter.svg" && ! grep -qi "0055a4" "$TMP/rel/letter.svg"'
+check "the development version has the new one" 'grep -qi "0055a4" "$TMP/rel/letter-dev.svg"'
+# swiss update in a clone: the next release arrives with the pull.
+C="$TMP/clone"; RC="$TMP/clone-packages"
+git clone -q "$L" "$C" 2>/dev/null
+run_c() { OUT="$(TYPST_PACKAGE_PATH="$RC" SWISS_DEV="" "$C/bin/swiss" "$@" 2>&1 < /dev/null)"; CODE=$?; }
+run_c install --no-bin;  expect_ok "install in a clone"
+G "$L" tag v1.1.0
+sed 's/^version = .*/version = "1.2.0"/' "$L/typst.toml" > "$L/t" && mv "$L/t" "$L/typst.toml"
+G "$L" commit -q -am three
+run_c update;            expect_ok "update";                      expect_out "update installs the new release" "new release: 1.1.0"
+check "the new release replaces its development link" '[ -f "$RC/local/swiss/1.1.0/.swiss-release" ] && [ "$(readlink "$RC/local/swiss/1.2.0")" = "$C" ]'
+run_c update;            expect_out "update again: nothing new" "up to date"
+run_l uninstall;         expect_ok "uninstall with releases"
+check "uninstall removes the releases and the link" '[ -z "$(ls -A "$R")" ]'
 
 echo ""
 echo "$pass passed, $fail failed"

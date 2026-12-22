@@ -3,7 +3,7 @@
 # The `swiss` command
 
 ```text
-swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
+swiss new [<template>] [<dir>]   start a document with the newest release (--dev: development)
 swiss apply <company> [--cv ..]  job application dossier from your CV data (see dossier)
 swiss edit [file|dir]            small editor with swiss completion, builds on save
 swiss ui [dir|file]              editor in the browser with forms and a live preview
@@ -13,9 +13,9 @@ swiss png [file|dir] [args]      export every page as PNG
 swiss open [file|dir]            open the PDF (builds it first if it is missing or old)
 swiss list                       available templates
 
-swiss install [--no-bin]         link the repo as @local/swiss (+ CLI into ~/.local/bin)
+swiss install [--no-bin]         link the repo as @local/swiss, install releases (+ CLI)
 swiss uninstall                  remove the links again
-swiss update                     git pull the library, relink if the version changed
+swiss update                     git pull the library, install new releases
 swiss fonts [install|uninstall]  copy Inter into your font folder for plain typst, or remove it
 swiss doctor                     check typst, fonts, package and CLI (exit 1 on problems)
 swiss completions [zsh|bash]     tab completion for your shell

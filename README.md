@@ -155,7 +155,8 @@ swiss doctor
   typst     0.15.1
   fonts     Inter (~/projects/typst-swiss/fonts)
             Inter installed, plain typst finds it too
-  package   @local/swiss:0.1.0 -> ~/projects/typst-swiss
+  package   @local/swiss:0.2.0 -> ~/projects/typst-swiss (development)
+  releases  0.1.0 (new documents use 0.1.0)
   cli       ~/.local/bin/swiss
   editor    swiss edit (Python 3.9)
 ```
@@ -366,7 +367,7 @@ passed as `path("…")`.
 ## The `swiss` command
 
 ```text
-swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
+swiss new [<template>] [<dir>]   start a document with the newest release (--dev: development)
 swiss apply <company> [--cv ..]  job application dossier from your CV data (see dossier)
 swiss edit [file|dir]            small editor with swiss completion, builds on save
 swiss ui [dir|file]              editor in the browser with forms and a live preview
@@ -376,9 +377,9 @@ swiss png [file|dir] [args]      export every page as PNG
 swiss open [file|dir]            open the PDF (builds it first if it is missing or old)
 swiss list                       available templates
 
-swiss install [--no-bin]         link the repo as @local/swiss (+ CLI into ~/.local/bin)
+swiss install [--no-bin]         link the repo as @local/swiss, install releases (+ CLI)
 swiss uninstall                  remove the links again
-swiss update                     git pull the library, relink if the version changed
+swiss update                     git pull the library, install new releases
 swiss fonts [install|uninstall]  copy Inter into your font folder for plain typst, or remove it
 swiss doctor                     check typst, fonts, package and CLI (exit 1 on problems)
 swiss completions [zsh|bash]     tab completion for your shell
@@ -408,6 +409,7 @@ Everything about the command and the two editors is in [the CLI reference](docs/
 - [Installation in detail](docs/install.md): updating, fonts, the Typst web app
 - [Troubleshooting](docs/troubleshooting.md)
 - [For contributors](docs/contributing.md): repo structure, adding a template, tests
+- [Changelog](CHANGELOG.md): what changed in each release
 
 ---
 

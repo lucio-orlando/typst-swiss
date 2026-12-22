@@ -6,19 +6,27 @@ Requirements: [Typst](https://typst.app) **0.15** or newer, bash (macOS or
 Linux), and for `swiss edit` and `swiss ui` Python 3.9 or newer (macOS
 ships it; no packages to install).
 
-`swiss install` does two things:
+`swiss install` does three things, in Typst's local package directory
+(macOS: `~/Library/Application Support/typst/packages/local/swiss/`, Linux:
+`${XDG_DATA_HOME:-~/.local/share}/typst/packages/local/swiss/`, or
+`TYPST_PACKAGE_PATH` if it is set):
 
-1. It **symlinks** the repo into Typst's local package directory, which
-   makes `#import "@local/swiss:0.1.0": *` work in any folder:
-   - macOS: `~/Library/Application Support/typst/packages/local/swiss/0.1.0`
-   - Linux: `${XDG_DATA_HOME:-~/.local/share}/typst/packages/local/swiss/0.1.0`
-   - If `TYPST_PACKAGE_PATH` is set, that path is used instead.
-2. It links the CLI to `~/.local/bin/swiss` (skip with
+1. It installs every **release** (a git tag such as `v0.1.0`) as a frozen
+   copy in `0.1.0/`. A document that imports `@local/swiss:0.1.0` keeps
+   exactly that look, whatever changes in the repo later.
+2. It **symlinks** the repo itself as the **development version**, the one
+   in `typst.toml` (for example `0.2.0/`). Changes in the repo show up in
+   every document that imports it at once.
+3. It links the CLI to `~/.local/bin/swiss` (skip with
    `swiss install --no-bin`). If `~/.local/bin` is not on your `PATH`, it
    tells you what to add to your shell profile.
 
-Running it again is safe. `swiss uninstall` removes both links (only if
-they point to this repo).
+`swiss new`, `swiss apply` and `swiss ui` start new documents on the newest
+release, with that release's own starter files. Pass `--dev` (or set
+`SWISS_DEV=1`) to start one on the development version instead.
+
+Running it again is safe. `swiss uninstall` removes the links (only if
+they point to this repo) and the installed releases.
 
 ## Updating
 
@@ -26,13 +34,12 @@ they point to this repo).
 swiss update
 ```
 
-This pulls the latest library version. Because the package is a symlink,
-every document uses it immediately. If an update raises the version in
-`typst.toml` (e.g. to `0.2.0`), `swiss update` relinks and tells you;
-bump the import line in your documents when you are ready. The old version
-link stays and also points to the repo, i.e. to the new code. To freeze a
-document on an old release, copy a checkout of that tag into the package
-directory instead.
+This pulls the library and its release tags, and installs new releases.
+Your documents keep the version in their import line: a CV made with
+`0.1.0` stays as it is. To move a document to a newer release, change its
+import line (`#import "@local/swiss:0.2.0": *`) and look at the PDF before
+you send it again. The changes between releases are in the
+[changelog](../CHANGELOG.md).
 
 ## Fonts
 
