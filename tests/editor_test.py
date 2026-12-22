@@ -312,6 +312,17 @@ class EndToEndTest(unittest.TestCase):
 
 
 
+class ScannerTest(unittest.TestCase):
+    def test_block_comments_and_content_blocks(self):
+        self.assertEqual(se.matching_close("(a, /* ) */ b)", 0), 13)
+        self.assertEqual(se.split_top('a: "x, y", b: /* , */ 2, c: [x, "y], d'),
+                         ['a: "x, y"', "b:  2", 'c: [x, "y]', "d"])
+
+    def test_line_comment_after_an_escaped_quote(self):
+        self.assertEqual(se.strip_line_comment('subject: "5\\" screen // size", // note'),
+                         'subject: "5\\" screen // size", ')
+
+
 class WriteFileTest(unittest.TestCase):
     def test_never_writes_through_a_planted_link(self):
         with tempfile.TemporaryDirectory() as tmp:

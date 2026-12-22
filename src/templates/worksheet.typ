@@ -227,8 +227,8 @@
     message: "worksheet: answer-style must be \"lines\" or \"squares\"")
   _style.update((numbering: numbering, answers: answer-style))
   set page(
-    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (:), who: "worksheet", kind: "header")),
-    footer: page-band(t, spans: (left: 6, right: 2), slots(footer, (
+    header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (:), who: "worksheet", kind: "header")),
+    footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), slots(footer, (
       left: [#md(title)#if show-solutions [ · #text(fill: t.accent, str-for(t, "solution"))]],
       right: number(t),
     ), who: "worksheet", keep: "right")),
@@ -241,8 +241,7 @@
       (subject, course).filter(x => x != none).map(md).join([ · ])
     })),
     (4, align(end, text(fill: t.gray, {
-      if date != none { format-date(t, date) }
-      if duration != none { [ · ] + md(duration) }
+      (if date != none { format-date(t, date) }, md(duration)).filter(x => x != none).join([ · ])
     }))),
   )
   v(u(t, 2))

@@ -76,7 +76,7 @@
   show: content-rules.with(t)
 
   // Header strip across all columns.
-  let header = {
+  let head = {
     set text(hyphenate: false)
     hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 1))
     span-row-with(t,
@@ -109,8 +109,8 @@
   set page(
     flipped: flipped,
     columns: columns,
-    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (:), who: "summary", kind: "header")),
-    footer: page-band(t, spans: (left: 6, right: 2),
+    header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (:), who: "summary", kind: "header")),
+    footer: page-band(t, hide-single: true, spans: (left: 6, right: 2),
       slots(footer, (left: md(title), middle: md(subtitle), right: number(t)), who: "summary", keep: "right")),
     background: if column-rule and columns > 1 { rules },
   )
@@ -126,7 +126,7 @@
   set par(spacing: line-gap(t, 0.5))
   set list(spacing: leading(t, "body"))
 
-  place(top + left, scope: "parent", float: true, clearance: u(t, 2), header)
+  place(top + left, scope: "parent", float: true, clearance: u(t, 2), head)
 
   if toc {
     show outline.entry: it => link(it.element.location(), pad(left: (it.level - 1) * 1em,

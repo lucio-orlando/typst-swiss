@@ -53,7 +53,7 @@
   show: base.with(t)
   show: content-rules.with(t)
   set page(
-    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (first: true), who: "onepager", kind: "header")),
+    header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (first: true), who: "onepager", kind: "header")),
     footer: page-band(t, gap: u(t, 1), spans: (left: 6, right: 2), slots(footer, (:), who: "onepager")),
     footer-descent: u(t, 2),
   )

@@ -138,14 +138,14 @@
   show: content-rules.with(t)
   set text(hyphenate: false)
   set page(
-    header: page-band(t, kind: "header", when: _not-plain, rule: none, spans: (left: 3, right: 2),
+    header: page-band(t, kind: "header", when: _not-plain, rule: none, spans: (left: 6, right: 2),
       slots(header, (first: true), who: "slides", kind: "header")),
     // Plain content replaces the title only, in the title's style.
     footer: page-band(t, when: _not-plain, rule: none, spans: (left: 6, right: 2), slots(
       if type(footer) in (content, str) { (left: text(weight: "bold", fill: t.ink, md(footer))) } else { footer }, (
       left: text(weight: "bold", fill: t.ink, md(title)),
       middle: context _section-state.get(),
-      right: if slide-numbers { context [#here().page() / #counter(page).final().first()] },
+      right: if slide-numbers { number(t) },
       first: true,
     ), who: "slides", keep: "right")),
     foreground: { if progress { _progress(t) }; preview-grid(t) },
@@ -160,11 +160,12 @@
 
   // = Section
   show heading.where(level: 1): it => {
-    _section-state.update(it.body)
     let fill = if section-fill == "ink" { t.ink } else if section-fill == "accent" { t.accent } else { none }
     let fg = if fill == none { t.ink } else { white }
     page(fill: fill, footer: none, context {
       let num = query(selector(heading.where(level: 1)).before(it.location())).len()
+      // On this page, so the footer of the slide before keeps its section.
+      _section-state.update(it.body)
       [#metadata(none)#_plain]
       set text(fill: fg)
       v(1fr)

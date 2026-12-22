@@ -820,21 +820,28 @@ cmd_new() {
 installed_versions() {
   { installed_releases; [ -e "$(package_dir)" ] && printf '%s\n' "$VERSION"; } | version_sort | uniq | tr '\n' ' ' | sed 's/ $//'
 }
-# The CHANGELOG entries that start with **Look**, of the versions after <low> up to
-# <high>, as "version<TAB>text"; Unreleased counts when <unreleased> is 1.
+# The CHANGELOG entries that start with **Look**, of the versions after
+# <low> up to <high>, as "version<TAB>templates<TAB>text": "**Look**
+# (letter, cv): …" names the templates, "*" (no list) means all of them.
+# Unreleased counts when <unreleased> is 1.
 look_changes() { # look_changes <low> <high> <unreleased>
   [ -f "$REPO/CHANGELOG.md" ] || return 0
   awk -v lo="$1" -v hi="$2" -v unrel="$3" '
     function vnum(v,  a) { split(v, a, "."); return a[1] * 1000000 + a[2] * 1000 + a[3] }
     function flush() {
       if (item != "" && keep && item ~ /^\*\*Look\*\*/) {
-        sub(/^\*\*Look\*\*:? */, "", item); gsub(/\*\*|`/, "", item); print ver "\t" item
+        sub(/^\*\*Look\*\*:? */, "", item); tpls = "*"
+        if (match(item, /^\([a-z, -]+\):? */)) {
+          tpls = substr(item, 2, RLENGTH); sub(/\):? *$/, "", tpls); gsub(/ /, "", tpls)
+          item = substr(item, RLENGTH + 1)
+        }
+        gsub(/\*\*|`/, "", item); print ver "\t" tpls "\t" item
       }
       item = ""
     }
     /^## / {
       flush(); ver = $2
-      if (ver == "Unreleased") { keep = (unrel == 1); ver = "next" }
+      if (ver == "Unreleased") { keep = (unrel == 1); ver = "unreleased" }
       else keep = (vnum(ver) > vnum(lo) && vnum(ver) <= vnum(hi))
       next
     }
@@ -874,7 +881,9 @@ cmd_upgrade() {
 
   # From: the version in the import line (not in a comment).
   local from
-  from="$(grep -v '^[[:space:]]*//' "$src" | sed -n "s|.*#import \"@local/$NAME:\([0-9][0-9.]*\)\".*|\1|p" | head -n1)"
+  # (comments left out: // lines, /* … */ on one line)
+  from="$(sed -e 's#/\*.*\*/##g' -e '/^[[:space:]]*\/\//d' "$src" \
+    | sed -n "s|.*#import[[:space:]][[:space:]]*\"@local/$NAME:\([0-9][0-9.]*\)\".*|\1|p" | head -n1)"
   [ -n "$from" ] || die "$name does not import @local/$NAME — there is nothing to upgrade."
 
   # To: --to, --dev, or the newest release.
@@ -910,8 +919,12 @@ cmd_upgrade() {
 
   # Every .typ file of the document that imports the library (a thesis has
   # chapters), outside hidden folders; the originals are kept until the end.
+  # Links are left alone: they may point to files of other documents.
   local files=() f
   while IFS= read -r f; do files+=("${f#./}"); done < <(cd "$dir" && find . -mindepth 1 -name '.*' -prune -o -type f -name '*.typ' -print | sort | while IFS= read -r f; do grep -l "@local/$NAME:" "$f" 2>/dev/null || true; done)
+  if [ ${#files[@]} -eq 0 ]; then
+    rm -rf "$tmp"; die "no file to change: $name is a link — upgrade the document it points to."
+  fi
   for f in "${files[@]}"; do
     mkdir -p "$tmp/orig/$(dirname "$f")"
     cp -p "$dir/$f" "$tmp/orig/$f"
@@ -920,7 +933,7 @@ cmd_upgrade() {
   # Interrupted (Ctrl-C) before the end: the files as they were.
   trap 'restore; rm -rf "$tmp"; exit 130' INT TERM
   for f in "${files[@]}"; do
-    if ! sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$to#g" "$tmp/orig/$f" > "$dir/$f.swiss-tmp"; then
+    if ! sed "/#import/s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$to#g" "$tmp/orig/$f" > "$dir/$f.swiss-tmp"; then
       rm -f "$dir/$f.swiss-tmp"; restore; rm -rf "$tmp"; die "could not rewrite $f — nothing changed."
     fi
     cat "$dir/$f.swiss-tmp" > "$dir/$f"; rm -f "$dir/$f.swiss-tmp"
@@ -996,23 +1009,18 @@ cmd_upgrade() {
   local lo="$from" hi="$to" unrel=0 verb="Look changes"
   if version_ge "$from" "$to"; then lo="$to"; hi="$from"; verb="Look changes undone"; fi
   if [ "$hi" = "$VERSION" ] && ! dev_is_released; then unrel=1; fi
-  # Only the entries for this template, or for none in particular (a
-  # dossier holds a letter and a CV).
-  local tpl mine looks v text last="" t other hidden=0 low
+  # Only the entries for this template, or for all (a dossier holds a
+  # letter and a CV).
+  local tpl mine looks v tpls text last="" hidden=0 t ok
   tpl="$(sed -n 's/^#show: *\([a-z-]*\)\.with.*/\1/p' "$src" | head -n1)"
   mine="$tpl"; [ "$tpl" != dossier ] || mine="dossier letter cv"
   looks="$(look_changes "$lo" "$hi" "$unrel")"
   if [ -n "$looks" ]; then
-    while IFS=$'\t' read -r v text; do
-      if [ -n "$tpl" ]; then
-        low="$(printf '%s' "$text" | tr '[:upper:]' '[:lower:]' | sed 's/one-pager/onepager/g')"
-        other=0
-        for t in $(templates); do
-          [ "$t" != swiss ] || continue
-          grep -Eq "(^|[^a-z])$t" <<< "$low" || continue
-          case " $mine " in *" $t "*) other=0; break ;; *) other=1 ;; esac
-        done
-        if [ "$other" = 1 ]; then hidden=$((hidden + 1)); continue; fi
+    while IFS=$'\t' read -r v tpls text; do
+      if [ -n "$tpl" ] && [ "$tpls" != "*" ]; then
+        ok=0
+        for t in $mine; do case ",$tpls," in *",$t,"*) ok=1 ;; esac; done
+        if [ "$ok" = 0 ]; then hidden=$((hidden + 1)); continue; fi
       fi
       if [ "$v" != "$last" ]; then say "  $verb, $v:"; last="$v"; fi
       printf '%s\n' "$text" | fold -s -w 68 | sed 's/ *$//; 1s/^/    - /; 2,$s/^/      /'
@@ -1023,9 +1031,9 @@ cmd_upgrade() {
   fi
 
   if [ "$check" = 1 ]; then
-    say ""; say "to switch:  swiss upgrade$( [ -n "$arg" ] && printf ' %s' "$arg")$( [ "$explicit" = 1 ] && printf ' --to %s' "$to")"
+    say ""; say "to switch:  swiss upgrade$( [ -n "$arg" ] && printf ' %q' "$arg")$( [ "$explicit" = 1 ] && printf ' --to %s' "$to")"
   else
-    say ""; say "back:  swiss upgrade$( [ -n "$arg" ] && printf ' %s' "$arg") --to $from"
+    say ""; say "back:  swiss upgrade$( [ -n "$arg" ] && printf ' %q' "$arg") --to $from"
   fi
   if [ "$open" = 1 ] && [ -n "$cmp_dir" ]; then
     case "$(uname -s)" in
@@ -1071,7 +1079,7 @@ pages_json() {
     case "$f" in "$root"/*) ;; *) continue ;; esac
     out="$out$sep$(json_str "${f#"$root"}"): $(pdf_pages "$f" "$tmp")"
     sep=", "
-  done < <(find "$dir" -maxdepth 4 -name '.*' -prune -o -type f -name '*.pdf' -print | sort)
+  done < <(find "$dir" -maxdepth 4 -name '.*' -prune -o -type f -iname '*.pdf' -print | sort)
   rm -rf "$tmp"
   printf '%s}\n' "$out"
 }
@@ -1104,7 +1112,7 @@ dossier_report() { # dossier_report <source> <pdf>
   size="$(wc -c < "$pdf" | tr -d ' ')"
   if [ "$size" -gt $((DOSSIER_MAX_MB * 1024 * 1024)) ]; then
     warn "$(basename "$pdf") is $((size / 1024 / 1024)) MB; many job portals accept only $DOSSIER_MAX_MB MB."
-    big="$(find "$dir" -maxdepth 4 -name '.*' -prune -o -type f -name '*.pdf' -print \
+    big="$(find "$dir" -maxdepth 4 -name '.*' -prune -o -type f -iname '*.pdf' -print \
       | while IFS= read -r f; do
           [ "$f" = "$pdf" ] || printf '%s\t%s\n' "$(wc -c < "$f" | tr -d ' ')" "$f"
         done | sort -rn | head -n 3)"
@@ -1119,7 +1127,7 @@ dossier_report() { # dossier_report <source> <pdf>
     if [ -z "$(pdf_text "$f" | tr -d '[:space:]' | head -c 20)" ]; then
       warn "${f#"$dir"/} has no text (a scan?): job portals cannot read it — run it through OCR (e.g. ocrmypdf) if they need to."
     fi
-  done < <(find "$dir" -maxdepth 4 -name '.*' -prune -o -type f -name '*.pdf' -print | sort)
+  done < <(find "$dir" -maxdepth 4 -name '.*' -prune -o -type f -iname '*.pdf' -print | sort)
 }
 
 # Hidden helper for swiss ui and swiss edit: swiss __pages <folder> [<root>] [<skip pdf>]
@@ -1133,6 +1141,9 @@ cmd_pages() {
 sed_text() { printf '%s' "$1" | sed -e 's/[\\&#]/\\&/g'; }
 # Text for the inside of a Typst string: backslash and quote escaped.
 typst_str() { local v="${1//\\/\\\\}"; printf '%s' "${v//\"/\\\"}"; }
+# Text that a template reads as markup (md), shown as it is: # $ * _ @ < >
+# [ ] ` ~ / and the backslash escaped.
+typst_markup() { printf '%s' "$1" | sed 's/[][\\#$*_@<>`~/]/\\&/g'; }
 # One line of text without control characters (tabs, line breaks …).
 is_one_line() { case "$1" in *[[:cntrl:]]*) return 1 ;; esac; return 0; }
 # sed_file <file> <sed args…>: edit a file in place, stop on failure.
@@ -1169,9 +1180,14 @@ cmd_apply() {
   cv="$(expand_tilde "${cv:-.}")"
   if [ -d "$cv" ]; then data="${cv%/}/data.yaml"; else data="$cv"; fi
   [ -f "$data" ] || die "no CV data at $data — pass --cv <data.yaml or folder>."
+  # The language: --lang, else the data file's name (data-de.yaml), else
+  # the house style's, else English.
   if [ -z "$lang" ]; then
     case "$(basename "$data")" in
-      *-de.y*ml) lang=de ;; *-fr.y*ml) lang=fr ;; *-it.y*ml) lang=it ;; *) lang=en ;;
+      *-de.y*ml) lang=de ;; *-fr.y*ml) lang=fr ;; *-it.y*ml) lang=it ;;
+      *)
+        if [ "${SWISS_NO_STYLE:-}" != 1 ] && has_style; then lang="$(style_get lang | tr -d '"')"; fi
+        lang="${lang:-en}" ;;
     esac
   fi
   case "$lang" in en|de|fr|it) ;; *) die "unknown language '$lang' — use en, de, fr or it." ;; esac
@@ -1207,7 +1223,9 @@ cmd_apply() {
       break
     fi
   done
-  sed_file "$f" -e "s#Company Ltd#$(sed_text "$(typst_str "$company")")#g" \
+  # The recipient's lines are markup; company: and the rest plain text.
+  sed_file "$f" -e "s#recipient: (\"Company Ltd\"#recipient: (\"$(sed_text "$(typst_str "$(typst_markup "$company")")")\"#" \
+      -e "s#Company Ltd#$(sed_text "$(typst_str "$company")")#g" \
       -e "s#lang: \"en\"#lang: \"$lang\"#"
   if [ -n "$position" ]; then
     sed_file "$f" "s#position: \"Job title\"#position: \"$(sed_text "$(typst_str "$position")")\"#"
@@ -1262,7 +1280,8 @@ compile_like() {
   case "$mode" in
     build)
       typst compile --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} "$SRC" "$@" || return 1
-      info "${SRC%.typ}.pdf"
+      # The output: the first argument when it is not an option, else main.pdf.
+      if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then info "$1"; else info "${SRC%.typ}.pdf"; fi
       # A dossier built to its default name: size and readability.
       if [ ${#DARGS[@]} -gt 0 ] && [ $# -eq 0 ]; then dossier_report "$SRC" "$(abs_path "${SRC%.typ}.pdf")"; fi
       ;;

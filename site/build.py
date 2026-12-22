@@ -70,6 +70,8 @@ def rel(target, page_out):
 def slug(text):
     """GitHub's heading anchors: markup and punctuation out, spaces to hyphens."""
     t = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    # emphasis markers (_word_, *word*) are markup, not part of the anchor
+    t = re.sub(r"(?<![\w])[_*]+(?=\S)|(?<=\S)[_*]+(?![\w])", "", t)
     t = re.sub(r"[^\w\- ]", "", t.strip().lower())
     return t.replace(" ", "-")
 
@@ -608,7 +610,16 @@ def strip_tags(h):
     return html.unescape(re.sub(r"<[^>]+>", " ", h))
 
 
+USAGE = "usage: python3 site/build.py [--out <folder>] [--serve [port]]"
+
+
 def main(argv):
+    if any(a in ("-h", "--help") for a in argv):
+        print(USAGE)
+        return
+    known = [a for a in argv if a.startswith("-") and a not in ("--out", "--serve")]
+    if known:
+        raise SystemExit("unknown option %s\n%s" % (known[0], USAGE))
     out = os.path.join(REPO, "_site")
     if argv[:1] == ["--out"]:
         if len(argv) < 2:

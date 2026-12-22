@@ -8,6 +8,27 @@ look are marked **Look**.
 
 ## Unreleased
 
+- Fixes found in a review: the summary's `header:` works (its title strip
+  no longer stands in for it); numbers in the CV data (`date: 2020`) and
+  e-mail addresses anywhere in a text build; the job application takes
+  company and position as plain text (`C# Developer`); page counts find
+  `.PDF` files and names with accents as macOS stores them; the poster
+  works with one or two columns; `margin:` accepts a length or x / y;
+  `swiss apply` takes the house style's language; `swiss upgrade` reads
+  the real import line.
+- Safer files: saving in `swiss ui` and `swiss edit` never writes through
+  a link someone left in the folder and keeps the file's permissions;
+  `swiss build` refuses a `main.pdf` that is a link; `swiss style` and
+  `swiss upgrade` undo everything when something fails or you press
+  Ctrl-C.
+- **Look**: the middle slot of a header sits on the same column as the
+  footer's (column 7) in every template without a margin column.
+- **Look** (slides): the footer names a slide's own section (it showed the
+  next one on the slide before a section), and the slide number is bold
+  as in the other templates.
+- **Look** (summary, worksheet): a one-page document has no footer, as in
+  the CV, the letter and the free layout.
+
 - `swiss upgrade`: moves a document to the newest release (or `--to` any
   installed version), renders every page before and after, writes an image
   of each change, and lists the changelog's **Look** entries for its
@@ -36,14 +57,14 @@ your documents.
   (`@local/house-style`); `swiss new`, `swiss apply` and new documents in
   `swiss ui` use it as `tokens: house`, every change is checked against
   the templates first, and `swiss doctor` shows it.
-- **Look**: letters longer than one page get a follow-up header from page
-  2: recipient, date and page number. The page number moves there from the
-  footer, which keeps your name and the subject.
+- **Look** (letter, dossier): letters longer than one page get a follow-up
+  header from page 2: recipient, date and page number. The page number
+  moves there from the footer, which keeps your name and the subject.
 - A misspelt token stops the build and suggests the right name
   (`there is no token "accnet"; did you mean "accent"?`).
-- **Look**: the lines of a two-line poster footer are as far apart as
+- **Look** (poster): the lines of a two-line poster footer are as far apart as
   other small text.
-- **Look**: plain content as the CV's `footer:` now fills the name and
+- **Look** (cv): plain content as the CV's `footer:` now fills the name and
   role slots and keeps the page number, instead of replacing the whole
   footer.
 - A documentation site in the style of the templates, built from `docs/`

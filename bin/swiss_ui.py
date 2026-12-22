@@ -42,74 +42,10 @@ WATCHED = EDITABLE + (".png", ".jpg", ".jpeg", ".svg", ".gif", ".csl", ".json", 
 # Typst source: find the template call and edit its arguments in place
 # ============================================================================
 
-def _skip_string(src: str, i: int) -> int:
-    """src[i] == '"': index after the closing quote."""
-    i += 1
-    while i < len(src) and src[i] != '"':
-        i += 2 if src[i] == "\\" else 1
-    return i + 1
-
-
-def _skip_comment(src: str, i: int) -> int:
-    """At '//' or '/*': index after the comment ('//' stops before the newline)."""
-    if src.startswith("//", i):
-        j = src.find("\n", i)
-        return len(src) if j < 0 else j
-    j = src.find("*/", i + 2)
-    return len(src) if j < 0 else j + 2
-
-
-def find_close(src: str, i: int) -> int:
-    """Index of the bracket that closes src[i] ('(', '[' or '{').
-
-    Code brackets skip strings and comments. A content block [..] is
-    markup: quotes are text there, but '#name(' switches back to code.
-    Returns -1 when the bracket is not closed.
-    """
-    closing = {"(": ")", "[": "]", "{": "}"}
-    stack = [src[i]]
-    j, n = i + 1, len(src)
-    while j < n:
-        c = src[j]
-        if stack[-1] == "[":  # markup
-            if c == "\\":
-                j += 2
-                continue
-            if src.startswith("//", j) or src.startswith("/*", j):
-                j = _skip_comment(src, j)
-                continue
-            if c == "#":
-                m = re.match(r"#[A-Za-z_][\w.-]*", src[j:])
-                k = j + (m.end() if m else 1)
-                if k < n and src[k] in "({":
-                    stack.append(src[k])
-                    j = k + 1
-                    continue
-                j = k
-                continue
-            if c == "[":
-                stack.append("[")
-            elif c == "]":
-                stack.pop()
-                if not stack:
-                    return j
-            j += 1
-            continue
-        # code
-        if c == '"':
-            j = _skip_string(src, j)
-            continue
-        if src.startswith("//", j) or src.startswith("/*", j):
-            j = _skip_comment(src, j)
-            continue
-        if c in closing:
-            stack.append(c)
-        elif c in ")]}":
-            stack.pop()
-            if not stack:
-                return j
-        j += 1
-    return -1
+# The scanners are shared with swiss edit.
+_skip_string = se.skip_string
+_skip_comment = se.skip_comment
+find_close = se.find_close
 
 
 class Arg:
@@ -255,7 +191,7 @@ def set_arg(src: str, templates, name: str, value) -> str:
     m = re.search(r"^([ \t]*)//[ \t]*" + re.escape(name) + r"[ \t]*:(.*)$", inner, re.M)
     if m:
         rest = m.group(2)
-        code = se._strip_line_comment(rest)
+        code = se.strip_line_comment(rest)
         if len(se.split_top(code)) <= 1:
             comment = rest[len(code):].strip()
             line = "%s%s: %s,%s" % (m.group(1), name, value, ("  " + comment) if comment else "")

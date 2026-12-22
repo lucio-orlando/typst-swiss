@@ -364,7 +364,7 @@
     author: data.at("name", default: ""),
   )
   set page(
-    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (:), who: "cv", kind: "header")),
+    header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (:), who: "cv", kind: "header")),
     footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), slots(footer, (
       left: data.at("name", default: none),
       middle: data.at("role", default: none),

@@ -52,10 +52,15 @@
 }
 
 // Source key of a document: its path relative to the project root, as
-// `swiss build` writes it into swiss-pages ("/documents/reference.pdf").
+// `swiss build` writes it into swiss-pages ("/documents/reference.pdf"), in
+// one Unicode form (macOS lists "ü" as u + ¨, the source has ü).
 #let _key(file) = {
   let r = repr(file)
-  if r.starts-with("path(\"") { r.slice(6, -2) } else { none }
+  if r.starts-with("path(\"") { r.slice(6, -2).replace("\\\"", "\"").normalize(form: "nfc") } else { none }
+}
+#let _count(counts, key) = {
+  let hit = counts.pairs().find(((k, _)) => k.normalize(form: "nfc") == key)
+  if hit != none { hit.at(1) }
 }
 
 #let _document-pages(d, counts) = {
@@ -71,7 +76,7 @@
   let pages = d.at("pages", default: auto)
   if pages == auto {
     let key = _key(file)
-    let n = if key != none { counts.at(key, default: none) }
+    let n = if key != none { _count(counts, key) }
     if n == none {
       panic(
         "dossier: the page count of \"" + title + "\" is unknown. Build with "
@@ -95,14 +100,15 @@
   block(below: 0pt, {
     set text(hyphenate: false)
     type-size-with(t, "display", weight: "bold", str-for(t, "application"))
-    let as-line = if position != none { str-for(t, "application-as-short") + " " + position }
-    let at-line = if company != none { str-for(t, "application-at") + " " + company }
+    // Company and position are plain text (C# Developer, $Money Inc).
+    let as-line = if position != none { [#str-for(t, "application-as-short") #position] }
+    let at-line = if company != none { [#str-for(t, "application-at") #company] }
     if as-line != none or at-line != none {
       v(u(t, 1), weak: true)
       block(type-size-with(t, "large", {
-        if as-line != none { md(as-line) }
+        if as-line != none { as-line }
         if as-line != none and at-line != none { linebreak() }
-        if at-line != none { text(fill: t.gray, md(at-line)) }
+        if at-line != none { text(fill: t.gray, at-line) }
       }))
     }
   })
@@ -214,7 +220,7 @@
     place: place,
     date: date,
     subject: if subject == auto {
-      if position != none { str-for(t, "application-as") + " " + position } else { str-for(t, "application") }
+      if position != none [#str-for(t, "application-as") #position] else { str-for(t, "application") }
     } else { subject },
     closing: if closing == auto { str-for(t, "closing") } else { closing },
     signature: signature,

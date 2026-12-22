@@ -35,6 +35,10 @@ class ScannerTest(unittest.TestCase):
         # in markup a quote is text: the bracket after it closes the block
         self.assertEqual(su.find_close('[a "b] c"]', 0), 5)
 
+    def test_find_close_skips_inline_code_in_markup(self):
+        src = '#show: report.with(\n  title: "T",\n  abstract: [Use `a]` here],\n)\nbody'
+        self.assertEqual(su.find_close(src, src.index("(")), src.index(")\nbody"))
+
     def test_args_with_content_blocks(self):
         src = '#show: onepager.with(\n  title: "T",\n  aside: [\n    #stat("4", [x]) "q [ ]"\n  ],\n  footer: [a]\n)\nBody'
         self.assertEqual(su.arg_values(src, TEMPLATES),

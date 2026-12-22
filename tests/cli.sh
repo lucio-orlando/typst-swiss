@@ -287,6 +287,10 @@ cp "$TMP/style-before.typ" "$HS/lib.typ"
 run style --no-logo --region none;            expect_ok "style drops logo and region"
 check "logo and region gone" '[ ! -e "$HS/logo.svg" ] && ! grep -q "region\|logo" "$HS/lib.typ"'
 run doctor;                                   expect_out "doctor shows the style" "house-style"
+cd "$TMP" || exit 1
+run apply "Lang AG" --cv "$REPO/examples/cv"; expect_ok "apply with a house style"
+check "apply takes the house style's language" 'grep -q "lang: \"de\"" "$TMP/application-lang-ag/main.typ"'
+cd "$REPO" || exit 1
 run style --remove;                           expect_ok "style removed"; expect_out "remove warns" "no longer build"
 check "style package gone" '[ ! -e "$HS" ]'
 run style --remove;                           expect_fail "nothing to remove"
@@ -310,6 +314,10 @@ check "and leaves its target alone" '[ "$(cat "$H/victim.txt")" = keep ]'
 run upgrade "$H/linked" --to '1.0#x'; expect_fail "upgrade refuses a malformed version"
 check "and the document is untouched" 'grep -q "@local/swiss:$VERSION" "$H/linked/main.typ"'
 rm "$H/linked/main.pdf"
+sed 's|^#import "@local/swiss:\([0-9.]*\)"|/* #import "@local/swiss:0.0.1": * */\n#import  "@local/swiss:\1"|' "$H/linked/main.typ" > "$H/x" && mv "$H/x" "$H/linked/main.typ"
+run upgrade "$H/linked" --to "$VERSION"; expect_out "upgrade reads the real import, not a comment" "on $VERSION already"
+mkdir -p "$H/scan/documents"; cp "$REPO/examples/dossier/documents/reference.pdf" "$H/scan/documents/SCAN.PDF"
+run __pages "$H/scan"; expect_out "page counts include upper-case .PDF" '"/documents/SCAN.PDF": 1'
 
 echo "completions"
 run completions zsh;   expect_ok "zsh completions"
@@ -350,7 +358,7 @@ check "the release has the library and starter files, not the tools" '[ -f "$R/1
 sed 's/^version = .*/version = "1.1.0"/' "$L/typst.toml" > "$L/t" && mv "$L/t" "$L/typst.toml"
 sed 's/accent: rgb("#e2001a")/accent: rgb("#0055a4")/' "$L/src/tokens.typ" > "$L/t" && mv "$L/t" "$L/src/tokens.typ"
 printf '\n#let only-new = 1\n' >> "$L/lib.typ"
-printf '# Changelog\n\n## Unreleased\n\n- **Look**: the accent is blue,\n  as in the sky.\n- **Look**: posters get a wider margin.\n- A memo template.\n\n## 1.0.0 — 2026-01-01\n\n- **Look**: the first look.\n' > "$L/CHANGELOG.md"
+printf '# Changelog\n\n## Unreleased\n\n- **Look**: the accent is blue,\n  as in the sky.\n- **Look** (poster): posters get a wider margin.\n- A memo template.\n\n## 1.0.0 — 2026-01-01\n\n- **Look**: the first look.\n' > "$L/CHANGELOG.md"
 cp -R "$L/scaffolds/letter" "$L/scaffolds/memo"
 sed '1s#.*#// swiss:memo — a template that is not released yet#' "$L/scaffolds/letter/main.typ" > "$L/scaffolds/memo/main.typ"
 G "$L" add -A && G "$L" commit -q -m two

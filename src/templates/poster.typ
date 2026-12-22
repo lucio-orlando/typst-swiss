@@ -65,8 +65,11 @@
   set page(flipped: landscape)
 
   let span = calc.div-euclid(t.columns, columns)
+  // The head's right block: one text column, at most 4 grid columns wide,
+  // so a one- or two-column poster keeps event and date beside the title.
+  let side = calc.min(span, 4)
   set page(
-    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (first: true), who: "poster", kind: "header")),
+    header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (first: true), who: "poster", kind: "header")),
     footer: page-band(t, rule: "regular", gap: u(t, 1), fill: t.ink, spans: (left: 6, right: 2), slots(footer, (:), who: "poster")),
     footer-descent: u(t, 1.5),
   )
@@ -97,16 +100,18 @@
   let head = {
   set text(fill: fg)
   span-row-with(t,
-    (2 * span, {
+    (calc.min(2 * span, t.columns - side), {
       if logo != none {
         logo-image(logo, u(t, 3), who: "poster")
         v(u(t, 1))
       }
       if affiliation != none { text(weight: "bold", md(affiliation)) }
     }),
-    (x: t.columns - span + 1, span: span, body: {
-      if event != none { text(weight: "bold", md(event)) }
-      if date != none { linebreak(); text(fill: soft, format-date(t, date)) }
+    (x: t.columns - side + 1, span: side, body: {
+      (
+        if event != none { text(weight: "bold", md(event)) },
+        if date != none { text(fill: soft, format-date(t, date)) },
+      ).filter(x => x != none).join(linebreak())
     }),
   )
   v(u(t, 3))
@@ -117,12 +122,12 @@
   })
   if subtitle != none {
     v(u(t, 1))
-    span-row-with(t, (t.columns - span, type-size-with(t, "large", fill: soft, md(subtitle))))
+    span-row-with(t, (t.columns - side, type-size-with(t, "large", fill: soft, md(subtitle))))
   }
   if authors != none {
     v(u(t, 2))
     let a = if type(authors) == array { authors.join(", ") } else { authors }
-    span-row-with(t, (t.columns - span, type-size-with(t, "large", fill: fg, md(a))))
+    span-row-with(t, (t.columns - side, type-size-with(t, "large", fill: fg, md(a))))
   }
   }
   if band {

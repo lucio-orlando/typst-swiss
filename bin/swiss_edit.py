@@ -32,51 +32,106 @@ TAB_WIDTH = 4
 # Library model: functions, parameters and tokens read from the source
 # ============================================================================
 
-def matching_close(src: str, i: int) -> int:
-    """Index of the bracket closing src[i] (strings and comments skipped)."""
-    pairs = {"(": ")", "[": "]", "{": "}"}
-    depth = []
-    n = len(src)
-    while i < n:
-        c = src[i]
+def skip_string(src: str, i: int) -> int:
+    """src[i] == '"': index after the closing quote."""
+    i += 1
+    while i < len(src) and src[i] != '"':
+        i += 2 if src[i] == "\\" else 1
+    return i + 1
+
+
+def skip_comment(src: str, i: int) -> int:
+    """At '//' or '/*': index after the comment ('//' stops before the newline)."""
+    if src.startswith("//", i):
+        j = src.find("\n", i)
+        return len(src) if j < 0 else j
+    j = src.find("*/", i + 2)
+    return len(src) if j < 0 else j + 2
+
+
+def find_close(src: str, i: int) -> int:
+    """Index of the bracket that closes src[i] ('(', '[' or '{').
+
+    Code brackets skip strings and comments. A content block [..] is
+    markup: quotes are text there, but '#name(' switches back to code.
+    Returns -1 when the bracket is not closed.
+    """
+    closing = {"(": ")", "[": "]", "{": "}"}
+    stack = [src[i]]
+    j, n = i + 1, len(src)
+    while j < n:
+        c = src[j]
+        if stack[-1] == "[":  # markup
+            if c == "\\":
+                j += 2
+                continue
+            if c == "`":  # raw text: brackets inside do not count
+                run = len(src[j:]) - len(src[j:].lstrip("`"))
+                end = src.find("`" * run, j + run)
+                j = n if end < 0 else end + run
+                continue
+            if src.startswith("//", j) or src.startswith("/*", j):
+                j = skip_comment(src, j)
+                continue
+            if c == "#":
+                m = re.match(r"#[A-Za-z_][\w.-]*", src[j:])
+                k = j + (m.end() if m else 1)
+                if k < n and src[k] in "({":
+                    stack.append(src[k])
+                    j = k + 1
+                    continue
+                j = k
+                continue
+            if c == "[":
+                stack.append("[")
+            elif c == "]":
+                stack.pop()
+                if not stack:
+                    return j
+            j += 1
+            continue
+        # code
         if c == '"':
-            i += 1
-            while i < n and src[i] != '"':
-                i += 2 if src[i] == "\\" else 1
-        elif src.startswith("//", i):
-            while i < n and src[i] != "\n":
-                i += 1
-        elif c in pairs:
-            depth.append(pairs[c])
-        elif depth and c == depth[-1]:
-            depth.pop()
-            if not depth:
-                return i
-        i += 1
+            j = skip_string(src, j)
+            continue
+        if src.startswith("//", j) or src.startswith("/*", j):
+            j = skip_comment(src, j)
+            continue
+        if c in closing:
+            stack.append(c)
+        elif c in ")]}":
+            stack.pop()
+            if not stack:
+                return j
+        j += 1
     return -1
 
 
+def matching_close(src: str, i: int) -> int:
+    """Index of the bracket closing src[i] (strings and comments skipped)."""
+    return find_close(src, i)
+
+
 def split_top(s: str) -> list:
-    """Split at commas that are not nested in brackets or strings."""
-    parts, depth, cur, i = [], 0, [], 0
+    """Split at commas that are not nested in brackets, strings or comments."""
+    parts, cur, i = [], [], 0
     while i < len(s):
         c = s[i]
         if c == '"':
-            j = i + 1
-            while j < len(s) and s[j] != '"':
-                j += 2 if s[j] == "\\" else 1
+            j = skip_string(s, i)
+            cur.append(s[i:j])
+            i = j
+            continue
+        if s.startswith("//", i) or s.startswith("/*", i):
+            i = skip_comment(s, i)
+            continue
+        if c in "([{":
+            j = find_close(s, i)
+            j = len(s) - 1 if j < 0 else j
             cur.append(s[i:j + 1])
             i = j + 1
             continue
-        if s.startswith("//", i):
-            while i < len(s) and s[i] != "\n":
-                i += 1
-            continue
-        if c in "([{":
-            depth += 1
-        elif c in ")]}":
-            depth -= 1
-        if c == "," and depth == 0:
+        if c == ",":
             parts.append("".join(cur))
             cur = []
         else:
@@ -268,18 +323,17 @@ KEYWORDS = {
 }
 
 
-def _strip_line_comment(line: str) -> str:
-    out, in_str = [], False
+def strip_line_comment(line: str) -> str:
+    """The line up to a // comment (not one inside a string)."""
     i = 0
     while i < len(line):
-        c = line[i]
-        if c == '"':
-            in_str = not in_str
-        if not in_str and line.startswith("//", i):
-            break
-        out.append(c)
+        if line[i] == '"':
+            i = skip_string(line, i)
+            continue
+        if line.startswith("//", i):
+            return line[:i]
         i += 1
-    return "".join(out)
+    return line
 
 
 class Library:
@@ -340,7 +394,7 @@ class Library:
             open_i = m.end() - 1
             close_i = matching_close(src, open_i)
             for p in split_top(src[open_i + 1:close_i]):
-                p = _strip_line_comment(p).strip()
+                p = strip_line_comment(p).strip()
                 if not p:
                     continue
                 if p.startswith(".."):
@@ -1023,7 +1077,7 @@ def page_inputs(source: str, root: str, repo: str) -> list:
         for n in files:
             p = os.path.join(dirpath, n)
             # regular files only, as swiss __pages counts them (find -type f)
-            if n.endswith(".pdf") and p != out_pdf and os.path.isfile(p) and not os.path.islink(p):
+            if n.lower().endswith(".pdf") and p != out_pdf and os.path.isfile(p) and not os.path.islink(p):
                 try:
                     st = os.stat(p)
                 except OSError:

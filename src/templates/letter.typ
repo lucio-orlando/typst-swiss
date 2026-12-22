@@ -125,12 +125,12 @@
   let win = windows.at(window) + window-geometry
   let name = sender.at("name", default: none)
 
-  set document(title: if type(subject) == str { subject } else { none })
+  set document(title: if type(subject) in (str, content) { subject } else { none })
   show: base.with(t)
   set page(
     // Follow-up pages say whom the letter is for, from when, and which page
     // they are; the footer names the sender and the subject.
-    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (
+    header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (
       left: if type(recipient) in (array, str) and _lines(recipient).len() > 0 {
         text(weight: "bold", fill: t.ink, _lines(recipient).first())
       },
@@ -139,7 +139,7 @@
     ), who: "letter", kind: "header", keep: "right")),
     footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), slots(footer, (
       left: md(name),
-      middle: if type(subject) == str { subject },
+      middle: if subject != none { md(subject) },
     ), who: "letter")),
     background: if fold-marks {
       context if counter(page).get().first() == 1 {

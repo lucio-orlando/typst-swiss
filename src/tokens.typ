@@ -66,9 +66,35 @@
 
 /// Recursively merge `over` into `base`. Nested dictionaries are merged
 /// key by key, every other value replaces the default.
+// The margin as four sides: a length, or x / y / rest (as in Typst's
+// page margin) become left, right, top and bottom; inside / outside count
+// as left / right (a two-sided thesis mirrors them itself).
+#let _margin-sides(m) = {
+  if type(m) == length { return (left: m, right: m, top: m, bottom: m) }
+  if type(m) != dictionary {
+    panic("tokens: margin must be a length or a dictionary (left, right, top, bottom), got " + repr(m))
+  }
+  let order = (
+    ("rest", ("left", "right", "top", "bottom")), ("x", ("left", "right")), ("y", ("top", "bottom")),
+    ("inside", ("left",)), ("outside", ("right",)),
+    ("left", ("left",)), ("right", ("right",)), ("top", ("top",)), ("bottom", ("bottom",)),
+  )
+  for key in m.keys() {
+    if key not in order.map(o => o.first()) {
+      panic("tokens: margin has no side " + repr(key) + "; use left, right, top and bottom (or x, y, rest)")
+    }
+  }
+  let out = (:)
+  for (key, sides) in order {
+    if key in m { for side in sides { out.insert(side, m.at(key)) } }
+  }
+  out
+}
+
 #let merge(base, over) = {
   let out = base
   for (key, value) in over {
+    if key == "margin" and "unit" in base { value = _margin-sides(value) }
     if (
       key in out and type(out.at(key)) == dictionary and type(value) == dictionary
     ) {

@@ -89,7 +89,7 @@
   let show-head = if head == auto { title != none } else { head }
   set page(
     flipped: flipped,
-    header: page-band(t, kind: "header", spans: (left: 3, right: 2),
+    header: page-band(t, kind: "header", spans: (left: 6, right: 2),
       slots(header,
         (left: text(weight: "bold", fill: t.ink, md(title)), middle: md(subtitle)),
         who: "swiss", kind: "header")),

@@ -106,12 +106,14 @@
   text(fill: t.gray, tags.map(x => [#x]).join(sep))
 }
 
-/// Turn a markup string from YAML into content. Content passes through.
+/// Turn a markup string from YAML into content. Content passes through;
+/// a number (a year in the data) becomes text.
 #let md(value) = {
   if value == none { none }
-  // A bare e-mail address would read as a reference ("@domain"): keep it text.
-  else if type(value) == str and value.match(regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) != none { value }
-  else if type(value) == str { eval(value, mode: "markup") }
+  else if type(value) in (int, float) { [#value] }
+  // An @ after another character (max@uni.ch, anywhere in the text) would
+  // read as a reference: keep it text. "@key" after a space still cites.
+  else if type(value) == str { eval(value.replace(regex("([^\\s\\\\])@"), m => m.captures.at(0) + "\\@"), mode: "markup") }
   else { value }
 }
 

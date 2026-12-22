@@ -83,7 +83,9 @@ comes next. A release freezes it.
 
 1. In [`CHANGELOG.md`](../CHANGELOG.md), turn `## Unreleased` into
    `## X.Y.Z — <date>`, and mark changes that alter how existing documents
-   look with **Look**. Make sure `typst.toml` says `X.Y.Z`, then commit
+   look with **Look**, followed by the templates they concern:
+   `- **Look** (letter, dossier): …` (no list: every template).
+   `swiss upgrade` shows each document the entries for its template. Make sure `typst.toml` says `X.Y.Z`, then commit
    (`chore(release): X.Y.Z`).
 2. Tag it: `git tag -a vX.Y.Z -m X.Y.Z`, and push the tag with the branch
    (`git push --follow-tags`).

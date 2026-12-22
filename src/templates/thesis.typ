@@ -18,7 +18,7 @@
 #let _person(t, p) = {
   if type(p) != dictionary { return md(p) }
   let extra = (
-    p.at("id", default: none),
+    md(p.at("id", default: none)),
     if "email" in p { auto-link(p.email) },
     if "affiliation" in p { md(p.affiliation) },
   ).filter(x => x != none)
