@@ -23,9 +23,14 @@ The library turns these ideas into rules every template follows:
   instead of italics; in bibliographies, titles stay upright and plain. Code and equations are the
   only exceptions: they need a monospace and a maths font.
 - **Setting:** flush left, ragged right, never centred, never justified.
+- **Captions:** "Figure 1" in bold, the text in grey, in the small size; in
+  reports and theses they stand in the margin column.
 - **Colour:** black and grey, plus a single accent colour (red by default).
 - **Margins:** deliberately asymmetric, wider on the left.
-- **Lines:** three weights only, hair (grey), regular and heavy.
+- **Lines:** three weights only, hair (grey), regular and heavy. A heavy
+  rule in the accent colour opens every document, above its title (the
+  letter's is a short bar over columns 1–3); black heavy rules divide, under
+  a head or between parts.
 - **Header and footer:** three slots on the grid (left: columns 1–6, or
   the margin column in reports and theses; middle: the rest; right: the
   last two), in the small size and grey, the title and page number

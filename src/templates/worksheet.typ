@@ -241,7 +241,9 @@
       (if date != none { format-date(t, date) }, md(duration)).filter(x => x != none).join([ · ])
     }))),
   )
-  v(u(t, 2))
+  // the accent rule that opens every document
+  v(u(t, 1))
+  hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 1.5))
   block(type-size-with(t, "large", weight: "bold", md(title)))
   v(u(t, 2))
 

@@ -41,7 +41,7 @@ format is fluid? #lorem(25)
 
 #figure(
   table(
-    columns: (2fr, 1fr, 1fr),
+    columns: (1fr, auto, auto),
     table.header[Variant][Seconds][Errors],
     [6 columns], [182], [4],
     [12 columns], [164], [2],

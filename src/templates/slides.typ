@@ -141,6 +141,8 @@
   assert(aspect in ("16-9", "4-3"), message: "slides: aspect must be \"16-9\" or \"4-3\"")
   let t = resolve(merge(merge(presentation, (paper: "presentation-" + aspect)), tokens), accent: accent, logo: logo)
   let logo = t.logo
+  // A header needs room above the slide: a logo is one unit (8 mm) tall.
+  if header != none { t.margin.top = calc.max(t.margin.top, u(t, 3)) }
   one-of("slides", "section-fill", section-fill, ("ink", "accent", "none", none))
   set document(title: if type(title) == str { title } else { none }, author: author-meta(authors))
   show: base.with(t)
@@ -162,8 +164,6 @@
   set par(spacing: line-gap(t, 0.5))
   set list(spacing: line-gap(t, 0.25))
   set enum(spacing: line-gap(t, 0.25))
-  show figure.caption: set text(size: t.size.small, fill: t.gray)
-  show figure: set align(start)
   set heading(numbering: none)
   set math.equation(numbering: none)
 

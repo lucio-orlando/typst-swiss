@@ -144,11 +144,13 @@
 
 // ---- Figures --------------------------------------------------------------
 
+// As the captions of the other templates (content-rules), with a line break
+// after the number: the margin column is narrow.
 #let _caption(t, it) = {
-  set text(size: t.size.small, hyphenate: false)
+  set text(size: t.size.small, fill: t.gray, hyphenate: false)
   set par(leading: leading(t, "small"))
   if it.caption != none {
-    text(weight: "bold", [#it.supplement #context it.counter.display(it.numbering)])
+    text(weight: "bold", fill: t.ink, [#it.supplement #context it.counter.display(it.numbering)])
     linebreak()
     it.caption.body
   }
@@ -207,6 +209,9 @@
 
 // ---- Headings -------------------------------------------------------------
 
+// True between the appendix title and the first heading after it.
+#let _after-part = state("swiss-after-part", false)
+
 /// `style`: "rule" (report: rule + hanging number) or "opening" (thesis:
 /// chapters start on a new page with a large number).
 #let heading-layout(t, it, style: "rule", inline: false, two-sided: false) = {
@@ -238,7 +243,9 @@
     })
   } else if it.level == 1 {
     block(above: u(t, 4), below: line-gap(t, 1), sticky: true, {
-      full(t, hrule-with(t, strength: "regular", below: u(t, 1)))
+      // no rule right under the appendix title, which has one
+      context if not _after-part.get() { full(t, hrule-with(t, strength: "regular", below: u(t, 1))) }
+      _after-part.update(false)
       pair(
         type-size-with(t, "large", weight: "bold", fill: t.accent, num),
         type-size-with(t, "large", weight: "bold", it.body),
@@ -266,17 +273,24 @@
 #let outline-entry(t, it) = {
   let is-heading = it.element.func() == heading
   let top = is-heading and it.level == 1
-  let num-col = if is-heading { 3em } else { 6em }
-  // Numbers ("1.2", "Figure 3") hang left of the text edge, as in the
-  // body, so the titles line up with the list's heading above them.
+  let weight = if top { "bold" } else { "regular" }
+  let num = text(weight: weight, fill: if top { t.accent } else { t.gray }, it.prefix())
+  let rest = grid(
+    columns: (1fr, 3em),
+    column-gutter: t.gutter,
+    text(weight: weight, it.body()),
+    align(end, text(number-width: "tabular", it.page())),
+  )
+  // Numbers ("1.2", "Figure 3") stand in the margin column, as the heading
+  // numbers in the body do; without one they hang left of the text edge.
   block(above: if top { u(t, 1.5) } else { line-gap(t, 0) }, below: 0pt,
-    pad(left: -num-col, link(it.element.location(), grid(
-      columns: (num-col, 1fr, 3em),
-      column-gutter: 0pt,
-      text(weight: if top { "bold" } else { "regular" }, fill: if top { t.accent } else { t.gray }, it.prefix()),
-      text(weight: if top { "bold" } else { "regular" }, it.body()),
-      align(end, text(number-width: "tabular", it.page())),
-    ))),
+    link(it.element.location(), context {
+      let g = geometry(t, layout.get())
+      if g.hang > 0pt { side-row(t, num, rest) } else {
+        let w = if is-heading { 3em } else { 6em }
+        pad(left: -w, grid(columns: (w, 1fr), num, rest))
+      }
+    }),
   )
 }
 
@@ -315,7 +329,15 @@
     if hide-on-chapter and query(heading.where(level: 1)).any(h => h.location().page() == pg) { return }
     let l = layout.get()
     let g = geometry(t, l)
-    full(t, band(t, s, kind: "header", spans: (left: calc.max(l.hang, 3), right: 2), mirror: g.side == "right"))
+    // A chapter at the top of the page brings its own rule: the header
+    // leaves its rule out instead of stacking two.
+    let top = page.margin.top + u(t, 6)
+    let opens = query(heading.where(level: 1)).any(h => {
+      let p = h.location().position()
+      p.page == pg and p.y < top
+    })
+    full(t, band(t, s, kind: "header", spans: (left: calc.max(l.hang, 3), right: 2), mirror: g.side == "right",
+      rule: if opens { none } else { "hair" }))
   }
 }
 
@@ -366,6 +388,7 @@
   let tl = if title == auto { str-for(t, "appendix") } else { title }
   if tl != none {
     heading(numbering: none, outlined: true, tl)
+    _after-part.update(true)
   }
   body
 }

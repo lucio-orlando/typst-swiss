@@ -50,5 +50,5 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 | `page-numbers` | `"1 / 1"` | slide number in the footer: `"1 / 1"`, `"1"` or `none` |
 | `footer` | `auto` | title, section and slide number; `none`, your own title as `[Text]`, or [slots](../configure.md#header-and-footer) |
 | `section-fill` | `"ink"` | behind section slides: `"ink"`, `"accent"` or `none` |
-| `header` | `none` | [slots](../configure.md#header-and-footer), e.g. `(right: logo)` for the logo on every slide |
+| `header` | `none` | [slots](../configure.md#header-and-footer), e.g. `(right: logo)` for the logo on every slide; the top margin grows to three units to make room |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); merged over the presentation defaults |

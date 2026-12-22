@@ -213,7 +213,7 @@
     ),
     align: start,
   )
-  show table.cell.where(y: 0): set text(weight: "bold")
+  show table.cell.where(y: 0): set text(weight: "bold", hyphenate: false)
   show raw.where(block: true): it => block(
     width: 100%,
     fill: t.tint,
@@ -240,6 +240,17 @@
   )
   show footnote.entry: set text(size: t.size.small)
   show footnote.entry: set par(leading: leading(t, "small"))
+
+  // Captions, the same in every template: "Figure 1" in bold, the text in
+  // grey, small, flush left.
+  show figure: set align(start)
+  show figure.caption: it => block(above: u(t, 0.75), {
+    set text(size: t.size.small, fill: t.gray, hyphenate: false)
+    set par(leading: leading(t, "small"))
+    text(weight: "bold", fill: t.ink, it.supplement + " " + it.counter.display(it.numbering))
+    [ ]
+    it.body
+  })
   body
 }
 

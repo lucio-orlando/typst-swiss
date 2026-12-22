@@ -99,12 +99,6 @@
     })
   })
   show heading.where(level: 2): it => block(above: u(t, 1.5), below: u(t, 0.75), sticky: true, text(weight: "bold", it.body))
-  show figure: set align(start)
-  show figure.caption: it => block(above: u(t, 0.75), text(size: t.size.small, fill: t.gray, {
-    text(weight: "bold", fill: t.ink, it.supplement + " " + it.counter.display(it.numbering))
-    [ ]
-    it.body
-  }))
 
   // ---- Head
   let fg = if filled { white } else { t.ink }

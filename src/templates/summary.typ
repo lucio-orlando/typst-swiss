@@ -127,8 +127,6 @@
     if column-break { colbreak(weak: true) }
     it
   }
-  show figure: set align(start)
-  show figure.caption: set text(size: t.size.small)
   set par(spacing: line-gap(t, 0.5))
   set list(spacing: leading(t, "body"))
 

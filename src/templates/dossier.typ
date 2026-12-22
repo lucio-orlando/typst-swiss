@@ -14,6 +14,7 @@
 #import "../grid.typ": span-row-with, span-width
 #import "../components.typ": base, hrule-with, label-row-with, type-size-with, md
 #import "../i18n.typ": str-for
+#import "../band.typ": band, slots, page-band, number
 #import "letter.typ": letter
 #import "cv.typ": cv, _contact-grid, _title, _title-columns
 
@@ -91,11 +92,25 @@
   (file: file, title: title, pages: pages)
 }
 
+// The page number alone, where the footers of the letter and the CV have
+// it: every page of the PDF carries one, so the contents can point to them.
+#let _number-only(t) = slots(auto, (right: number(t), first: true), who: "dossier")
+
+// The same on a page without margins (a scanned document): placed where the
+// footer would be, on a white field so it reads over the scan.
+#let _number-stamp(t) = context {
+  let mb = t.margin.bottom
+  place(top + left, dx: t.margin.left, dy: page.height - mb + 0.3 * mb + u(t, 0.5) + t.stroke.hair,
+    block(width: page.width - t.margin.left - t.margin.right,
+      band(t, slots(auto, (right: box(fill: white, outset: 1mm, number(t)), first: true), who: "dossier"),
+        spans: (left: 6, right: 2), rule: none)))
+}
+
 // Contents page: title, parts with page numbers, name and contact at the foot.
-#let _contents-page(t, data, company, position) = {
-  set page(footer: none)
+#let _contents-page(t, data, company, position, numbers: true) = {
+  set page(footer: if numbers { page-band(t, _number-only(t), spans: (left: 6, right: 2)) })
   _part(str-for(t, "application-documents"), listed: false)
-  hrule-with(t, strength: "heavy")
+  hrule-with(t, strength: "heavy", color: t.accent)
   v(u(t, 2))
   block(below: 0pt, {
     set text(hyphenate: false)
@@ -165,8 +180,8 @@
 /// - contents: true | false, the contents page after the letter
 /// - cv-options: named arguments for cv, e.g. (dates: "inline")
 /// - header, footer: as in letter and cv, for both parts (auto: their own,
-///   the letter's follow-up header and the CV's footer); the contents page
-///   and the documents have none
+///   the letter's follow-up header and the CV's footer, and the page number
+///   on every page, which the contents list points to; none: no numbers)
 /// - tokens, accent: design overrides for all parts
 /// - body: the text of the cover letter
 #let dossier(
@@ -227,7 +242,10 @@
     enclosures: if enclosures == auto { (str-for(t, "cv"),) + docs.map(d => d.title) } else { enclosures },
     window: window,
     header: header,
-    footer: footer,
+    // the letter's own footer, with the page number on its first page too
+    footer: if footer == auto {
+      (right: context if counter(page).get().first() == 1 { number(t) })
+    } else { footer },
     tokens: tokens,
     accent: accent,
     before: _part(str-for(t, "cover-letter")),
@@ -237,17 +255,19 @@
   // 2. Contents
   if contents {
     show: base.with(t)
-    _contents-page(t, data, company, position)
+    _contents-page(t, data, company, position, numbers: footer != none)
   }
 
   // 3. CV
   cv(data: data, photo: photo, tokens: tokens, accent: accent, before: _part(str-for(t, "cv")),
     ..((header: header, footer: footer) + cv-options))
 
-  // 4. Documents, each page at full size
+  // 4. Documents, each page at full size (the type settings for the number)
+  show: base.with(t)
   for d in docs {
     for (i, p) in d.pages.enumerate() {
-      page(margin: 0pt, header: none, footer: none, background: none, foreground: none, {
+      page(margin: 0pt, header: none, footer: none, background: none,
+        foreground: if footer != none { _number-stamp(t) }, {
         if i == 0 { _part(d.title) }
         image(d.file, page: p, width: 100%, height: 100%, fit: "contain", alt: d.title)
       })

@@ -87,8 +87,6 @@
     text(weight: "bold", it.body)
   })
   show heading.where(level: 2): it => block(above: u(t, 2), below: u(t, 0.5), sticky: true, text(weight: "bold", it.body))
-  show figure: set align(start)
-  show figure.caption: set text(size: t.size.small, fill: t.gray)
 
   // ---- Head
   let fg = if filled { white } else { t.ink }
@@ -104,7 +102,11 @@
         }
       })),
     )
-    v(u(t, 4))
+    if filled { v(u(t, 4)) } else {
+      // the accent rule that opens every document (none on a colour field)
+      v(u(t, 2))
+      hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2))
+    }
     block({
       set text(hyphenate: false)
       span-row-with(t, (11, type-size-with(t, "display", weight: "bold", fill: fg, md(title))))

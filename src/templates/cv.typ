@@ -258,14 +258,14 @@
   )
 }
 
-// A heavy rule across the top; below it the photo in columns 1–3 and beside
+// The accent rule across the top, as every document opens; below it the photo in columns 1–3 and beside
 // it the name (bold) over the role (grey), both large, at the photo's top
 // edge, and the contact ending at its bottom edge.
 #let _header(t, data, photo, split) = {
   let name = data.at("name", default: "")
   let role = data.at("role", default: none)
   let total = page.width - t.margin.left - t.margin.right
-  hrule-with(t, strength: "heavy")
+  hrule-with(t, strength: "heavy", color: t.accent)
   v(u(t, 2))
   let p = _photo(t, photo)
   let head = block(below: 0pt, _on-grid(t, "large", {

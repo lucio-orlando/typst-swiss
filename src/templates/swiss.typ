@@ -108,9 +108,6 @@
   set block(spacing: line-gap(t, 1))
   set heading(numbering: numbering)
   show heading: it => _heading(t, it, heading-style)
-  show figure: set align(start)
-  show figure.caption: set text(size: t.size.small, fill: t.gray)
-  show figure.caption: set par(leading: leading(t, "small"))
 
   if show-head {
     block(below: u(t, 4), {

@@ -52,6 +52,20 @@ look are marked **Look**.
   `columns`) stops the build with the allowed values when it gets another
   one; it was ignored. Every template setting is described in `swiss ui`
   and `swiss edit`.
+- **Look** (cv, dossier, onepager, worksheet): every document opens with
+  the heavy accent rule above its title, as the letter, report, thesis,
+  poster, slides and free layout do; black heavy rules only divide.
+- **Look**: captions are the same in every template: "Figure 1" in bold,
+  the text in grey (the one-pager, slides, summary and free layout wrote
+  "Table 1:" all in grey). Table headers are not hyphenated.
+- **Look** (report, thesis): the numbers in the contents and the lists of
+  figures and tables stand in the margin column, as the heading numbers do;
+  a chapter at the top of a page has no header rule above its own, and the
+  first chapter after the appendix title no rule under it.
+- **Look** (slides): with a header, the top margin grows to three units, so
+  a logo no longer touches the top edge.
+- **Look** (dossier): every page shows its number, also the cover letter,
+  the contents page and the documents, so the contents can be checked.
 - **Look** (poster): section numbers have tabular figures, so 01 and 11
   are as wide.
 - `before:` of the CV and the letter is for the job application only:

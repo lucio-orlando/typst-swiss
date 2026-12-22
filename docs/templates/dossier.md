@@ -14,6 +14,10 @@ letter, the CV, then your references (Arbeitszeugnisse) and diplomas. The
 3. **CV**: the `cv` template, with the same data.
 4. **Documents**: every page of every PDF you list, at full size.
 
+Every page carries its number at the bottom right, where the letter and
+the CV have it, so the numbers on the contents page can be checked on
+paper. On the documents it sits on a small white field over the scan.
+
 Every part is a bookmark in the PDF, and nothing is hyphenated, because job
 portals read the whole file.
 
@@ -100,5 +104,5 @@ give the number yourself: `pages: 2`, or `pages: (1, 3)` for single pages.
 | `documents` | `()` | `(title:, file: path(..), pages: auto \| n \| (1, 3))` each |
 | `contents` | `true` | the contents page after the letter |
 | `cv-options` | `(:)` | options for `cv`, e.g. `(dates: "inline")` for job portals |
-| `header`, `footer` | `auto`, `auto` | the letter's follow-up header and the CV's footer; `none`, or [slots](../configure.md#header-and-footer) for both; the contents page and the documents have none |
+| `header`, `footer` | `auto`, `auto` | the letter's follow-up header and the CV's footer, and the page number on every page, where the contents page points; `none` (no footers, no numbers), or [slots](../configure.md#header-and-footer) for both |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); for all parts |
