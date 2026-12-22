@@ -63,8 +63,8 @@
   v(2 * t.unit)
   set text(size: 11pt)
   set par(leading: 0.55em)
-  text(weight: "bold")[CV, letter, report, thesis, slides, poster,
-    one-pager, worksheet, summary, or your own layout.]
+  text(weight: "bold")[CV, job application, letter, report, thesis, slides,
+    poster, one-pager, worksheet, summary, or your own layout.]
   v(t.unit)
   text(size: 9pt, fill: t.gray)[One grid, one typeface, one accent colour.
     In English, German, French and Italian. Free, made with Typst.]

@@ -176,6 +176,12 @@ bad "cv sidebar side"        'cv.with(data: (name: "X", sidebar: ((title: "A"),)
 bad "cv profile size"        'cv.with(data: (name: "X"), profile-size: "huge")'
 bad "cv label columns"       'cv.with(data: (name: "X"), label-columns: 7)'
 bad "cv dates"               'cv.with(data: (name: "X"), dates: "left")'
+bad "dossier contents"       'dossier.with(data: (name: "X"), contents: "yes")'
+bad "dossier cv options"     'dossier.with(data: (name: "X"), cv-options: "inline")'
+bad "dossier unknown pages"  'dossier.with(data: (name: "X"), documents: ((title: "A", file: path("/nope.pdf")),))'
+expect_out "unknown pages names swiss build" "swiss build"
+bad "dossier string file"    'dossier.with(data: (name: "X"), documents: ((title: "A", file: "a.pdf"),))'
+expect_out "string file asks for path()" 'path("a.pdf")'
 bad "thesis chapter style"   'thesis.with(title: "X", chapter-style: "fancy")'
 bad "slides aspect"          'slides.with(title: "X", aspect: "21-9")'
 bad "worksheet answer style" 'worksheet.with(title: "X", answer-style: "dots")'
@@ -188,6 +194,48 @@ bad "tokens symmetric margin" 'swiss.with(tokens: (margin: (left: 20mm, right: 2
 bad "tokens columns"         'swiss.with(tokens: (columns: 10))'
 bad "tokens emphasis"        'swiss.with(tokens: (emphasis: "italic"))'
 bad "tokens stroke order"    'swiss.with(tokens: (stroke: (hair: 3pt)))'
+
+echo "dossier"
+mkdir -p "$TMP/pages/documents/.hidden" "$TMP/cv"
+cp "$REPO/examples/worksheet/worksheet.pdf" "$TMP/pages/documents/two pages.pdf"
+cp "$REPO/examples/worksheet/worksheet.pdf" "$TMP/pages/documents/.hidden/skip.pdf"
+printf 'not a pdf' > "$TMP/pages/broken.pdf"
+run __pages "$TMP/pages";   expect_ok "__pages"
+expect_out "__pages counts pages" '"/documents/two pages.pdf": 2'
+expect_out "__pages reports unreadable files" '"/broken.pdf": 0'
+check "__pages skips hidden folders" '! printf "%s" "$OUT" | grep -q skip.pdf'
+cat > "$TMP/cv/data-de.yaml" <<'YAML'
+name: Test Person
+role: Developer
+photo: photo.svg
+contact:
+  Adresse: Strasse 1, 5000 Aarau
+  Telefon: +41 00 000 00 00
+sections:
+  - title: Erfahrung
+    entries:
+      - {date: "2024", title: Job}
+YAML
+cp "$REPO/examples/cv/photo.svg" "$TMP/cv/photo.svg"
+cd "$TMP" || exit 1
+run apply;                  expect_fail "apply needs a company"
+run apply "Nope AG" --cv "$TMP/missing";  expect_fail "apply needs CV data"
+run apply "Müller & Co AG" --cv cv/data-de.yaml --position "Entwickler"
+expect_ok "apply";          D="$TMP/application-mueller-co-ag"
+check "apply folder named after the company" '[ -f "$D/main.typ" ] && [ -d "$D/documents" ]'
+check "apply copies data and photo" '[ -f "$D/data.yaml" ] && [ -f "$D/photo.svg" ]'
+check "apply fills in company, position and language" 'grep -q "company: \"Müller & Co AG\"" "$D/main.typ" && grep -q "position: \"Entwickler\"" "$D/main.typ" && grep -q "lang: \"de\"" "$D/main.typ"'
+check "apply enables the photo" 'grep -q "^  photo: path(data.photo)," "$D/main.typ"'
+run apply "Müller & Co AG" --cv cv/data-de.yaml; expect_fail "apply refuses an existing folder"
+run apply "X" --cv cv/data-de.yaml --lang xx;     expect_fail "apply rejects an unknown language"
+cp "$REPO/examples/worksheet/worksheet.pdf" "$D/documents/diploma.pdf"
+sed 's#^    // (title: "Diploma"#    (title: "Diploma"#' "$D/main.typ" > "$D/main.tmp" && mv "$D/main.tmp" "$D/main.typ"
+run build "$D";             expect_ok "dossier builds with counted pages"
+run __pages "$D"
+expect_out "dossier has letter, contents, CV and both diploma pages" '"/main.pdf": 5'
+OUT="$(typst compile --font-path "$REPO/fonts" "$D/main.typ" "$TMP/plain.pdf" 2>&1)"; CODE=$?
+expect_fail "plain typst without page counts fails";  expect_out "and says why" "swiss build"
+cd "$REPO" || exit 1
 
 echo "completions"
 run completions zsh;   expect_ok "zsh completions"

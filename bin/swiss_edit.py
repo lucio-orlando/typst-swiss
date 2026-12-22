@@ -960,6 +960,44 @@ def ctrl(c: str) -> str:
     return chr(ord(c.upper()) - 64)
 
 
+_PAGE_COUNTS: dict = {}
+
+
+def page_inputs(source: str, root: str, repo: str) -> list:
+    """typst arguments with the page counts of the PDFs next to a document
+    that uses the dossier template (typst cannot count PDF pages itself).
+    Counted by `swiss __pages`, again only when a PDF changes."""
+    try:
+        with open(source, encoding="utf-8") as f:
+            if "dossier" not in f.read():
+                return []
+    except OSError:
+        return []
+    folder = os.path.dirname(os.path.abspath(source))
+    out_pdf = os.path.splitext(os.path.abspath(source))[0] + ".pdf"
+    sig = []
+    for dirpath, dirnames, files in os.walk(folder):
+        dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+        if dirpath[len(folder):].count(os.sep) >= 4:
+            dirnames[:] = []
+        for n in files:
+            p = os.path.join(dirpath, n)
+            if n.endswith(".pdf") and p != out_pdf:
+                st = os.stat(p)
+                sig.append((p, st.st_mtime_ns, st.st_size))
+    key = (folder, root, tuple(sorted(sig)))
+    if key not in _PAGE_COUNTS:
+        try:
+            p = subprocess.run([os.path.join(repo, "bin", "swiss"), "__pages", folder, root, out_pdf],
+                               capture_output=True, text=True, timeout=300)
+            counts = p.stdout.strip() if p.returncode == 0 else "{}"
+        except (OSError, subprocess.TimeoutExpired):
+            counts = "{}"
+        _PAGE_COUNTS.clear()
+        _PAGE_COUNTS[key] = counts
+    return ["--input", "swiss-pages=" + _PAGE_COUNTS[key]]
+
+
 class Editor:
     def __init__(self, path, lib, fonts=None, build=True):
         self.path = os.path.abspath(path)
@@ -1059,8 +1097,11 @@ class Editor:
         if self.fonts:
             cmd += ["--font-path", self.fonts]
         repo = os.path.realpath(self.lib.repo)
+        root = os.path.dirname(os.path.abspath(target))
         if os.path.realpath(target).startswith(repo + os.sep):
             cmd += ["--root", repo]
+            root = repo
+        cmd += page_inputs(target, root, repo)
         cmd.append(target)
         t0 = time.time()
         try:

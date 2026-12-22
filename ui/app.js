@@ -123,7 +123,7 @@ const isDirty = () => S.dirtyArgs.size > 0 || S.bodyDirty || S.dataDirty;
 // Words: names people recognise instead of parameter names
 // ============================================================================
 
-const NICE_TEMPLATES = { swiss: "Free document", blank: "Blank", cv: "CV", letter: "Letter", onepager: "One-pager",
+const NICE_TEMPLATES = { swiss: "Free document", blank: "Blank", cv: "CV", dossier: "Application", letter: "Letter", onepager: "One-pager",
   poster: "Poster", report: "Report", slides: "Slides", summary: "Summary", thesis: "Thesis", worksheet: "Worksheet" };
 
 const LABELS = {
@@ -224,7 +224,9 @@ async function openFile(file, keepTab) {
   const tpl = S.doc.template;
   $("#template-chip").textContent = tpl ? (NICE_TEMPLATES[tpl] || tpl) : (S.doc.main ? "No template" : "Part");
   setBody(S.doc.body);
-  $("#body").placeholder = S.doc.data && !S.doc.data.error
+  $("#body").placeholder = tpl === "dossier"
+    ? "Write the cover letter here. The CV comes from the CV data tab, the documents are listed in Settings."
+    : S.doc.data && !S.doc.data.error
     ? "Most of this document comes from " + S.doc.data.file + " — edit it in the CV data tab. Text written here is added after it."
     : "Start writing. Begin a line with = for a heading; leave an empty line between paragraphs.";
   renderSettings();
@@ -1453,7 +1455,7 @@ const ENTRY_ORDER = ["date", "label", "title", "org", "location", "text", "bulle
 
 function dataChanged() {
   S.dataDirty = true;
-  if (S.doc.template === "cv") updateIdentity();
+  if (S.doc.template === "cv" || S.doc.template === "dossier") updateIdentity();
   changed();
 }
 

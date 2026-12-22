@@ -534,8 +534,11 @@ class Session:
             os.makedirs(out_dir)
             base = ["typst", "compile", "--diagnostic-format", "short", "--font-path", self.fonts]
             repo = os.path.realpath(self.lib.repo)
+            root = self.dir
             if self.main.startswith(repo + os.sep):
                 base += ["--root", repo]
+                root = repo
+            base += se.page_inputs(self.main, root, repo)
             t0 = time.time()
             try:
                 preview = ["--input", "swiss-grid=true"] if self.grid else []

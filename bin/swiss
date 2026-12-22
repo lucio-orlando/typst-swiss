@@ -24,7 +24,7 @@ VERSION="$(toml_value version)"
 MIN_TYPST="$(toml_value compiler)"
 MIN_TYPST="${MIN_TYPST:-0.15.0}"
 
-COMMANDS="install uninstall update fonts new edit ui build watch png open list examples doctor completions version help"
+COMMANDS="install uninstall update fonts new apply edit ui build watch png open list examples doctor completions version help"
 TYPST_FLAGS="--open --pages --ppi --input --pdf-standard --format --root --diagnostic-format"
 
 # ---- Output helpers ---------------------------------------------------------
@@ -170,6 +170,16 @@ ${B}swiss update${N}
   git pull the library (fast-forward only) and relink if the version changed.
 EOF
     ;;
+    apply) cat <<EOF
+${B}swiss apply${N} <company> [--cv <file|dir>] [--position <job title>] [--lang en|de|fr|it] [<dir>]
+  Start a job application dossier: cover letter, contents, CV and your
+  documents (references, diplomas) in one PDF. Copies the CV data and photo
+  from --cv (a data*.yaml, or a folder with data.yaml; default: this folder)
+  into <dir> (default: ./application-<company>). The language follows the
+  data file (data-de.yaml: de) unless --lang is given.
+    swiss apply "Example AG" --cv ~/cv/data-de.yaml --position "Entwickler"
+EOF
+    ;;
     new) cat <<EOF
 ${B}swiss new${N} [<template>] [<dir>]
   Start a document from a template. Without arguments it asks for both;
@@ -247,6 +257,7 @@ ${B}swiss${N} ${G}$VERSION${N} — Swiss Style documents with Typst
 
 ${B}Usage${N}
   swiss new [<template>] [<dir>]   start a document (asks when arguments are missing)
+  swiss apply <company> [--cv ..]  job application: letter, CV and documents in one PDF
   swiss edit [file|dir]            edit with Tab completion, builds on save
   swiss ui [dir|file]              edit in the browser with forms and a live preview
   swiss build [file|dir] [args]    compile to PDF (default: main.typ)
@@ -475,6 +486,129 @@ cmd_new() {
   say "next:  cd \"$abs\" && swiss watch --open"
 }
 
+# ---- Page counts for the dossier ---------------------------------------------
+# Typst has no function for the page count of a PDF, but a page that does not
+# exist fails to compile: probe 1, 2, 4, … then bisect.
+json_str() { local v="${1//\\/\\\\}"; printf '"%s"' "${v//\"/\\\"}"; }
+pdf_has_page() { # pdf_has_page <abs pdf> <n> <tmp dir>
+  printf '#image(%s, page: %d)\n' "$(json_str "$1")" "$2" > "$3/probe.typ"
+  typst compile --root / "$3/probe.typ" "$3/probe.svg" >/dev/null 2>&1
+}
+pdf_pages() { # pdf_pages <abs pdf> <tmp dir>: 0 if typst cannot read it
+  local lo=1 hi=2 mid
+  pdf_has_page "$1" 1 "$2" || { printf '0\n'; return; }
+  while pdf_has_page "$1" "$hi" "$2"; do lo=$hi; hi=$((hi * 2)); done
+  while [ $((hi - lo)) -gt 1 ]; do
+    mid=$(((lo + hi) / 2))
+    if pdf_has_page "$1" "$mid" "$2"; then lo=$mid; else hi=$mid; fi
+  done
+  printf '%s\n' "$lo"
+}
+# pages_json <root> <folder> [<skip pdf>]: {"/path/from/root.pdf": n, …} for
+# every PDF in the folder (hidden folders and the skipped file left out).
+pages_json() {
+  local root dir skip f tmp sep="" out="{"
+  root="$(cd -P "$1" && pwd)"
+  dir="$(cd -P "$2" && pwd)"
+  skip="${3:-}"
+  [ -z "$skip" ] || skip="$(abs_path "$skip")"
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/swiss-pages.XXXXXX")"
+  while IFS= read -r f; do
+    [ "$f" = "$skip" ] && continue
+    case "$f" in "$root"/*) ;; *) continue ;; esac
+    out="$out$sep$(json_str "${f#"$root"}"): $(pdf_pages "$f" "$tmp")"
+    sep=", "
+  done < <(find "$dir" -maxdepth 4 -name '.*' -prune -o -type f -name '*.pdf' -print | sort)
+  rm -rf "$tmp"
+  printf '%s}\n' "$out"
+}
+# Typst arguments with the page counts, for a source that uses the dossier.
+DARGS=()
+dossier_args() { # dossier_args <source> [<root>] [<output pdf>]
+  DARGS=()
+  grep -q 'dossier' "$1" 2>/dev/null || return 0
+  local dir; dir="$(dirname "$1")"
+  DARGS=(--input "swiss-pages=$(pages_json "${2:-$dir}" "$dir" "${3:-${1%.typ}.pdf}")")
+}
+
+# Hidden helper for swiss ui and swiss edit: swiss __pages <folder> [<root>] [<skip pdf>]
+cmd_pages() {
+  [ $# -ge 1 ] && [ -d "$1" ] || die "usage: swiss __pages <folder> [<root>] [<skip pdf>]"
+  need_typst
+  pages_json "${2:-$1}" "$1" "${3:-}"
+}
+
+# Text for a sed replacement: escape \, & and the # delimiter.
+sed_text() { printf '%s' "$1" | sed -e 's/[\\&#]/\\&/g'; }
+
+cmd_apply() {
+  local company="" dest="" cv="" position="" lang="" data photo slug f
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -h|--help) usage apply; return ;;
+      --cv) [ $# -ge 2 ] || die "--cv needs a file or folder"; cv="$2"; shift ;;
+      --position) [ $# -ge 2 ] || die "--position needs a job title"; position="$2"; shift ;;
+      --lang) [ $# -ge 2 ] || die "--lang needs en, de, fr or it"; lang="$2"; shift ;;
+      -*) die "unknown option '$1' for swiss apply (see: swiss help apply)" ;;
+      *)
+        if [ -z "$company" ]; then company="$1"
+        elif [ -z "$dest" ]; then dest="$1"
+        else die "too many arguments — usage: swiss apply <company> [<dir>]"; fi
+        ;;
+    esac
+    shift
+  done
+  [ -n "$company" ] || die "usage: swiss apply <company> [--cv <file|dir>] [<dir>]"
+
+  # CV data: a file, a folder with data.yaml, or this folder.
+  cv="$(expand_tilde "${cv:-.}")"
+  if [ -d "$cv" ]; then data="${cv%/}/data.yaml"; else data="$cv"; fi
+  [ -f "$data" ] || die "no CV data at $data — pass --cv <data.yaml or folder>."
+  if [ -z "$lang" ]; then
+    case "$(basename "$data")" in
+      *-de.y*ml) lang=de ;; *-fr.y*ml) lang=fr ;; *-it.y*ml) lang=it ;; *) lang=en ;;
+    esac
+  fi
+  case "$lang" in en|de|fr|it) ;; *) die "unknown language '$lang' — use en, de, fr or it." ;; esac
+
+  slug="$(printf '%s' "$company" | LC_ALL=C sed -e 's/ä/ae/g; s/ö/oe/g; s/ü/ue/g; s/Ä/ae/g; s/Ö/oe/g; s/Ü/ue/g; s/ß/ss/g' \
+    -e 's/é/e/g; s/è/e/g; s/ê/e/g; s/ë/e/g; s/à/a/g; s/â/a/g; s/á/a/g; s/î/i/g; s/ï/i/g' \
+    -e 's/ô/o/g; s/ó/o/g; s/ù/u/g; s/û/u/g; s/ú/u/g; s/ç/c/g' \
+    | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C sed -e 's/[^a-z0-9]\{1,\}/-/g' -e 's/^-//' -e 's/-$//')"
+  dest="${dest:-application-${slug:-company}}"
+  cmd_new dossier "$dest" >/dev/null
+  dest="$(abs_path "$(expand_tilde "$dest")")"
+
+  cp "$data" "$dest/data.yaml"
+  mkdir -p "$dest/documents"
+  f="$dest/main.typ"
+  # The photo named in the data, when it exists next to it.
+  photo="$(sed -n 's/^photo: *//p' "$data" | head -n1 | tr -d "\"'" | sed 's/ *#.*//')"
+  if [ -n "$photo" ] && [ -f "$(dirname "$data")/$photo" ]; then
+    cp "$(dirname "$data")/$photo" "$dest/"
+    sed 's#^  // photo: path(data.photo),#  photo: path(data.photo),#' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+  fi
+  sed -e "s#Company Ltd#$(sed_text "$company")#g" \
+      -e "s#lang: \"en\"#lang: \"$lang\"#" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+  if [ -n "$position" ]; then
+    sed "s#position: \"Job title\"#position: \"$(sed_text "${position//\"/\\\"}")\"#" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+  fi
+  if [ "$lang" = de ]; then
+    sed -e 's#^Dear Ms Last$#Sehr geehrte Frau …#' \
+        -e 's#position: "Job title"#position: "Stellenbezeichnung"#' \
+        -e 's#"Ms First Last", "Street 2", "0000 City"#"Frau Vorname Name", "Strasse 2", "0000 Ort"#' \
+        -e 's#^Why this position.*#Warum diese Stelle und diese Firma, in zwei oder drei kurzen Absätzen.#' \
+        -e 's#^What you bring.*#Was Sie mitbringen: ein oder zwei konkrete Ergebnisse aus Ihrer Erfahrung.#' \
+        -e 's#^I look forward.*#Ich freue mich auf Ihre Antwort.#' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+  fi
+
+  info "application for $company in $dest"
+  (cd "$dest" && find . -type f | sed 's#^\./#    #' | sort)
+  say ""
+  say "next:  put references and diplomas into documents/, list them in main.typ,"
+  say "       write the letter, then: cd \"$dest\" && swiss watch --open"
+}
+
 # Input file: the first arg if it is a .typ file or a folder (-> folder/main.typ).
 # Sets SRC and NSHIFT (number of args consumed).
 SRC=""
@@ -498,13 +632,16 @@ compile_like() {
   need_typst
   pick_source "$@"
   shift "$NSHIFT"
+  dossier_args "$SRC"
   case "$mode" in
-    build) typst compile --font-path "$FONTS" "$SRC" "$@" && info "${SRC%.typ}.pdf" ;;
-    watch) exec typst watch --font-path "$FONTS" "$SRC" "$@" ;;
+    build) typst compile --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} "$SRC" "$@" && info "${SRC%.typ}.pdf" ;;
+    watch)
+      # Page counts are taken once: restart after adding a document.
+      exec typst watch --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} "$SRC" "$@" ;;
     png)
       local out="${SRC%.typ}-{p}.png"
       if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then out="$1"; shift; fi
-      typst compile --font-path "$FONTS" --format png "$SRC" "$out" "$@" && info "${out/\{p\}/*}"
+      typst compile --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} --format png "$SRC" "$out" "$@" && info "${out/\{p\}/*}"
       ;;
   esac
 }
@@ -517,7 +654,8 @@ cmd_open() {
   local pdf="${SRC%.typ}.pdf"
   if [ ! -f "$pdf" ] || [ "$SRC" -nt "$pdf" ]; then
     need_typst
-    typst compile --font-path "$FONTS" "$SRC"
+    dossier_args "$SRC"
+    typst compile --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} "$SRC"
     info "$pdf"
   fi
   case "$(uname -s)" in
@@ -596,13 +734,20 @@ cmd_examples() {
   local d name pages suffix vargs
   mkdir -p "$REPO/docs"
   rm -f "$REPO"/docs/*.png
+  # Sample documents for the dossier example, built from their sources.
+  local f
+  for f in "$REPO"/examples/*/documents/*.typ; do
+    [ -f "$f" ] || continue
+    typst compile --root "$REPO" --font-path "$FONTS" "$f" "${f%.typ}.pdf"
+  done
   for d in "$REPO"/examples/*/; do
     name="$(basename "$d")"
+    dossier_args "$d/main.typ" "$REPO" "$d/$name.pdf"
     # Pages for the README screenshot: "// screenshots: 1,3" in main.typ.
     pages="$(sed -n 's#^// screenshots: *##p' "$d/main.typ" | head -n1)"
     pages="${pages:-1}"
-    typst compile --root "$REPO" --font-path "$FONTS" "$d/main.typ" "$d/$name.pdf"
-    typst compile --root "$REPO" --font-path "$FONTS" --pages "$pages" --ppi 100 \
+    typst compile --root "$REPO" --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} "$d/main.typ" "$d/$name.pdf"
+    typst compile --root "$REPO" --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} --pages "$pages" --ppi 100 \
       "$d/main.typ" "$REPO/docs/$name-{p}.png"
     info "examples/$name/$name.pdf  docs/$name-{$pages}.png"
     # Extra builds: "// variant: <suffix> <typst args>" in main.typ.
@@ -725,6 +870,7 @@ _swiss() {
   local -a cmds tpls flags
   cmds=(
     'new:start a document from a template'
+    'apply:job application dossier for a company'
     'edit:edit with completion, builds on save'
     'ui:edit in the browser with a live preview'
     'build:compile to PDF'
@@ -763,6 +909,11 @@ _swiss() {
       if [[ $PREFIX == -* ]]; then compadd -- --port --no-open; else _files -g '*.typ'; fi ;;
     install) compadd -- --no-bin ;;
     fonts) compadd install uninstall status ;;
+    apply)
+      if [[ $words[CURRENT-1] == --cv ]]; then _files -g '*.(yaml|yml)(-.)' -g '*(-/)'
+      elif [[ $PREFIX == -* ]]; then compadd -- --cv --position --lang
+      elif [[ $words[CURRENT-1] == --lang ]]; then compadd en de fr it
+      else _files -/; fi ;;
     completions) compadd zsh bash ;;
     help) _describe 'command' cmds ;;
   esac
@@ -804,6 +955,12 @@ _swiss() {
       esac ;;
     install) COMPREPLY=( \$(compgen -W "--no-bin" -- "\$cur") ) ;;
     fonts) COMPREPLY=( \$(compgen -W "install uninstall status" -- "\$cur") ) ;;
+    apply)
+      case "\${COMP_WORDS[COMP_CWORD-1]}" in
+        --cv) COMPREPLY=( \$(compgen -f -X '!*.y*ml' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
+        --lang) COMPREPLY=( \$(compgen -W "en de fr it" -- "\$cur") ) ;;
+        *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--cv --position --lang" -- "\$cur") ) ;; *) COMPREPLY=( \$(compgen -d -- "\$cur") ) ;; esac ;;
+      esac ;;
     completions) COMPREPLY=( \$(compgen -W "zsh bash" -- "\$cur") ) ;;
     help) COMPREPLY=( \$(compgen -W "$COMMANDS" -- "\$cur") ) ;;
   esac
@@ -830,6 +987,8 @@ main() {
     update)         cmd_update "$@" ;;
     fonts)          cmd_fonts "$@" ;;
     new)            cmd_new "$@" ;;
+    apply)          cmd_apply "$@" ;;
+    __pages)        cmd_pages "$@" ;;
     edit|e)         cmd_edit "$@" ;;
     ui)             cmd_ui "$@" ;;
     build|b)        compile_like build "$@" ;;

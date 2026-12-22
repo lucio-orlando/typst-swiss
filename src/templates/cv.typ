@@ -313,6 +313,8 @@
 ///   line under its title and label rows as one line, all in one column:
 ///   for upload forms whose text extraction (ATS) mixes up columns.
 /// - profile-size: "large" (default) | "body". "body" for a longer profile.
+/// - before: content placed at the start of the first page (the dossier
+///   puts its bookmark there)
 /// - ..body: extra content appended after the generated sections
 #let cv(
   data: (:),
@@ -325,6 +327,7 @@
   label-columns: auto,
   dates: "column",
   profile-size: "large",
+  before: none,
   ..body,
 ) = {
   let t = resolve(tokens, accent: accent)
@@ -339,6 +342,7 @@
   // No hyphenation: a split word ("environ-ment") is lost to the keyword
   // search of application tracking systems.
   set text(hyphenate: false)
+  before
 
   let side-sections = data.at("sidebar", default: ())
   if side-sections == none { side-sections = () }

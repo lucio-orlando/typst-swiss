@@ -20,6 +20,7 @@
 #import "src/longform.typ": sidenote, margin-note, todo, wide, abbr, appendix
 #import "src/templates/report.typ": report
 #import "src/templates/letter.typ": letter
+#import "src/templates/dossier.typ": dossier
 #import "src/templates/summary.typ": summary
 #import "src/templates/thesis.typ": thesis
 #import "src/templates/slides.typ": slides, statement, focus, full-image

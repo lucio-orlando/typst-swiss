@@ -86,6 +86,8 @@
 /// - return-address: auto (built from sender) | none | content
 /// - fold-marks: bool
 /// - tokens, accent: design overrides
+/// - before: content placed at the start of the first page (the dossier
+///   puts its bookmark there)
 #let letter(
   sender: (:),
   recipient: (),
@@ -105,6 +107,7 @@
   fold-marks: true,
   tokens: (:),
   accent: auto,
+  before: none,
   body,
 ) = {
   let t = resolve(tokens, accent: accent)
@@ -124,6 +127,8 @@
       }
     },
   )
+
+  before
 
   let ret = if return-address == auto {
     let addr = _lines(sender.at("address", default: none))
