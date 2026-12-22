@@ -12,6 +12,8 @@ sizes) is multiplied by the short side of the paper / 210 mm, so an A1
 poster has the proportions of an A4 page. Large title, body in grid-aligned
 columns with numbered sections, footer row for contact and references.
 
+## Example
+
 ```typst
 #show: poster.with(
   title: "Typographic Grids in Responsive Interfaces",
@@ -23,6 +25,8 @@ columns with numbered sections, footer row for contact and references.
   footer: grid(columns: (1fr, 1fr), [*Contact* \ ..], [*Project* \ ..]),
 )
 ```
+
+## Settings
 
 | Parameter | Default | |
 |---|---|---|

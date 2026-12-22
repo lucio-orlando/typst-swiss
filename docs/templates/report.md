@@ -13,6 +13,8 @@ headings, figures/tables/code with captions, footnotes, numbered
 (left-aligned) equations, bibliography, page numbers, optional lists of
 figures and tables, appendix.
 
+## Example
+
 ```typst
 #show: report.with(
   title: "Grids and Legibility",
@@ -24,6 +26,8 @@ figures and tables, appendix.
   appendix: include "appendix.typ",
 )
 ```
+
+## Settings
 
 | Parameter | Default | |
 |---|---|---|

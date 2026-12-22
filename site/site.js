@@ -1,0 +1,124 @@
+// typst-swiss docs: search, the grid switch, the menu and copy buttons.
+(function () {
+  "use strict";
+  var root = document.documentElement.getAttribute("data-root") || "";
+
+  // ---- Show grid (button or G) ----------------------------------------
+  var gridButton = document.getElementById("grid-toggle");
+  function setGrid(on) {
+    document.documentElement.classList.toggle("show-grid", on);
+    gridButton.setAttribute("aria-pressed", on ? "true" : "false");
+    gridButton.textContent = on ? "Hide grid" : "Show grid";
+    try { localStorage.setItem("swiss-grid", on ? "1" : "0"); } catch (e) {}
+  }
+  setGrid(document.documentElement.classList.contains("show-grid"));
+  gridButton.addEventListener("click", function () {
+    setGrid(!document.documentElement.classList.contains("show-grid"));
+  });
+
+  // ---- Menu on narrow screens --------------------------------------------
+  var menu = document.getElementById("menu-toggle");
+  menu.addEventListener("click", function () {
+    var open = document.body.classList.toggle("menu-open");
+    menu.setAttribute("aria-expanded", open ? "true" : "false");
+    menu.textContent = open ? "Close" : "Menu";
+  });
+
+  // ---- Copy buttons ------------------------------------------------------
+  document.querySelectorAll(".code .copy").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var text = b.parentNode.querySelector("pre").innerText.replace(/\n$/, "");
+      var done = function () {
+        b.textContent = "Copied"; b.classList.add("done");
+        setTimeout(function () { b.textContent = "Copy"; b.classList.remove("done"); }, 1600);
+      };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+  });
+
+  // ---- Search ---------------------------------------------------------------
+  var input = document.getElementById("q");
+  var list = document.getElementById("results");
+  var hits = [];
+  var active = -1;
+
+  function esc(s) {
+    return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+  }
+  function mark(s, terms) {
+    var out = esc(s);
+    terms.forEach(function (t) {
+      out = out.replace(new RegExp("(" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>");
+    });
+    return out;
+  }
+  function snippet(text, terms) {
+    var low = text.toLowerCase(), at = low.indexOf(terms[0]);
+    var start = Math.max(0, at - 50);
+    return (start > 0 ? "… " : "") + text.slice(start, start + 140) + (start + 140 < text.length ? " …" : "");
+  }
+  function search(q) {
+    var terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return [];
+    var found = [];
+    (window.SEARCH_INDEX || []).forEach(function (e) {
+      var h = (e.h + " " + e.p).toLowerCase(), x = e.x.toLowerCase(), score = 0;
+      for (var i = 0; i < terms.length; i++) {
+        var t = terms[i];
+        if (h.indexOf(t) >= 0) score += 10;
+        else if (x.indexOf(t) >= 0) score += 1;
+        else return;
+      }
+      var name = e.h.toLowerCase().replace(/^`|`$/g, "");
+      if (name === q.toLowerCase() || name.split(/,\s*/).indexOf(q.toLowerCase()) >= 0) score += e.s ? 30 : 20;
+      found.push({ e: e, score: score });
+    });
+    found.sort(function (a, b) { return b.score - a.score; });
+    return found.slice(0, 12).map(function (f) { return f.e; }).concat([]).map(function (e) {
+      return { e: e, terms: terms };
+    });
+  }
+  function select(i) {
+    var links = list.querySelectorAll("a");
+    links.forEach(function (a, k) { a.setAttribute("aria-selected", k === i ? "true" : "false"); });
+    active = i;
+    if (links[i]) links[i].scrollIntoView({ block: "nearest" });
+  }
+  function show() {
+    var q = input.value.trim();
+    hits = search(q);
+    if (!q) { list.hidden = true; input.setAttribute("aria-expanded", "false"); return; }
+    if (!hits.length) {
+      list.innerHTML = '<li class="none">Nothing found for “' + esc(q) + '”. Try a setting such as accent or photo.</li>';
+    } else {
+      list.innerHTML = hits.map(function (h) {
+        var where = h.e.h === h.e.p ? h.e.p : h.e.p + " › " + (h.e.s ? "setting " : "") + h.e.h;
+        return '<li><a role="option" href="' + root + h.e.u + '"><b>' + mark(where, h.terms) + "</b><small>" +
+          mark(snippet(h.e.x, h.terms), h.terms) + "</small></a></li>";
+      }).join("");
+    }
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    select(hits.length ? 0 : -1);
+  }
+  input.addEventListener("input", show);
+  input.addEventListener("focus", function () { if (input.value.trim()) show(); });
+  input.addEventListener("keydown", function (ev) {
+    var links = list.querySelectorAll("a");
+    if (ev.key === "ArrowDown") { ev.preventDefault(); select(Math.min(active + 1, links.length - 1)); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); select(Math.max(active - 1, 0)); }
+    else if (ev.key === "Enter" && links[active]) { ev.preventDefault(); location.href = links[active].href; list.hidden = true; }
+    else if (ev.key === "Escape") { list.hidden = true; input.blur(); }
+  });
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest(".search")) list.hidden = true;
+  });
+
+  // "/" searches, "g" switches the grid (not while typing).
+  document.addEventListener("keydown", function (ev) {
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (typing || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.key === "/") { ev.preventDefault(); input.focus(); input.select(); }
+    else if (ev.key === "g" || ev.key === "G") { setGrid(!document.documentElement.classList.contains("show-grid")); }
+  });
+})();

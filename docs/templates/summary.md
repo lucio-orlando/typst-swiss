@@ -11,6 +11,8 @@ Two columns (6 grid columns each), dense typography with its own default
 sizes (`6.5 / 7.5 / 9 / 16 pt`), narrower margins, no title page, just a
 header strip.
 
+## Example
+
 ```typst
 #show: summary.with(
   title: "Linear Algebra",
@@ -19,6 +21,8 @@ header strip.
   numbering: "1.1",
 )
 ```
+
+## Settings
 
 | Parameter | Default | |
 |---|---|---|

@@ -14,6 +14,8 @@ abbreviations); chapters that open on a new page with a large number;
 sidenotes by default; floating figures; bibliography; appendix A, B, …; and
 a declaration of originality with signature lines (texts in en/de/fr/it).
 
+## Example
+
 ```typst
 #show: thesis.with(
   kind: "Bachelor Thesis",
@@ -33,6 +35,8 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 
 #include "chapters/introduction.typ"
 ```
+
+## Settings
 
 | Parameter | Default | |
 |---|---|---|

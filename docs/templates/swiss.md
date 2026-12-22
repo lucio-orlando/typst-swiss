@@ -14,6 +14,8 @@ the layout to you. You build it from the [building blocks](../building-blocks.md
 `swiss new blank <dir>` starts one, with a short tour of the blocks to
 delete.
 
+## Example
+
 ```typst
 #show: swiss.with(
   title: "Grid Days 2026",
@@ -35,6 +37,8 @@ delete.
 
 Every `span-row` cell is `(columns, content)`; the columns of a row add up
 to 12. Without a title there is no head, and the page starts empty.
+
+## Settings
 
 | Parameter | Default | |
 |---|---|---|

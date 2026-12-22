@@ -1,0 +1,53 @@
+name: pages
+
+# Builds the documentation site from README.md, CHANGELOG.md and docs/ with
+# site/build.py and publishes it on GitHub Pages. In the repository settings,
+# Pages must be set to "GitHub Actions" once.
+on:
+  push:
+    branches: [main]
+    paths: ["README.md", "CHANGELOG.md", "docs/**", "site/**", "fonts/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # The repository uses SHA-256 object ids, which actions/checkout cannot
+      # fetch (it creates a SHA-1 repository), so check out by hand.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" fetch -q --depth 1 origin "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
+
+      - name: Build the site
+        run: python3 site/build.py --out _site
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

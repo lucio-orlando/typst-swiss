@@ -25,6 +25,7 @@ typst-swiss/
 ├── bin/swiss_edit.py     swiss edit (terminal editor)
 ├── bin/swiss_ui.py       swiss ui (local web server)
 ├── ui/                   swiss ui page: index.html, app.js, style.css
+├── site/                 the documentation site: build.py, page.html, style.css, site.js
 ├── tests/                CLI, option, editor, ui, visual and baseline tests
 └── .github/workflows/    CI: shellcheck, tests, example builds
 ```
@@ -51,6 +52,27 @@ Documents of your own always use `@local/swiss:<version>`.
 6. `docs/templates/<name>.md` with all its settings, a row in the template
    tables of the README and `docs/README.md`, and a screenshot in the
    README gallery.
+
+## The documentation site
+
+The site is made from the same Markdown files: `README.md` becomes the
+start page, `docs/` the reference, `CHANGELOG.md` the changelog. It is set
+like the templates: Inter, the 12-column grid, red for the section labels
+(press G to see the grid). `site/build.py` needs no packages:
+
+```sh
+python3 site/build.py --serve     # build into _site/ and open http://127.0.0.1:8000
+```
+
+A new page goes into `NAV` in `site/build.py`. Links between the Markdown
+files become links between the pages, links to other files point to
+GitHub, and a broken link or anchor stops the build. Every row of a
+`| Parameter |` table gets its own anchor (`#setting-photo`) and its own
+search entry.
+
+On every push to `main` that changes the docs, the `pages` workflow builds
+the site and publishes it on GitHub Pages (once: Settings › Pages › Source:
+GitHub Actions).
 
 ## Releasing
 
@@ -84,6 +106,8 @@ python3 tests/visual_test.py --update                       # after an intended 
   the old page, the changes in red, the new page. After an intended change,
   `--update` replaces the references; look at them in the git diff before
   committing.
+- **Site test** (`tests/site_test.py`) builds the documentation site and
+  checks its links, anchors and search entries.
 - **Baseline test** (`tests/baseline_test.py`) checks that every line of the
   single-column CV sits on the baseline grid.
 

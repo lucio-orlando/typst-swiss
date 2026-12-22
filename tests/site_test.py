@@ -1,0 +1,66 @@
+"""The documentation site: it builds, every link and anchor resolves (the
+build stops otherwise), no Markdown is left over, and every setting of the
+templates can be found.
+
+Run:  python3 -m unittest discover -s tests -p 'site_test.py'
+"""
+
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+
+
+class SiteTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out = tempfile.mkdtemp()
+        cls.build = subprocess.run([sys.executable, os.path.join(REPO, "site", "build.py"), "--out", cls.out],
+                                 capture_output=True, text=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.out)
+
+    def read(self, rel):
+        with open(os.path.join(self.out, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def test_builds_with_all_links_resolved(self):
+        self.assertEqual(self.build.returncode, 0, self.build.stdout + self.build.stderr)
+        for page in ["index.html", "docs/index.html", "docs/templates/cv.html", "docs/cli.html", "CHANGELOG.html"]:
+            self.assertTrue(os.path.exists(os.path.join(self.out, page)), page)
+        self.assertTrue(os.path.exists(os.path.join(self.out, ".nojekyll")))
+
+    def test_no_markdown_left(self):
+        for f in glob.glob(os.path.join(self.out, "**", "*.html"), recursive=True):
+            with open(f, encoding="utf-8") as fh:
+                s = fh.read()
+            text = re.sub(r"<[^>]+>", "", re.sub(r"<pre>.*?</pre>|<code>.*?</code>", "", s, flags=re.S))
+            for pat in [r"\]\(", r"\*\*", r"(?<![\w`])`", r"^#+ "]:
+                self.assertIsNone(re.search(pat, text, re.M), "%s: %s" % (os.path.relpath(f, self.out), pat))
+
+    def test_links_stay_relative(self):
+        # The site lives in a sub-folder on GitHub Pages.
+        for f in glob.glob(os.path.join(self.out, "**", "*.html"), recursive=True):
+            with open(f, encoding="utf-8") as fh:
+                for href in re.findall(r'(?:href|src)="([^"]+)"', fh.read()):
+                    self.assertFalse(href.startswith("/"), "%s: %s" % (f, href))
+
+    def test_every_setting_has_an_anchor_and_a_search_entry(self):
+        cv = self.read("docs/templates/cv.html")
+        self.assertIn('id="setting-photo"', cv)
+        self.assertIn('<h2 id="settings">', cv)
+        index = self.read("assets/search-index.js")
+        self.assertIn('"u": "docs/templates/cv.html#setting-photo"', index)
+        self.assertIn('"u": "docs/templates/letter.html#setting-window"', index)
+
+
+if __name__ == "__main__":
+    unittest.main()

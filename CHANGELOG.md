@@ -8,6 +8,8 @@ look are marked **Look**.
 
 ## Unreleased
 
+- A documentation site in the style of the templates, built from `docs/` with `site/build.py` and published on GitHub Pages, with a search that finds every setting.
+
 ## 0.1.0 — 2026-12-22
 
 The first release.

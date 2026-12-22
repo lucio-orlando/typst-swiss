@@ -12,6 +12,8 @@ content between two headings belongs to that slide. A footer with title,
 section and "n / N", and a thin progress bar in the accent colour. Own
 defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 
+## Example
+
 ```typst
 #show: slides.with(
   title: "Grids and Legibility",
@@ -27,6 +29,8 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 #focus[Questions?]
 #full-image(image("photo.jpg"), caption: [Zurich, 1959])
 ```
+
+## Settings
 
 | Parameter | Default | |
 |---|---|---|

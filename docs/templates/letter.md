@@ -13,6 +13,8 @@ column 1 = 24 mm). Your name sits under a short accent bar at the top; your
 address and contact details stand beside the window, level with the return
 address. The letter body runs in columns 1–9.
 
+## Example
+
 ```typst
 #show: letter.with(
   sender: (
@@ -32,6 +34,8 @@ Dear Ms Beispiel
 …
 ```
 
+## Settings
+
 | Parameter | Default | |
 |---|---|---|
 | `sender` | `(:)` | `(name:, address:, contact:)`; `address` as a list or a string with line breaks |
@@ -49,6 +53,8 @@ Dear Ms Beispiel
 | `window-geometry` | `(:)` | overrides `top`, `left`, `width`, `height`, `ref`, `column` |
 | `return-address` | `auto` | return address line in the window; `none` or custom content |
 | `fold-marks` | `true` | fold marks at 105 and 210 mm |
+
+## Window geometry
 
 Geometry (from the top-left corner of the sheet, after KOMA-Script
 SN/SNleft):

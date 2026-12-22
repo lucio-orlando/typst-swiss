@@ -355,7 +355,7 @@ install_release() {
     rm -rf "$tmp"; warn "tag v$v has version ${got:-none} in typst.toml — not installed."; return 0
   fi
   # The library and its starter files; the rest is not needed to build.
-  rm -rf "$tmp/examples" "$tmp/docs" "$tmp/bin" "$tmp/fonts" "$tmp/tests" "$tmp/ui" "$tmp/.github"
+  rm -rf "$tmp/examples" "$tmp/docs" "$tmp/bin" "$tmp/fonts" "$tmp/tests" "$tmp/ui" "$tmp/site" "$tmp/.github"
   git -C "$REPO" rev-parse "v$v^{commit}" > "$tmp/$RELEASE_MARK"
   mv "$tmp" "$target"
   info "release  @local/$NAME:$v"

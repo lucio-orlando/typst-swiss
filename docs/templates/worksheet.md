@@ -11,6 +11,8 @@ Numbered exercises with points, a points table that adds itself up, name
 fields, and answer space. The same source gives the solution sheet:
 `swiss build main.typ solutions.pdf --input solutions=true`.
 
+## Example
+
 ```typst
 #show: worksheet.with(
   subject: "Typography", course: "Class 3b",
@@ -34,6 +36,8 @@ fields, and answer space. The same source gives the solution sheet:
   #solution(space: squares(40mm))[Working.]   // 5 mm squares for students
 ]
 ```
+
+## Settings
 
 | Parameter | Default | |
 |---|---|---|

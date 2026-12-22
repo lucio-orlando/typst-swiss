@@ -10,6 +10,8 @@
 One A4 page: kicker, title and lead at the top, then a sidebar with key
 figures (columns 1–4) next to the text (5–12), or the text in columns.
 
+## Example
+
 ```typst
 #show: onepager.with(
   kicker: "Research project · 2026",
@@ -20,6 +22,8 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
   // band: true,     // head on an accent band
 )
 ```
+
+## Settings
 
 | Parameter | Default | |
 |---|---|---|

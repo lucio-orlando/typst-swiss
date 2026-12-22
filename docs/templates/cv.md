@@ -15,6 +15,8 @@ dates in columns 4–5, entries from column 6, which keeps lines near 70
 characters. One or more pages; from two pages on, a footer with
 name and page number appears.
 
+## Example
+
 ```typst
 #let data = yaml("data.yaml")
 #show: cv.with(data: data, photo: path(data.photo))
@@ -50,6 +52,8 @@ sidebar:             # narrow column
 
 ![cv with sidebar](../cv-sidebar-1.png)
 
+## Settings
+
 | Parameter | Default | |
 |---|---|---|
 | `data` | `(:)` | dictionary, usually `yaml("data.yaml")` |
@@ -62,7 +66,9 @@ sidebar:             # narrow column
 | `footer` | `auto` | `auto` (multi-page only), `none` or custom content |
 | `tokens`, `accent` | | see above |
 
-YAML schema:
+## The data file
+
+The fields of `data.yaml`:
 
 ```yaml
 name: Max Muster
@@ -91,7 +97,9 @@ sections:
 Entries with a `title` or `bullets` get one empty line of space, plain
 label/value rows half a line.
 
-**Upload forms (ATS).** Many job portals read the text out of your PDF to
+## Upload forms (ATS)
+
+Many job portals read the text out of your PDF to
 fill in their form. Most of them read by position, and a date column next
 to the entries looks to them like a separate column of text: the dates can
 end up detached from their jobs. The PDF is tagged, which helps the ones

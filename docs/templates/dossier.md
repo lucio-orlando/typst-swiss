@@ -24,7 +24,9 @@ portals read the whole file.
 
 ![dossier](../dossier-2.png)
 
-**Start one per application** from your CV folder:
+## Start an application
+
+One folder per application, from your CV folder:
 
 ```sh
 cd ~/Documents/cv
@@ -62,7 +64,9 @@ The text of your letter.
 **Signature.** Put a `signature.png` (or `.jpg`, `.svg`) next to your CV
 data: `swiss apply` copies it and sets it under the letter.
 
-**Before you send it**, `swiss build` checks what a job portal will see:
+## Before you send it
+
+`swiss build` checks what a job portal will see:
 
 - **File size.** Above 5 MB it names the largest documents, because many
   portals accept no more. Scan at 150–200 dpi in greyscale, or compress the
@@ -72,9 +76,13 @@ data: `swiss apply` copies it and sets it under the letter.
   through OCR (for example [ocrmypdf](https://ocrmypdf.readthedocs.io)) if it
   matters. The check uses `pdftotext`, or PDFKit on macOS.
 
-**Page counts.** Typst cannot tell how many pages a PDF has. `swiss build`,
+## Page counts
+
+Typst cannot tell how many pages a PDF has. `swiss build`,
 `watch`, `ui` and `edit` count them for you. With a plain `typst compile`,
 give the number yourself: `pages: 2`, or `pages: (1, 3)` for single pages.
+
+## Settings
 
 | Parameter | Default | |
 |---|---|---|
