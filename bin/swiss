@@ -346,6 +346,7 @@ install_release() {
   fi
   mkdir -p "$root"
   tmp="$(mktemp -d "$root/.release.XXXXXX")"
+  chmod 755 "$tmp"
   if ! git -C "$REPO" archive "v$v" | tar -x -C "$tmp"; then
     rm -rf "$tmp"; warn "could not export the tag v$v."; return 0
   fi

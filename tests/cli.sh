@@ -285,6 +285,7 @@ check "development link" '[ "$(readlink "$R/1.0.0")" = "$L" ]'
 G "$L" tag v1.0.0
 run_l install --no-bin;  expect_ok "install at the release";      expect_out "says the version is a release" "is a release"
 check "the release replaces the development link" '[ -d "$R/1.0.0" ] && [ ! -L "$R/1.0.0" ] && [ -f "$R/1.0.0/.swiss-release" ]'
+check "the release can be read by everyone" '[ "$(ls -ld "$R/1.0.0" | cut -c1-10)" = "drwxr-xr-x" ]'
 check "the release has the library and starter files, not the tools" '[ -f "$R/1.0.0/lib.typ" ] && [ -f "$R/1.0.0/scaffolds/letter/main.typ" ] && [ ! -e "$R/1.0.0/bin" ] && [ ! -e "$R/1.0.0/fonts" ]'
 sed 's/^version = .*/version = "1.1.0"/' "$L/typst.toml" > "$L/t" && mv "$L/t" "$L/typst.toml"
 sed 's/accent: rgb("#e2001a")/accent: rgb("#0055a4")/' "$L/src/tokens.typ" > "$L/t" && mv "$L/t" "$L/src/tokens.typ"

@@ -7,6 +7,7 @@ so the installed @local/swiss is not touched.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -139,6 +140,12 @@ class ApiTest(unittest.TestCase):
         os.environ["TYPST_PACKAGE_PATH"] = os.path.join(cls.tmp, "packages")
         cls.doc = os.path.join(cls.tmp, "cv")
         shutil.copytree(os.path.join(REPO, "scaffolds", "cv"), cls.doc)
+        # Pinned to the development version, as swiss new --dev does.
+        main = os.path.join(cls.doc, "main.typ")
+        with open(main, encoding="utf-8") as f:
+            text = re.sub(r"@local/%s:[0-9.]+" % LIB.name, "@local/%s:%s" % (LIB.name, LIB.version), f.read())
+        with open(main, "w", encoding="utf-8") as f:
+            f.write(text)
         session = su.Session(LIB, os.path.join(REPO, "fonts"), os.path.join(REPO, "bin", "swiss"), cls.doc)
         cls.httpd, cls.url, cls.token = su.serve(session, REPO, 0)
         cls.session = session
