@@ -12,6 +12,7 @@ swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF
 swiss png [file|dir] [args]      export every page as PNG
 swiss open [file|dir]            open the PDF (builds it first if it is missing or old)
 swiss list                       available templates
+swiss style [--accent ..]        your colour, logo and language for every new document
 
 swiss install [--no-bin]         link the repo as @local/swiss, install releases (+ CLI)
 swiss uninstall                  remove the links again
@@ -49,6 +50,40 @@ import to the current version, and checks everything before it writes: it
 refuses unknown templates (with a "did you mean"), non-empty folders, files
 in the way and folders inside the library repo. Typos in commands get a
 suggestion too, and every command checks for Typst 0.15 or newer.
+
+## `swiss style` — your house style
+
+Your colour, logo and language, set once for every new document:
+
+```sh
+swiss style --accent "#007a5e" --logo ~/logo.svg --lang de --region ch
+swiss style                      # show it
+swiss style --edit               # any other token: sizes, margins, font …
+swiss style --no-logo            # take the logo out again
+swiss style --remove             # delete it
+```
+
+`swiss new` and `swiss apply` then add two lines to the new `main.typ`:
+
+```typst
+#import "@local/house-style:1.0.0": house
+#show: letter.with(
+  tokens: house, // your house style (swiss style)
+```
+
+The logo goes wherever the template has a place for it (letterhead, title
+page, title slide) and into any header or footer slot as `logo`. Change the
+style later, and every document that uses it follows at the next build.
+`swiss new --no-style` starts one without it; `tokens: house + (size:
+(body: 10pt))` adds to it in one document.
+
+The style is a small Typst package next to the library
+(`@local/house-style:1.0.0`, in the folder `swiss help style` shows), so
+documents anywhere on your computer find it, and its logo with it. Each
+change is checked against the templates first: a value they would refuse
+changes nothing and says why. `swiss uninstall` leaves the style alone;
+after `swiss style --remove`, documents that import it no longer build
+until you take out the two lines.
 
 ## Tab completion
 

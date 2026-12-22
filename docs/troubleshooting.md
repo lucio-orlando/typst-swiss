@@ -55,6 +55,13 @@ token (`there is no token "accnet"; did you mean "accent"?`). The message
 says what to change. To break the rule on purpose, add
 `strict: false` to the tokens.
 
+### ``path `"../house-style.typ"` would escape the project root``
+
+Typst only reads files inside the folder of the document. A house-style
+file one folder up needs `swiss build --root ..` (or `swiss watch --root
+..`). Simpler: `swiss style`, which works from every folder. See
+[One look for all your documents](configure.md#one-look-for-all-your-documents).
+
 ### `report: header has no slot "…"`
 
 `header:` and `footer:` take the slots `left`, `middle`, `right` and

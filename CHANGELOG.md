@@ -20,6 +20,13 @@ look are marked **Look**.
   path("logo.svg"))` for a house style; each template shows it in its own
   place (title page, letterhead, title slide, the head of poster and
   one-pager).
+- `swiss style`: your colour, logo and language once, as a house style
+  (`@local/house-style`); `swiss new`, `swiss apply` and new documents in
+  `swiss ui` use it as `tokens: house`, every change is checked against
+  the templates first, and `swiss doctor` shows it.
+- **Look**: letters longer than one page get a follow-up header from page
+  2: recipient, date and page number. The page number moves there from the
+  footer, which keeps your name and the subject.
 - A misspelt token stops the build and suggests the right name
   (`there is no token "accnet"; did you mean "accent"?`).
 - **Look**: the lines of a two-line poster footer are as far apart as

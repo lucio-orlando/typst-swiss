@@ -24,7 +24,7 @@ VERSION="$(toml_value version)"
 MIN_TYPST="$(toml_value compiler)"
 MIN_TYPST="${MIN_TYPST:-0.15.0}"
 
-COMMANDS="install uninstall update fonts new apply edit ui build watch png open list examples doctor completions version help"
+COMMANDS="install uninstall update fonts new apply style edit ui build watch png open list examples doctor completions version help"
 TYPST_FLAGS="--open --pages --ppi --input --pdf-standard --format --root --diagnostic-format"
 
 # ---- Output helpers ---------------------------------------------------------
@@ -175,7 +175,7 @@ ${B}swiss update${N}
 EOF
     ;;
     apply) cat <<EOF
-${B}swiss apply${N} <company> [--cv <file|dir>] [--position <job title>] [--lang en|de|fr|it] [--dev] [<dir>]
+${B}swiss apply${N} <company> [--cv <file|dir>] [--position <job title>] [--lang en|de|fr|it] [--dev] [--no-style] [<dir>]
   Start a job application dossier: cover letter, contents, CV and your
   documents (references, diplomas) in one PDF. Copies the CV data and photo
   from --cv (a data*.yaml, or a folder with data.yaml; default: this folder)
@@ -185,11 +185,24 @@ ${B}swiss apply${N} <company> [--cv <file|dir>] [--position <job title>] [--lang
 EOF
     ;;
     new) cat <<EOF
-${B}swiss new${N} [--dev] [<template>] [<dir>]
+${B}swiss new${N} [--dev] [--no-style] [<template>] [<dir>]
   Start a document from a template. Without arguments it asks for both;
   the folder prompt completes paths with Tab. Templates: swiss list
   The document imports the newest release, so it keeps its look when the
   library changes. --dev (or SWISS_DEV=1) uses the development version.
+  With a house style (swiss style) it uses that; --no-style leaves it out.
+EOF
+    ;;
+    style) cat <<EOF
+${B}swiss style${N} [--accent <#hex>] [--logo <file>] [--no-logo] [--lang en|de|fr|it] [--region <cc>|none] [--edit] [--remove]
+  Your house style: colour, logo and language once, for every new
+  document (swiss new and swiss apply add it as tokens: house). Without
+  options it shows the style. --edit opens it in \$EDITOR for any other
+  token (sizes, margins, font). Every change is checked against the
+  templates first; documents that use the style follow it at once.
+    swiss style --accent "#007a5e" --logo ~/logo.svg --lang de --region ch
+  Stored as the package @local/$STYLE_NAME:$STYLE_VERSION:
+    $(style_dir)
 EOF
     ;;
     build|b|watch|w|png) cat <<EOF
@@ -271,6 +284,7 @@ ${B}Usage${N}
   swiss png [file|dir] [args]      export every page as PNG
   swiss open [file|dir]            open the PDF
   swiss list                       available templates
+  swiss style [--accent ..]        your colour, logo and language for every new document
 
   swiss install [--no-bin]         link the repo as @local/$NAME:$VERSION (+ CLI)
   swiss uninstall                  remove the links again
@@ -454,6 +468,7 @@ cmd_uninstall() {
     if [ "$(link_target "$link")" = "$REPO/bin/swiss" ]; then rm "$link"; info "removed $link"
     else warn "$link points elsewhere — left untouched."; fi
   fi
+  if has_style; then say "your house style stays in $(style_dir) (swiss style --remove deletes it)."; fi
 }
 
 cmd_update() {
@@ -507,12 +522,199 @@ pick_template() {
   esac
 }
 
+# ---- House style ----------------------------------------------------------------
+# Your colour, logo and language, once for every document: a small local
+# package @local/house-style:1.0.0 with `house`, a dictionary of tokens.
+# A package, because every document can import it from anywhere, and the
+# logo inside it travels along.
+STYLE_NAME="house-style"
+STYLE_VERSION="1.0.0"
+style_dir() { printf '%s/local/%s/%s\n' "$(package_root)" "$STYLE_NAME" "$STYLE_VERSION"; }
+style_file() { printf '%s/lib.typ\n' "$(style_dir)"; }
+has_style() { [ -f "$(style_file)" ]; }
+style_import() { printf '#import "@local/%s:%s": house' "$STYLE_NAME" "$STYLE_VERSION"; }
+
+# The value of one key ("accent", "logo", …) as written in the file.
+style_get() { sed -n "s/^  $1: \(.*\),\$/\1/p" "$(style_file)" | head -n1; }
+
+# style_set <key> <value>: replace the key's line, or add it before ")".
+style_set() {
+  local f; f="$(style_file)"
+  awk -v k="$1" -v v="$2" '
+    BEGIN { done = 0 }
+    $0 ~ "^  " k ": " { print "  " k ": " v ","; done = 1; next }
+    $0 == ")" && !done { print "  " k ": " v ","; done = 1 }
+    { print }
+  ' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+}
+style_unset() {
+  local f; f="$(style_file)"
+  awk -v k="$1" '$0 !~ "^  " k ": "' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+}
+
+style_create() {
+  local d; d="$(style_dir)"
+  mkdir -p "$d"
+  cat > "$d/typst.toml" <<EOF
+[package]
+name = "$STYLE_NAME"
+version = "$STYLE_VERSION"
+entrypoint = "lib.typ"
+description = "My house style for typst-swiss, made by swiss style."
+EOF
+  cat > "$d/lib.typ" <<'EOF'
+// My house style, made by `swiss style`. Documents started with `swiss new`
+// use it as `tokens: house`. Change it with `swiss style` (see swiss help
+// style) or here: any token works, see "Settings and the look" in the docs.
+#let house = (
+)
+EOF
+}
+
+# Check the style with the development version of the library; prints the
+# error and returns 1 when a template refuses it.
+style_check() {
+  [ -e "$(package_dir)" ] || return 0
+  local tmp out
+  tmp="$(mktemp -d)"
+  printf '#import "@local/%s:%s": *\n%s\n#show: report.with(title: "Check", tokens: house, toc: false, header: (left: logo))\n= Check\n' \
+    "$NAME" "$VERSION" "$(style_import)" > "$tmp/check.typ"
+  if ! out="$(typst compile --root "$tmp" --font-path "$FONTS" "$tmp/check.typ" "$tmp/check.pdf" 2>&1)"; then
+    rm -rf "$tmp"
+    printf '%s\n' "$out" | grep -m1 'error' | sed 's/^error: *//; s/^panicked with: *//' >&2
+    return 1
+  fi
+  rm -rf "$tmp"
+}
+
+style_show() {
+  if ! has_style; then
+    say "no house style yet. Make one, for example:"
+    say "  swiss style --accent \"#007a5e\" --logo ~/logo.svg --lang de --region ch"
+    return
+  fi
+  info "house style @local/$STYLE_NAME:$STYLE_VERSION"
+  local k v
+  for k in accent logo lang region; do
+    v="$(style_get "$k")"
+    [ -n "$v" ] && printf '    %-7s %s\n' "$k" "$v"
+  done
+  say "    file    $(style_file)"
+  say ""
+  say "new documents use it (swiss new --no-style leaves it out). In a document:"
+  say "  $(style_import)"
+  say "  #show: letter.with(tokens: house, …)"
+}
+
+cmd_style() {
+  local edit=0 remove=0
+  local accent="" logo="" lang="" region="" nologo=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      -h|--help) usage style; return ;;
+      --accent) [ $# -ge 2 ] || die "--accent needs a colour like \"#007a5e\""; accent="$2"; shift ;;
+      --logo) [ $# -ge 2 ] || die "--logo needs an image file (svg, png or jpg)"; logo="$2"; shift ;;
+      --no-logo) nologo=1 ;;
+      --lang) [ $# -ge 2 ] || die "--lang needs en, de, fr or it"; lang="$2"; shift ;;
+      --region) [ $# -ge 2 ] || die "--region needs a country code like ch, or none"; region="$2"; shift ;;
+      --edit) edit=1 ;;
+      --remove) remove=1 ;;
+      *) die "unknown option '$1' for swiss style (see: swiss help style)" ;;
+    esac
+    shift
+  done
+
+  if [ "$remove" = 1 ]; then
+    has_style || die "there is no house style to remove."
+    rm -rf "$(style_dir)"
+    rmdir "$(dirname "$(style_dir)")" 2>/dev/null || true
+    info "removed the house style"
+    warn "documents that import @local/$STYLE_NAME no longer build — remove the import and tokens: house from them."
+    return
+  fi
+
+  # Check the values before touching anything.
+  if [ -n "$accent" ]; then
+    accent="${accent#\#}"
+    printf '%s' "$accent" | grep -Eq '^[0-9a-fA-F]{6}$' || die "--accent: write the colour as six hex digits, like \"#007a5e\"."
+    accent="$(printf '%s' "$accent" | tr '[:upper:]' '[:lower:]')"
+  fi
+  if [ -n "$logo" ]; then
+    logo="$(expand_tilde "$logo")"
+    [ -f "$logo" ] || die "--logo: no file at $logo"
+    case "$(printf '%s' "${logo##*.}" | tr '[:upper:]' '[:lower:]')" in
+      svg|png|jpg|jpeg|gif|webp) ;;
+      *) die "--logo: use an SVG, PNG or JPG file (SVG stays sharp at every size)." ;;
+    esac
+  fi
+  case "$lang" in ""|en|de|fr|it) ;; *) die "--lang: use en, de, fr or it." ;; esac
+  if [ -n "$region" ] && [ "$region" != none ]; then
+    printf '%s' "$region" | grep -Eq '^[a-zA-Z]{2}$' || die "--region: use a two-letter country code like ch, or none."
+    region="$(printf '%s' "$region" | tr '[:upper:]' '[:lower:]')"
+  fi
+
+  if [ -z "$accent$logo$lang$region" ] && [ "$nologo" = 0 ] && [ "$edit" = 0 ]; then
+    style_show
+    return
+  fi
+
+  local fresh=0
+  if ! has_style; then style_create; fresh=1; fi
+  cp "$(style_file)" "$(style_file).bak"
+
+  [ -z "$accent" ] || style_set accent "rgb(\"#$accent\")"
+  if [ -n "$logo" ]; then
+    local ext; ext="$(printf '%s' "${logo##*.}" | tr '[:upper:]' '[:lower:]')"
+    rm -f "$(style_dir)"/logo.*
+    cp "$logo" "$(style_dir)/logo.$ext"
+    style_set logo "path(\"logo.$ext\")"
+  fi
+  if [ "$nologo" = 1 ]; then rm -f "$(style_dir)"/logo.*; style_unset logo; fi
+  [ -z "$lang" ] || style_set lang "\"$lang\""
+  if [ "$region" = none ]; then style_unset region
+  elif [ -n "$region" ]; then style_set region "\"$region\""; fi
+
+  if [ "$edit" = 1 ]; then
+    "${VISUAL:-${EDITOR:-nano}}" "$(style_file)" || true
+  fi
+
+  if ! style_check; then
+    if [ "$fresh" = 1 ]; then rm -rf "$(style_dir)"; else mv "$(style_file).bak" "$(style_file)"; fi
+    die "the templates refuse this style (see above) — nothing changed."
+  fi
+  rm -f "$(style_file).bak"
+  style_show
+}
+
+# Give a new document the house style: import it and set tokens: house.
+apply_style() { # apply_style <main.typ>
+  local f="$1" imp mode=show
+  imp="$(style_import)"
+  # Where tokens: goes: an active tokens line takes house + (..), a commented
+  # example becomes the line, else a new line under #show.
+  if grep -q '^  tokens: (' "$f"; then mode=active
+  elif grep -q '^  // tokens: (' "$f"; then mode=comment; fi
+  awk -v imp="$imp" -v mode="$mode" '
+    BEGIN { imported = 0; set = 0 }
+    !imported && /^#import "@local\/swiss:/ { print; print imp; imported = 1; next }
+    mode == "active" && !set && /^  tokens: \(/ { sub(/^  tokens: \(/, "  tokens: house + ("); print; set = 1; next }
+    mode == "comment" && !set && /^  \/\/ tokens: \(/ {
+      t = $0; sub(/^  \/\/ tokens: /, "", t); sub(/,[ \t]*(\/\/.*)?$/, "", t)
+      print "  tokens: house, // your house style; to add to it: house + " t
+      set = 1; next
+    }
+    { print }
+    mode == "show" && !set && /^#show: [a-z]+\.with\($/ { print "  tokens: house, // your house style (swiss style)"; set = 1 }
+' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+}
+
 cmd_new() {
-  local template="" dest="" dev="${SWISS_DEV:-}"
+  local template="" dest="" dev="${SWISS_DEV:-}" nostyle="${SWISS_NO_STYLE:-}"
   while [ $# -gt 0 ]; do
     case "$1" in
       -h|--help) usage new; return ;;
       --dev) dev=1 ;;
+      --no-style) nostyle=1 ;;
       -*) die "unknown option '$1' for swiss new" ;;
       *)
         if [ -z "$template" ]; then template="$1"
@@ -575,8 +777,12 @@ cmd_new() {
     sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$pin#g" "$f" > "$f.tmp"
     mv "$f.tmp" "$f"
   done < <(find "$abs" -name '*.typ')
+  local styled=""
+  if [ "$nostyle" != 1 ] && has_style && [ -f "$abs/main.typ" ]; then
+    apply_style "$abs/main.typ"; styled=", your house style"
+  fi
 
-  info "created $template in $abs (@local/$NAME:$pin$([ "$pin" = "$VERSION" ] && ! dev_is_released && printf ', development'))"
+  info "created $template in $abs (@local/$NAME:$pin$([ "$pin" = "$VERSION" ] && ! dev_is_released && printf ', development')$styled)"
   (cd "$abs" && find . -type f | sed 's#^\./#    #' | sort)
   [ -e "$(package_dir)" ] || warn "package not installed yet — run swiss install first."
   say ""
@@ -685,6 +891,7 @@ cmd_apply() {
       --position) [ $# -ge 2 ] || die "--position needs a job title"; position="$2"; shift ;;
       --lang) [ $# -ge 2 ] || die "--lang needs en, de, fr or it"; lang="$2"; shift ;;
       --dev) export SWISS_DEV=1 ;;
+      --no-style) export SWISS_NO_STYLE=1 ;;
       -*) die "unknown option '$1' for swiss apply (see: swiss help apply)" ;;
       *)
         if [ -z "$company" ]; then company="$1"
@@ -996,6 +1203,9 @@ cmd_doctor() {
   if [ -n "$rels" ]; then ok releases "${rels% } (new documents use $(latest_release))"; fi
   if [ -n "$missing" ]; then bad releases "not installed:$missing — run swiss install"; fi
 
+  if has_style; then ok style "@local/$STYLE_NAME:$STYLE_VERSION ($(style_get accent | tr -d 'rgb()"')$(style_get logo | sed 's/^path("\(.*\)")$/, \1/'))"
+  else row style "$G" "none (optional: swiss style)"; fi
+
   cli="$(command -v swiss 2>/dev/null || true)"
   if [ -z "$cli" ]; then bad cli "swiss is not on your PATH — run swiss install"
   elif [ "$(resolve_dir "$cli")/swiss" = "$REPO/bin/swiss" ]; then ok cli "$cli"
@@ -1029,6 +1239,7 @@ _swiss() {
   cmds=(
     'new:start a document from a template'
     'apply:job application dossier for a company'
+    'style:your colour, logo and language for every document'
     'edit:edit with completion, builds on save'
     'ui:edit in the browser with a live preview'
     'build:compile to PDF'
@@ -1053,7 +1264,7 @@ _swiss() {
   fi
   case $words[2] in
     new)
-      if [[ $PREFIX == -* ]]; then compadd -- --dev
+      if [[ $PREFIX == -* ]]; then compadd -- --dev --no-style
       elif (( CURRENT == 3 )); then
         tpls=(${(f)"$(swiss __templates 2>/dev/null)"})
         _describe 'template' tpls
@@ -1070,9 +1281,16 @@ _swiss() {
     fonts) compadd install uninstall status ;;
     apply)
       if [[ $words[CURRENT-1] == --cv ]]; then _files -g '*.(yaml|yml)(-.)' -g '*(-/)'
-      elif [[ $PREFIX == -* ]]; then compadd -- --cv --position --lang --dev
+      elif [[ $PREFIX == -* ]]; then compadd -- --cv --position --lang --dev --no-style
       elif [[ $words[CURRENT-1] == --lang ]]; then compadd en de fr it
       else _files -/; fi ;;
+    style)
+      case $words[CURRENT-1] in
+        --logo) _files -g '*.(svg|png|jpg|jpeg)' ;;
+        --lang) compadd en de fr it ;;
+        --region) compadd ch de at fr it none ;;
+        *) compadd -- --accent --logo --no-logo --lang --region --edit --remove ;;
+      esac ;;
     completions) compadd zsh bash ;;
     help) _describe 'command' cmds ;;
   esac
@@ -1096,7 +1314,7 @@ _swiss() {
   fi
   case "\$cmd" in
     new)
-      if [[ "\$cur" == -* ]]; then COMPREPLY=( \$(compgen -W "--dev" -- "\$cur") )
+      if [[ "\$cur" == -* ]]; then COMPREPLY=( \$(compgen -W "--dev --no-style" -- "\$cur") )
       elif [ "\$COMP_CWORD" -eq 2 ]; then
         COMPREPLY=( \$(compgen -W "\$(swiss __templates 2>/dev/null | cut -d: -f1)" -- "\$cur") )
       else
@@ -1119,7 +1337,14 @@ _swiss() {
       case "\${COMP_WORDS[COMP_CWORD-1]}" in
         --cv) COMPREPLY=( \$(compgen -f -X '!*.y*ml' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
         --lang) COMPREPLY=( \$(compgen -W "en de fr it" -- "\$cur") ) ;;
-        *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--cv --position --lang --dev" -- "\$cur") ) ;; *) COMPREPLY=( \$(compgen -d -- "\$cur") ) ;; esac ;;
+        *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--cv --position --lang --dev --no-style" -- "\$cur") ) ;; *) COMPREPLY=( \$(compgen -d -- "\$cur") ) ;; esac ;;
+      esac ;;
+    style)
+      case "\${COMP_WORDS[COMP_CWORD-1]}" in
+        --logo) COMPREPLY=( \$(compgen -f -- "\$cur") ) ;;
+        --lang) COMPREPLY=( \$(compgen -W "en de fr it" -- "\$cur") ) ;;
+        --region) COMPREPLY=( \$(compgen -W "ch de at fr it none" -- "\$cur") ) ;;
+        *) COMPREPLY=( \$(compgen -W "--accent --logo --no-logo --lang --region --edit --remove" -- "\$cur") ) ;;
       esac ;;
     completions) COMPREPLY=( \$(compgen -W "zsh bash" -- "\$cur") ) ;;
     help) COMPREPLY=( \$(compgen -W "$COMMANDS" -- "\$cur") ) ;;
@@ -1148,6 +1373,7 @@ main() {
     fonts)          cmd_fonts "$@" ;;
     new)            cmd_new "$@" ;;
     apply)          cmd_apply "$@" ;;
+    style)          cmd_style "$@" ;;
     __pages)        cmd_pages "$@" ;;
     edit|e)         cmd_edit "$@" ;;
     ui)             cmd_ui "$@" ;;

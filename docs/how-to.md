@@ -131,8 +131,20 @@ The CV and the application dossier never hyphenate.
 
 ### Use the same look in all my documents
 
-Write the look once, logo included, and import it everywhere: see
+Make it your house style once:
+
+```sh
+swiss style --accent "#007a5e" --logo ~/logo.svg --lang de --region ch
+```
+
+Every new document uses it. See
 [One look for all your documents](configure.md#one-look-for-all-your-documents).
+
+### Change my house style
+
+Run `swiss style` with the new values (`swiss style --accent "#0055a4"`),
+or `swiss style --edit` for sizes, margins or the font. Documents that use
+it follow at their next build. `swiss style` alone shows it.
 
 ### See the grid while I work
 
@@ -170,9 +182,9 @@ template's own. For your own size: `left: image("logo.svg", height: 6mm)`.
 )
 ```
 
-The page number stays on the right. With the default footer of a letter or
-CV, a one-page document has no footer; once you set your own, it is on
-every page.
+The rest of the footer stays the template's own. With the default footer of
+a letter or CV, a one-page document has no footer; once you set your own,
+it is on every page. A letter numbers its pages in the follow-up header.
 
 ### Number the pages as "Page 3 of 12"
 
@@ -201,9 +213,9 @@ today's date.
 
 ### Use the same logo in all my documents
 
-Put it into your house style, `make-tokens(logo: path("logo.svg"), …)`:
-every template then shows it in its place (title page, letterhead, title
-slide) and `logo` works in every header and footer. See
+`swiss style --logo ~/logo.svg`: every new document then shows it in its
+place (title page, letterhead, title slide), and `logo` works in every
+header and footer. See
 [One look for all your documents](configure.md#one-look-for-all-your-documents).
 
 ### Put the logo on every slide
@@ -473,6 +485,13 @@ a scan without text, which portals cannot read. See
 [Before you send it](templates/dossier.md#before-you-send-it).
 
 ## Letters
+
+### Write a letter longer than one page
+
+Just keep writing. From the second page, a header names the recipient, the
+date and the page ("2 / 3"), as Swiss business letters do, and the footer
+names you and the subject. Your own: `header: (left: logo)` keeps the date
+and the page number; `header: none` leaves it out.
 
 ### Use an envelope with the window on the left
 

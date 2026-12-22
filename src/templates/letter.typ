@@ -87,10 +87,11 @@
 /// - window-geometry: dictionary overriding entries of `windows.at(window)`
 /// - return-address: auto (built from sender) | none | content
 /// - fold-marks: bool
-/// - header: none (default) | (left:, middle:, right:, first:) slots |
-///   content; from the second page (the first has the letterhead)
-/// - footer: auto (name, subject and page x/y, only when multi-page) |
-///   none | slots | content
+/// - header: auto (follow-up pages: recipient, date and page x/y) | none |
+///   (left:, middle:, right:, first:) slots | content; from the second page
+///   (the first has the letterhead)
+/// - footer: auto (name and subject, only when multi-page) | none | slots |
+///   content
 /// - tokens, accent: design overrides
 /// - before: content placed at the start of the first page (the dossier
 ///   puts its bookmark there)
@@ -111,7 +112,7 @@
   window-geometry: (:),
   return-address: auto,
   fold-marks: true,
-  header: none,
+  header: auto,
   footer: auto,
   tokens: (:),
   accent: auto,
@@ -127,12 +128,19 @@
   set document(title: if type(subject) == str { subject } else { none })
   show: base.with(t)
   set page(
-    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (:), who: "letter", kind: "header")),
+    // Follow-up pages say whom the letter is for, from when, and which page
+    // they are; the footer names the sender and the subject.
+    header: page-band(t, kind: "header", spans: (left: 3, right: 2), slots(header, (
+      left: if type(recipient) in (array, str) and _lines(recipient).len() > 0 {
+        text(weight: "bold", fill: t.ink, _lines(recipient).first())
+      },
+      middle: format-date(t, date),
+      right: number(t),
+    ), who: "letter", kind: "header", keep: "right")),
     footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), slots(footer, (
       left: md(name),
       middle: if type(subject) == str { subject },
-      right: number(t),
-    ), who: "letter", keep: "right")),
+    ), who: "letter")),
     background: if fold-marks {
       context if counter(page).get().first() == 1 {
         for y in (105mm, 210mm) {

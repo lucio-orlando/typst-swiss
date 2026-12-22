@@ -261,6 +261,36 @@ OUT="$(typst compile --font-path "$REPO/fonts" "$D/main.typ" "$TMP/plain.pdf" 2>
 expect_fail "plain typst without page counts fails";  expect_out "and says why" "swiss build"
 cd "$REPO" || exit 1
 
+echo "house style"
+HS="$TYPST_PACKAGE_PATH/local/house-style/1.0.0"
+run style;                                    expect_ok "style without one";   expect_out "style says how to make one" "swiss style --accent"
+run style --accent red;                       expect_fail "style rejects a colour name"
+run style --logo "$TMP/nope.svg";             expect_fail "style rejects a missing logo"
+run style --lang es;                          expect_fail "style rejects an unknown language"
+check "nothing made by failed calls" '[ ! -e "$HS" ]'
+run style --accent "#007A5E" --logo "$REPO/examples/poster/logo.svg" --lang de --region ch
+expect_ok "style made";                       expect_out "style shows the accent" '#007a5e'
+check "style package with logo" '[ -f "$HS/typst.toml" ] && [ -f "$HS/logo.svg" ] && grep -q "logo: path(\"logo.svg\")" "$HS/lib.typ"'
+run new letter "$TMP/styled/letter";          expect_ok "new with the style"; expect_out "new names the style" "house style"
+check "letter imports the style" 'grep -q "@local/house-style:1.0.0" "$TMP/styled/letter/main.typ" && grep -q "^  tokens: house," "$TMP/styled/letter/main.typ"'
+run build "$TMP/styled/letter";               expect_ok "styled letter builds"
+run new blank "$TMP/styled/blank";            expect_ok "new blank with the style"
+check "commented tokens line becomes the style" '[ "$(grep -c "tokens:" "$TMP/styled/blank/main.typ")" = 1 ]'
+run build "$TMP/styled/blank";                expect_ok "styled blank builds"
+run new report "$TMP/styled/plain" --no-style
+check "--no-style leaves it out" '! grep -q house "$TMP/styled/plain/main.typ"'
+cp "$HS/lib.typ" "$TMP/style-before.typ"
+printf '#let house = (accnet: red)\n' > "$HS/lib.typ"
+run style --lang fr;                          expect_fail "style refuses what the templates refuse"
+expect_out "and says why" 'did you mean "accent"'
+cp "$TMP/style-before.typ" "$HS/lib.typ"
+run style --no-logo --region none;            expect_ok "style drops logo and region"
+check "logo and region gone" '[ ! -e "$HS/logo.svg" ] && ! grep -q "region\|logo" "$HS/lib.typ"'
+run doctor;                                   expect_out "doctor shows the style" "house-style"
+run style --remove;                           expect_ok "style removed"; expect_out "remove warns" "no longer build"
+check "style package gone" '[ ! -e "$HS" ]'
+run style --remove;                           expect_fail "nothing to remove"
+
 echo "completions"
 run completions zsh;   expect_ok "zsh completions"
 check "zsh script parses" 'printf "%s\n" "$OUT" | zsh -n 2>/dev/null || ! command -v zsh >/dev/null'

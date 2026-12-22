@@ -6,7 +6,7 @@
   recipient: ("Max Muster", "Gasse 2", "3000 Bern"),
   subject: "Offer",
   tokens: house,
-  header: (left: logo, middle: doc-title, right: today),
+  header: (left: logo),
   footer: (left: [Muster AG · Bahnhofstrasse 1 · 8001 Zürich · muster.ch]),
 )
 #lorem(900)

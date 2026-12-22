@@ -18,7 +18,7 @@
   // references: ("Your reference": "AB 12", "Our reference": "XY"),
   // signer: ("First Last", "First Last"),   // two signers side by side
   // logo: path("logo.svg"),
-  // header: (left: logo, right: [Page #page-number]), // from page 2
+  // header: (left: logo),  // pages 2+: your logo, then date and page number
   // footer: (left: [Company · Street 1 · 8000 Zurich · example.com]),
   window: "right", // or "left"
 )

@@ -108,9 +108,9 @@ Mix them in one slot: `right: [Page #page-number of #page-count]`.
 |---|---|---|
 | report | title in the margin column, then the chapter | draft note, page number |
 | thesis | the same, but not on the first page of a chapter | draft note, page number |
-| letter | none (page 1 has the letterhead) | name, subject, page number, from two pages on |
+| letter | from page 2: recipient, date, page number | name and subject, from two pages on |
 | cv | none | name, role, page number, from two pages on |
-| dossier | as in letter and cv | as in letter and cv |
+| dossier | the letter's follow-up pages, none in the CV | as in letter and cv |
 | summary, worksheet | none | title, page number |
 | slides | none | title, section, slide number; not on title and section slides |
 | one-pager, poster | none | none: give the bottom row as `footer: [..]` or as slots |
@@ -215,22 +215,48 @@ document's language, as text (`"Spring 2026"`), or switch it off with
 
 ## One look for all your documents
 
-To share one look across several documents, define your own token set,
-logo included:
+Set your colour, logo and language once, as your house style:
+
+```sh
+swiss style --accent "#007a5e" --logo ~/logo.svg --lang de --region ch
+```
+
+Every document you start from then on (`swiss new`, `swiss apply`, or a
+new document in `swiss ui`) uses it: its `main.typ` begins with
+
+```typst
+#import "@local/swiss:0.2.0": *
+#import "@local/house-style:1.0.0": house
+
+#show: letter.with(
+  tokens: house, // your house style (swiss style)
+```
+
+and the logo appears in the template's own place and wherever you write
+`logo` in a header or footer. Change the style with `swiss style` again, or
+any other token with `swiss style --edit`, and the documents that use it
+follow at their next build. To add to it in one document:
+`tokens: house + (size: (body: 10pt))`. To use it in a document you
+started earlier, add the two lines above. All options:
+[`swiss style`](cli.md#swiss-style--your-house-style).
+
+Without the command, the same works with a file of your own, which can
+also sit next to your documents in a shared folder:
 
 ```typst
 // house-style.typ, next to logo.svg
-#import "@local/swiss:0.1.0": make-tokens
+#import "@local/swiss:0.2.0": make-tokens
 #let house = make-tokens(accent: rgb("#007a5e"), logo: path("logo.svg"))
 
 // main.typ
-#import "@local/swiss:0.1.0": *
-#import "house-style.typ": house
+#import "@local/swiss:0.2.0": *
+#import "../house-style.typ": house
 #show: letter.with(tokens: house, …)
 ```
 
-`path(..)` is read from the folder of `house-style.typ`, so every document
-that imports it finds the logo.
+`path(..)` is read from the folder of `house-style.typ`. Typst only reads
+files inside the project folder, though: build with `--root` set to a
+folder that holds both, e.g. `swiss build --root ..`.
 
 ## When the design says no
 

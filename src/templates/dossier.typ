@@ -158,8 +158,9 @@
 ///   pages: auto | n | (1, 3)), ..), each page at full size after the CV
 /// - contents: true | false, the contents page after the letter
 /// - cv-options: named arguments for cv, e.g. (dates: "inline")
-/// - header, footer: as in letter and cv, for both parts (auto: their own);
-///   the contents page and the documents have none
+/// - header, footer: as in letter and cv, for both parts (auto: their own,
+///   the letter's follow-up header and the CV's footer); the contents page
+///   and the documents have none
 /// - tokens, accent: design overrides for all parts
 /// - body: the text of the cover letter
 #let dossier(
@@ -179,7 +180,7 @@
   documents: (),
   contents: true,
   cv-options: (:),
-  header: none,
+  header: auto,
   footer: auto,
   tokens: (:),
   accent: auto,
