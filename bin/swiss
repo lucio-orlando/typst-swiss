@@ -369,7 +369,7 @@ install_release() {
     rm -rf "$tmp"; warn "tag v$v has version ${got:-none} in typst.toml — not installed."; return 0
   fi
   # The library and its starter files; the rest is not needed to build.
-  rm -rf "$tmp/examples" "$tmp/docs" "$tmp/bin" "$tmp/fonts" "$tmp/tests" "$tmp/ui" "$tmp/site" "$tmp/.github"
+  rm -rf "${tmp:?}/examples" "${tmp:?}/docs" "${tmp:?}/bin" "${tmp:?}/fonts" "${tmp:?}/tests" "${tmp:?}/ui" "${tmp:?}/site" "${tmp:?}/.github"
   git -C "$REPO" rev-parse "v$v^{commit}" > "$tmp/$RELEASE_MARK"
   mv "$tmp" "$target"
   info "release  @local/$NAME:$v"
@@ -581,7 +581,7 @@ style_check() {
     "$NAME" "$VERSION" "$(style_import)" > "$tmp/check.typ"
   if ! out="$(typst compile --root "$tmp" --font-path "$FONTS" "$tmp/check.typ" "$tmp/check.pdf" 2>&1)"; then
     rm -rf "$tmp"
-    printf '%s\n' "$out" | grep -m1 'error' | sed 's/^error: *//; s/^panicked with: *//' >&2
+    grep -m1 'error' <<<"$out" | sed 's/^error: *//; s/^panicked with: *//' >&2
     return 1
   fi
   rm -rf "$tmp"
@@ -636,7 +636,7 @@ cmd_style() {
   # Check the values before touching anything.
   if [ -n "$accent" ]; then
     accent="${accent#\#}"
-    printf '%s' "$accent" | grep -Eq '^[0-9a-fA-F]{6}$' || die "--accent: write the colour as six hex digits, like \"#007a5e\"."
+    grep -Eq '^[0-9a-fA-F]{6}$' <<<"$accent" || die "--accent: write the colour as six hex digits, like \"#007a5e\"."
     accent="$(printf '%s' "$accent" | tr '[:upper:]' '[:lower:]')"
   fi
   if [ -n "$logo" ]; then
@@ -649,7 +649,7 @@ cmd_style() {
   fi
   case "$lang" in ""|en|de|fr|it) ;; *) die "--lang: use en, de, fr or it." ;; esac
   if [ -n "$region" ] && [ "$region" != none ]; then
-    printf '%s' "$region" | grep -Eq '^[a-zA-Z]{2}$' || die "--region: use a two-letter country code like ch, or none."
+    grep -Eq '^[a-zA-Z]{2}$' <<<"$region" || die "--region: use a two-letter country code like ch, or none."
     region="$(printf '%s' "$region" | tr '[:upper:]' '[:lower:]')"
   fi
 

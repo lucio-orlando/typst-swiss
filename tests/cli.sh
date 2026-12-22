@@ -310,7 +310,10 @@ run doctor;            expect_fail "doctor reports the missing package"
 echo "releases"
 # A library of its own in git, so the tags are known: 1.0.0 released, then
 # 1.1.0 in development with another accent colour.
-L="$TMP/lib"; RP="$TMP/release-packages"; R="$RP/local/swiss"
+# R is used inside the check '…' conditions.
+L="$TMP/lib"; RP="$TMP/release-packages"
+# shellcheck disable=SC2034
+R="$RP/local/swiss"
 mkdir -p "$L" "$TMP/rel"
 cp -R "$REPO/bin" "$REPO/src" "$REPO/scaffolds" "$REPO/fonts" "$REPO/lib.typ" "$L/"
 sed 's/^version = .*/version = "1.0.0"/' "$REPO/typst.toml" > "$L/typst.toml"
