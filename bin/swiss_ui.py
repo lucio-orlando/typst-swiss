@@ -403,6 +403,11 @@ class Session:
             raise PermissionError("outside the document folder: %s" % rel)
         return p
 
+    def inside(self, path: str) -> bool:
+        """The file, links followed, is in the document folder."""
+        p = os.path.realpath(path)
+        return p == self.dir or p.startswith(self.dir + os.sep)
+
     def rel(self, path: str) -> str:
         return os.path.relpath(path, self.dir)
 
@@ -413,7 +418,7 @@ class Session:
             if os.path.relpath(root, self.dir).count(os.sep) >= 2:
                 dirs[:] = []
             for n in sorted(names):
-                if n.endswith(EDITABLE) and not n.startswith("."):
+                if n.endswith(EDITABLE) and not n.startswith(".") and self.inside(os.path.join(root, n)):
                     out.append(self.rel(os.path.join(root, n)))
         main = self.rel(self.main) if self.main else None
         return sorted(out, key=lambda f: (f != main, not f.endswith(".typ"), f))
@@ -432,8 +437,8 @@ class Session:
             if os.path.relpath(root, self.dir).count(os.sep) >= 2:
                 dirs[:] = []
             for n in names:
-                if n.endswith(WATCHED):
-                    p = os.path.join(root, n)
+                p = os.path.join(root, n)
+                if n.endswith(WATCHED) and self.inside(p):
                     sig.append((p, self.mtime(p)))
         return tuple(sorted(sig))
 
@@ -547,8 +552,12 @@ class Session:
                                    capture_output=True, text=True, timeout=120, cwd=self.dir)
                 out, ok = p.stderr + p.stdout, p.returncode == 0
                 pdf = os.path.splitext(self.main)[0] + ".pdf"
-                if ok and (force and not grid_only or doc_sig != self.pdf_signature
-                           or not os.path.exists(pdf)):
+                if ok and os.path.islink(pdf):
+                    # typst would write through the link into another file
+                    out, ok = ("error: %s is a link to another file; delete it, the PDF is written there"
+                               % os.path.basename(pdf)), False
+                elif ok and (force and not grid_only or doc_sig != self.pdf_signature
+                             or not os.path.exists(pdf)):
                     # the PDF never shows the preview grid, so switching it skips this
                     subprocess.run(base + [self.main], capture_output=True, text=True,
                                    timeout=120, cwd=self.dir)
@@ -616,10 +625,7 @@ def _first_message(out: str) -> str:
 
 
 def _write(path, text):
-    tmp = path + ".swiss-ui.tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(text)
-    os.replace(tmp, path)
+    se.write_file(path, text)
 
 
 def scaffolds(repo):
@@ -743,11 +749,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def _error(self, code, message):
         self._send(code, {"error": message})
 
+    def _length(self, limit, what):
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise ValueError("bad Content-Length")
+        if n < 0 or n > limit:
+            raise ValueError("%s too large (max %d MB)" % (what, limit // (1024 * 1024)))
+        return n
+
     def _json_body(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        if n > 20 * 1024 * 1024:
-            raise ValueError("request too large")
-        return json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
+        n = self._length(20 * 1024 * 1024, "request")
+        body = json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
+        if not isinstance(body, dict):
+            raise ValueError("the request must be a JSON object")
+        return body
 
     def _static(self, base, rel):
         path = os.path.realpath(os.path.join(base, rel))
@@ -811,7 +827,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self._send(200, f.read(), "image/svg+xml")
             if method == "POST" and path == "/api/save":
                 b = self._json_body()
-                mtime = s.save(b["file"], b.get("mtime"), b.get("args") or {}, b.get("body"))
+                args = b.get("args") or {}
+                if not isinstance(b.get("file"), str) or not isinstance(args, dict) \
+                        or not all(isinstance(v, str) or v is None for v in args.values()) \
+                        or not isinstance(b.get("body"), (str, type(None))):
+                    raise ValueError("file, args (text values) and body expected")
+                mtime = s.save(b["file"], b.get("mtime"), args, b.get("body"))
                 args = {}
                 if b["file"].endswith(".typ"):
                     with open(s.resolve(b["file"]), encoding="utf-8") as f:
@@ -822,15 +843,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(200, s.compile(force=True, grid_only=True))
             if method == "POST" and path == "/api/data":
                 b = self._json_body()
+                if not isinstance(b.get("file"), str):
+                    raise ValueError("file expected")
                 mtime = s.save_data(b["file"], b.get("mtime"), b["value"])
                 return self._send(200, {"mtime": mtime, "build": s.compile()})
             if method == "POST" and path == "/api/upload":
                 name = os.path.basename(q.get("name", "")).strip()
                 name = re.sub(r"[^\w.\- ]", "_", name).lstrip(".") or "file"
-                n = int(self.headers.get("Content-Length") or 0)
-                if n > 50 * 1024 * 1024:
-                    raise ValueError("file too large (max 50 MB)")
-                data = self.rfile.read(n)
+                data = self.rfile.read(self._length(50 * 1024 * 1024, "file"))
                 stem, ext = os.path.splitext(name)
                 target, i = s.resolve(name), 2
                 while os.path.exists(target):
@@ -846,7 +866,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if s.main is None:
                     raise ValueError("no document yet")
                 pdf = os.path.splitext(s.main)[0] + ".pdf"
-                if not os.path.exists(pdf):
+                if not os.path.isfile(pdf) or os.path.islink(pdf):
                     raise ValueError("no PDF yet: fix the errors first")
                 opener = "open" if sys.platform == "darwin" else "xdg-open"
                 subprocess.Popen([opener, pdf], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -860,7 +880,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._error(409, str(e))
         except (PermissionError, FileNotFoundError) as e:
             return self._error(404, str(e))
-        except (ValueError, KeyError, json.JSONDecodeError, subprocess.SubprocessError) as e:
+        except (ValueError, KeyError, TypeError, UnicodeDecodeError, json.JSONDecodeError,
+                subprocess.SubprocessError) as e:
             return self._error(400, str(e))
 
 

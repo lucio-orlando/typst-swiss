@@ -671,15 +671,24 @@ cmd_style() {
     return
   fi
 
-  local fresh=0
-  if ! has_style; then style_create; fresh=1; fi
-  cp "$(style_file)" "$(style_file).bak"
+  # A copy of the style as it was: any failure below puts it back.
+  local backup=""
+  if has_style; then
+    backup="$(mktemp -d "${TMPDIR:-/tmp}/swiss-style.XXXXXX")"
+    cp -R "$(style_dir)/." "$backup/"
+  else
+    style_create
+  fi
+  style_undo() {
+    rm -rf "$(style_dir)"
+    if [ -n "$backup" ]; then mkdir -p "$(style_dir)"; cp -R "$backup/." "$(style_dir)/"; rm -rf "$backup"; fi
+  }
 
   [ -z "$accent" ] || style_set accent "rgb(\"#$accent\")"
   if [ -n "$logo" ]; then
     local ext; ext="$(printf '%s' "${logo##*.}" | tr '[:upper:]' '[:lower:]')"
     rm -f "$(style_dir)"/logo.*
-    cp "$logo" "$(style_dir)/logo.$ext"
+    cp -- "$logo" "$(style_dir)/logo.$ext" || { style_undo; die "--logo: could not copy $logo — nothing changed."; }
     style_set logo "path(\"logo.$ext\")"
   fi
   if [ "$nologo" = 1 ]; then rm -f "$(style_dir)"/logo.*; style_unset logo; fi
@@ -688,14 +697,18 @@ cmd_style() {
   elif [ -n "$region" ]; then style_set region "\"$region\""; fi
 
   if [ "$edit" = 1 ]; then
-    "${VISUAL:-${EDITOR:-nano}}" "$(style_file)" || true
+    # The editor may come with arguments, e.g. EDITOR="code --wait".
+    local -a editor
+    read -r -a editor <<< "${VISUAL:-${EDITOR:-nano}}"
+    [ ${#editor[@]} -gt 0 ] || editor=(nano)
+    "${editor[@]}" "$(style_file)" || { style_undo; die "the editor (${editor[0]}) stopped with an error — nothing changed."; }
   fi
 
   if ! style_check; then
-    if [ "$fresh" = 1 ]; then rm -rf "$(style_dir)"; else mv "$(style_file).bak" "$(style_file)"; fi
+    style_undo
     die "the templates refuse this style (see above) — nothing changed."
   fi
-  rm -f "$(style_file).bak"
+  [ -z "$backup" ] || rm -rf "$backup"
   style_show
 }
 
@@ -874,6 +887,7 @@ cmd_upgrade() {
     explicit=0; to="$(latest_release)"; to="${to:-$VERSION}"
   fi
   to="${to#v}"
+  grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "$to" || die "--to: a version looks like 0.2.0."
   [ -e "$root/$to" ] || die "@local/$NAME:$to is not installed (installed: $(installed_versions)). swiss update fetches new releases."
   if [ "$from" = "$to" ]; then info "$name is on $to already."; return 0; fi
   if [ "$explicit" = 0 ] && version_ge "$from" "$to"; then
@@ -901,12 +915,19 @@ cmd_upgrade() {
   for f in "${files[@]}"; do
     mkdir -p "$tmp/orig/$(dirname "$f")"
     cp -p "$dir/$f" "$tmp/orig/$f"
-    sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$to#g" "$tmp/orig/$f" > "$dir/$f"
   done
-  restore() { local g; for g in "${files[@]}"; do cat "$tmp/orig/$g" > "$dir/$g"; done; }
+  restore() { local g; for g in "${files[@]}"; do cat "$tmp/orig/$g" > "$dir/$g"; rm -f "$dir/$g.swiss-tmp"; done; }
+  # Interrupted (Ctrl-C) before the end: the files as they were.
+  trap 'restore; rm -rf "$tmp"; exit 130' INT TERM
+  for f in "${files[@]}"; do
+    if ! sed "s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$to#g" "$tmp/orig/$f" > "$dir/$f.swiss-tmp"; then
+      rm -f "$dir/$f.swiss-tmp"; restore; rm -rf "$tmp"; die "could not rewrite $f — nothing changed."
+    fi
+    cat "$dir/$f.swiss-tmp" > "$dir/$f"; rm -f "$dir/$f.swiss-tmp"
+  done
 
   if ! out="$(render_pages "$src" "$tmp/after")"; then
-    restore
+    restore; trap - INT TERM
     printf '%s\n' "$out" | sed -n '1,12p' >&2
     rm -rf "$tmp"
     die "$name does not build on $to (see above) — nothing changed. What changed between the versions: $REPO/CHANGELOG.md"
@@ -938,6 +959,7 @@ cmd_upgrade() {
   fi
 
   if [ "$check" = 1 ]; then restore; fi
+  trap - INT TERM
   local rel=""; [ ${#files[@]} -le 1 ] || rel=" (${#files[@]} files)"
   if [ "$check" = 1 ]; then
     info "$name on $to instead of $from$rel — only a check, nothing changed"
@@ -1016,7 +1038,11 @@ cmd_upgrade() {
 # ---- Page counts for the dossier ---------------------------------------------
 # Typst has no function for the page count of a PDF, but a page that does not
 # exist fails to compile: probe 1, 2, 4, … then bisect.
-json_str() { local v="${1//\\/\\\\}"; printf '"%s"' "${v//\"/\\\"}"; }
+json_str() {
+  local v="${1//\\/\\\\}"; v="${v//\"/\\\"}"
+  v="${v//$'\t'/\\t}"; v="${v//$'\n'/\\n}"; v="${v//$'\r'/\\r}"
+  printf '"%s"' "$v"
+}
 pdf_has_page() { # pdf_has_page <abs pdf> <n> <tmp dir>
   printf '#image(%s, page: %d)\n' "$(json_str "$1")" "$2" > "$3/probe.typ"
   typst compile --root / "$3/probe.typ" "$3/probe.svg" >/dev/null 2>&1
@@ -1105,6 +1131,16 @@ cmd_pages() {
 
 # Text for a sed replacement: escape \, & and the # delimiter.
 sed_text() { printf '%s' "$1" | sed -e 's/[\\&#]/\\&/g'; }
+# Text for the inside of a Typst string: backslash and quote escaped.
+typst_str() { local v="${1//\\/\\\\}"; printf '%s' "${v//\"/\\\"}"; }
+# One line of text without control characters (tabs, line breaks …).
+is_one_line() { case "$1" in *[[:cntrl:]]*) return 1 ;; esac; return 0; }
+# sed_file <file> <sed args…>: edit a file in place, stop on failure.
+sed_file() {
+  local f="$1"; shift
+  if ! sed "$@" "$f" > "$f.tmp"; then rm -f "$f.tmp"; die "could not edit $f"; fi
+  mv "$f.tmp" "$f"
+}
 
 cmd_apply() {
   local company="" dest="" cv="" position="" lang="" data photo slug f
@@ -1126,6 +1162,8 @@ cmd_apply() {
     shift
   done
   [ -n "$company" ] || die "usage: swiss apply <company> [--cv <file|dir>] [<dir>]"
+  is_one_line "$company" || die "the company name must be one line of text."
+  is_one_line "$position" || die "--position must be one line of text."
 
   # CV data: a file, a folder with data.yaml, or this folder.
   cv="$(expand_tilde "${cv:-.}")"
@@ -1146,36 +1184,41 @@ cmd_apply() {
   cmd_new dossier "$dest" >/dev/null
   dest="$(abs_path "$(expand_tilde "$dest")")"
 
-  cp "$data" "$dest/data.yaml"
+  cp -- "$data" "$dest/data.yaml"
   mkdir -p "$dest/documents"
   f="$dest/main.typ"
-  # The photo named in the data, when it exists next to it.
+  # The photo named in the data, when it exists next to it (inside the CV's
+  # folder only), at the same place in the new folder.
   photo="$(sed -n 's/^photo: *//p' "$data" | head -n1 | tr -d "\"'" | sed 's/ *#.*//')"
+  case "$photo" in
+    /*|../*|*/../*|*/..|..) warn "the photo $photo is outside the CV's folder — copy it by hand."; photo="" ;;
+  esac
   if [ -n "$photo" ] && [ -f "$(dirname "$data")/$photo" ]; then
-    cp "$(dirname "$data")/$photo" "$dest/"
-    sed 's#^  // photo: path(data.photo),#  photo: path(data.photo),#' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    mkdir -p "$dest/$(dirname "$photo")"
+    cp -- "$(dirname "$data")/$photo" "$dest/$photo"
+    sed_file "$f" 's#^  // photo: path(data.photo),#  photo: path(data.photo),#'
   fi
   # A signature image next to the CV data goes under the letter.
   local sig
   for sig in signature.png signature.jpg signature.svg; do
     if [ -f "$(dirname "$data")/$sig" ]; then
-      cp "$(dirname "$data")/$sig" "$dest/"
-      sed "s#^  // signature: image(\"signature.png\", height: 12mm),#  signature: image(\"$sig\", height: 12mm),#" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+      cp -- "$(dirname "$data")/$sig" "$dest/"
+      sed_file "$f" "s#^  // signature: image(\"signature.png\", height: 12mm),#  signature: image(\"$sig\", height: 12mm),#"
       break
     fi
   done
-  sed -e "s#Company Ltd#$(sed_text "$company")#g" \
-      -e "s#lang: \"en\"#lang: \"$lang\"#" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+  sed_file "$f" -e "s#Company Ltd#$(sed_text "$(typst_str "$company")")#g" \
+      -e "s#lang: \"en\"#lang: \"$lang\"#"
   if [ -n "$position" ]; then
-    sed "s#position: \"Job title\"#position: \"$(sed_text "${position//\"/\\\"}")\"#" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    sed_file "$f" "s#position: \"Job title\"#position: \"$(sed_text "$(typst_str "$position")")\"#"
   fi
   if [ "$lang" = de ]; then
-    sed -e 's#^Dear Ms Last$#Sehr geehrte Frau …#' \
+    sed_file "$f" -e 's#^Dear Ms Last$#Sehr geehrte Frau …#' \
         -e 's#position: "Job title"#position: "Stellenbezeichnung"#' \
         -e 's#"Ms First Last", "Street 2", "0000 City"#"Frau Vorname Name", "Strasse 2", "0000 Ort"#' \
         -e 's#^Why this position.*#Warum diese Stelle und diese Firma, in zwei oder drei kurzen Absätzen.#' \
         -e 's#^What you bring.*#Was Sie mitbringen: ein oder zwei konkrete Ergebnisse aus Ihrer Erfahrung.#' \
-        -e 's#^I look forward.*#Ich freue mich auf Ihre Antwort.#' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+        -e 's#^I look forward.*#Ich freue mich auf Ihre Antwort.#'
   fi
 
   info "application for $company in $dest"
@@ -1202,12 +1245,19 @@ pick_source() {
   [ -f "$SRC" ] || die "$SRC not found (run inside a document folder or pass a file)."
 }
 
+# Typst writes the PDF through a link that is in its place, into whatever
+# file the link points to: refuse instead.
+no_pdf_link() {
+  [ ! -L "$1" ] || die "$1 is a link to another file — delete it; swiss writes the PDF only as a file of its own."
+}
+
 compile_like() {
   local mode="$1"; shift
   case "${1:-}" in -h|--help) usage "$mode"; return ;; esac
   need_typst
   pick_source "$@"
   shift "$NSHIFT"
+  [ "$mode" = png ] || no_pdf_link "${SRC%.typ}.pdf"
   dossier_args "$SRC"
   case "$mode" in
     build)
@@ -1233,6 +1283,7 @@ cmd_open() {
   shift "$NSHIFT"
   [ $# -eq 0 ] || die "swiss open takes only a file or a folder."
   local pdf="${SRC%.typ}.pdf"
+  no_pdf_link "$pdf"
   if [ ! -f "$pdf" ] || [ "$SRC" -nt "$pdf" ]; then
     need_typst
     dossier_args "$SRC"

@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unicodedata
@@ -105,6 +106,32 @@ def values_from_doc(desc: str) -> list:
             continue
         out.append(v)
     return out if len(out) >= 2 else []
+
+
+def write_file(path, text, newline=None):
+    """Replace path with text in one step. The temporary file is new
+    (O_EXCL), so a link someone left in the folder is never written
+    through; the file keeps its permissions, a new one gets the usual."""
+    d = os.path.dirname(os.path.abspath(path))
+    os.makedirs(d, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=d, prefix="." + os.path.basename(path) + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as f:
+            f.write(text)
+        try:
+            mode = os.stat(path).st_mode & 0o7777
+        except OSError:
+            umask = os.umask(0)
+            os.umask(umask)
+            mode = 0o666 & ~umask
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 class Param:
@@ -995,8 +1022,12 @@ def page_inputs(source: str, root: str, repo: str) -> list:
             dirnames[:] = []
         for n in files:
             p = os.path.join(dirpath, n)
-            if n.endswith(".pdf") and p != out_pdf:
-                st = os.stat(p)
+            # regular files only, as swiss __pages counts them (find -type f)
+            if n.endswith(".pdf") and p != out_pdf and os.path.isfile(p) and not os.path.islink(p):
+                try:
+                    st = os.stat(p)
+                except OSError:
+                    continue
                 sig.append((p, st.st_mtime_ns, st.st_size))
     key = (folder, root, tuple(sorted(sig)))
     if key not in _PAGE_COUNTS:
@@ -1057,15 +1088,7 @@ class Editor:
         text = "\n".join(self.lines) + "\n"
         if self.crlf:
             text = text.replace("\n", "\r\n")
-        d = os.path.dirname(self.path)
-        os.makedirs(d, exist_ok=True)
-        tmp = os.path.join(d, ".%s.swiss-edit.tmp" % os.path.basename(self.path))
-        mode = os.stat(self.path).st_mode if os.path.exists(self.path) else None
-        with open(tmp, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
-        if mode is not None:
-            os.chmod(tmp, mode)
-        os.replace(tmp, self.path)
+        write_file(self.path, text, newline="")
         self.saved = list(self.lines)
         self.flash("saved %s" % os.path.basename(self.path))
         self.start_build()

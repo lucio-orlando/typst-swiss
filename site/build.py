@@ -292,7 +292,11 @@ class Site:
                 self.pages[src] = Page(src, label, group)
 
     def link(self, page, href, image):
-        if re.match(r"^[a-z][a-z0-9+.-]*:", href):
+        href = href.replace('"', "&quot;")  # the text is escaped already, but not quotes
+        scheme = re.match(r"^([a-z][a-z0-9+.-]*):", href, re.I)
+        if scheme:
+            if scheme.group(1).lower() not in ("http", "https", "mailto"):
+                raise SystemExit("%s: links may be http, https or mailto: %s" % (page.src, href))
             return href
         path, _, frag = href.partition("#")
         if not path:
@@ -511,9 +515,10 @@ class Site:
                 ' · typst-swiss, MIT licence</p>' % ("".join(cells), edit))
 
     def build(self):
-        if os.path.isdir(self.out):
-            shutil.rmtree(self.out)
+        clear_out(self.out)
         os.makedirs(os.path.join(self.out, "assets"))
+        with open(os.path.join(self.out, MARK), "w") as f:
+            f.write("built by site/build.py; the next build deletes this folder\n")
         bodies = {}
         for src in PAGES:
             bodies[src] = self.render(self.pages[src])
@@ -573,6 +578,29 @@ class Site:
                     bad.append("%s: no anchor for %s" % (p.src, href))
         if bad:
             raise SystemExit("\n".join(bad))
+
+
+MARK = ".swiss-site"
+
+
+def clear_out(out):
+    """Delete an earlier build, and nothing else: only a folder this script
+    made (its mark, or an older build's index.html and assets/site.js) or an
+    empty one, never the repo, the home folder or a folder above them."""
+    if not os.path.exists(out):
+        return
+    real = os.path.realpath(out)
+    guarded = [os.path.realpath(p) for p in (REPO, os.path.expanduser("~"), "/")]
+    if any(real == g or g.startswith(real.rstrip(os.sep) + os.sep) for g in guarded):
+        raise SystemExit("--out: %s holds the repo or your home folder; choose a new folder" % out)
+    if not os.path.isdir(real):
+        raise SystemExit("--out: %s is a file; choose a folder" % out)
+    ours = os.path.exists(os.path.join(real, MARK)) or (
+        os.path.isfile(os.path.join(real, "index.html"))
+        and os.path.isfile(os.path.join(real, "assets", "site.js")))
+    if os.listdir(real) and not ours:
+        raise SystemExit("--out: %s is not empty and not an earlier build; choose a new folder" % out)
+    shutil.rmtree(real)
 
 
 def strip_tags(h):

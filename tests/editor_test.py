@@ -311,5 +311,39 @@ class EndToEndTest(unittest.TestCase):
             self.assertEqual(f.read(), "name: X\nrole: Dev\n")
 
 
+
+class WriteFileTest(unittest.TestCase):
+    def test_never_writes_through_a_planted_link(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = os.path.join(tmp, "doc")
+            os.mkdir(doc)
+            outside = os.path.join(tmp, "outside.txt")
+            with open(outside, "w") as f:
+                f.write("keep")
+            main = os.path.join(doc, "main.typ")
+            with open(main, "w") as f:
+                f.write("old")
+            os.chmod(main, 0o600)
+            # the temporary names of earlier versions, as links
+            for name in ("main.typ.swiss-ui.tmp", ".main.typ.swiss-edit.tmp"):
+                os.symlink(outside, os.path.join(doc, name))
+            se.write_file(main, "new")
+            with open(outside) as f:
+                self.assertEqual(f.read(), "keep")
+            with open(main) as f:
+                self.assertEqual(f.read(), "new")
+            self.assertEqual(os.stat(main).st_mode & 0o777, 0o600)
+            leftovers = [n for n in os.listdir(doc) if n.endswith(".tmp") and not os.path.islink(os.path.join(doc, n))]
+            self.assertEqual(leftovers, [])
+
+    def test_new_file_gets_the_usual_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "new.typ")
+            se.write_file(path, "x")
+            umask = os.umask(0)
+            os.umask(umask)
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o666 & ~umask)
+
+
 if __name__ == "__main__":
     unittest.main()

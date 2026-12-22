@@ -291,6 +291,26 @@ run style --remove;                           expect_ok "style removed"; expect_
 check "style package gone" '[ ! -e "$HS" ]'
 run style --remove;                           expect_fail "nothing to remove"
 
+echo "hardening"
+H="$TMP/hard"; mkdir -p "$H/cv"; cp "$REPO/examples/cv/data.yaml" "$REPO/examples/cv/photo.svg" "$H/cv/"
+cd "$H" || exit 1
+run apply 'Café "Zum Löwen" \ AG' --position 'Dev "x"' --cv cv
+expect_ok "apply with quotes and a backslash in the names"
+check "the names are escaped Typst strings" 'grep -q "company: \"Café \\\\\"Zum Löwen\\\\\" \\\\\\\\ AG\"" "$H/application-cafe-zum-loewen-ag/main.typ"'
+run build "$H/application-cafe-zum-loewen-ag"; expect_ok "and the application builds"
+run apply "$(printf 'Two\nLines')" --cv cv; expect_fail "apply refuses a name with a line break"
+check "and creates nothing" '[ ! -e "$H/application-two-lines" ]'
+printf 'photo: ../secret.txt\n' > "$H/cv/data-x.yaml"; echo secret > "$H/secret.txt"
+run apply "Photo AG" --cv cv/data-x.yaml; expect_out "apply leaves a photo outside the CV folder" "outside the CV"
+cd "$REPO" || exit 1
+check "and does not copy it" '[ ! -e "$H/application-photo-ag/secret.txt" ]'
+run new letter "$H/linked"; echo keep > "$H/victim.txt"; ln -s ../victim.txt "$H/linked/main.pdf"
+run build "$H/linked";  expect_fail "build refuses a main.pdf that is a link"
+check "and leaves its target alone" '[ "$(cat "$H/victim.txt")" = keep ]'
+run upgrade "$H/linked" --to '1.0#x'; expect_fail "upgrade refuses a malformed version"
+check "and the document is untouched" 'grep -q "@local/swiss:$VERSION" "$H/linked/main.typ"'
+rm "$H/linked/main.pdf"
+
 echo "completions"
 run completions zsh;   expect_ok "zsh completions"
 check "zsh script parses" 'printf "%s\n" "$OUT" | zsh -n 2>/dev/null || ! command -v zsh >/dev/null'

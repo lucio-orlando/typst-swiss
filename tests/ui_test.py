@@ -205,6 +205,27 @@ class ApiTest(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.doc, "evil.txt")))
         os.remove(os.path.join(self.doc, "evil.txt"))
 
+    def test_bad_requests_are_refused(self):
+        # a JSON list, settings that are not text, a missing file name
+        self.assertEqual(self.call("/api/save", raw=b"[1]")[0], 400)
+        self.assertEqual(self.call("/api/save", {"file": "main.typ", "args": {"name": 5}})[0], 400)
+        self.assertEqual(self.call("/api/data", {"value": {}})[0], 400)
+
+    def test_files_outside_the_folder_are_not_listed(self):
+        outside = os.path.join(self.tmp, "outside.typ")
+        with open(outside, "w") as f:
+            f.write("x")
+        link = os.path.join(self.doc, "linked.typ")
+        os.symlink(outside, link)
+        try:
+            _, state = self.call("/api/state")
+            self.assertNotIn("linked.typ", state["files"])
+            code, mtimes = self.call("/api/mtimes")
+            self.assertEqual(code, 200)
+            self.assertNotIn("linked.typ", mtimes)
+        finally:
+            os.remove(link)
+
     def test_save_settings_body_and_data(self):
         _, d = self.call("/api/doc?file=main.typ")
         code, r = self.call("/api/save", {"file": "main.typ", "mtime": d["mtime"],

@@ -45,12 +45,16 @@
   function esc(s) {
     return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
   }
+  // Highlight the terms in plain text: matched on the text itself, then
+  // every piece escaped, so terms never match inside entities or tags.
   function mark(s, terms) {
-    var out = esc(s);
-    terms.forEach(function (t) {
-      out = out.replace(new RegExp("(" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>");
+    var words = terms.filter(Boolean).map(function (t) {
+      return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     });
-    return out;
+    if (!words.length) return esc(s);
+    return s.split(new RegExp("(" + words.join("|") + ")", "ig")).map(function (part, i) {
+      return i % 2 ? "<mark>" + esc(part) + "</mark>" : esc(part);
+    }).join("");
   }
   function snippet(text, terms) {
     var low = text.toLowerCase(), at = low.indexOf(terms[0]);
