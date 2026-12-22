@@ -13,6 +13,7 @@
   institution: "Muster University, Department of Design",
   date: datetime(year: 2026, month: 3, day: 14),
   logo: path("logo.svg"),
+  header: (right: logo),    // the logo in the running header, from page 2
   abstract: [
     Lorem ipsum dolor sit amet, consectetur adipiscing elit. This paper
     examines how a consistent 12-column grid improves orientation in long

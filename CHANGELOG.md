@@ -13,6 +13,7 @@ look are marked **Look**.
   of each change, and lists the changelog's **Look** entries for its
   template. If it does not build on the new version, nothing changes;
   `--check` only looks.
+- The report example shows the logo in its running header.
 
 ## 0.2.0 — 2026-12-22
 
