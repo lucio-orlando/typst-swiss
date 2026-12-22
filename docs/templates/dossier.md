@@ -20,7 +20,7 @@ portals read the whole file.
 
 | Cover letter | Contents | CV |
 |---|---|---|
-| ![cover letter](../dossier-1.png) | ![contents](../dossier-2.png) | ![cv](../dossier-3.png) |
+| ![job application: the cover letter](../dossier-1.png) | ![job application: the contents page](../dossier-2.png) | ![job application: the CV](../dossier-3.png) |
 
 - **Start one:** `swiss apply "Company"` in your CV folder (see [Start an application](#start-an-application)).
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and

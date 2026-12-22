@@ -8,7 +8,7 @@ fields, and answer space. The same source gives the solution sheet:
 
 | Worksheet |
 |---|
-| ![worksheet](../worksheet-1.png) |
+| ![worksheet with exercises and answer space](../worksheet-1.png) |
 
 - **Start one:** `swiss new worksheet ~/Documents/worksheet`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and

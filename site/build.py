@@ -482,7 +482,11 @@ class Site:
         parts.append('<div class="intro lead">%s</div>' % "".join("<p>%s</p>" % inline(p, link) for p in lead))
         for img, caption in figures:
             cap = "<figcaption>%s</figcaption>" % inline(caption, link) if caption else ""
-            parts.append('<figure class="hero">%s%s</figure>' % (inline(img, link), cap))
+            # the first picture is what the page opens with: load it at once
+            pic = inline(img, link)
+            if not any(p.startswith('<figure class="hero">') for p in parts):
+                pic = pic.replace(' loading="lazy"', ' loading="eager" fetchpriority="high"')
+            parts.append('<figure class="hero">%s%s</figure>' % (pic, cap))
         page.sections.append((page.title, "", plain(title) + " " + " ".join(lead)))
         parts += self.sectioned(page, blocks[k:])
         return "\n".join(parts)

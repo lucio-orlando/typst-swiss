@@ -11,7 +11,7 @@
   --ink: #111111;
   --gray: #6e6e6e;
   --hair: #d9d9d9;
-  --tint: #f4f4f4;
+  --tint: #f2f2f2;   /* as tokens.tint in the templates */
   --accent: #e2001a;
 
   --small: 13px;
@@ -85,6 +85,7 @@ body {
 }
 .search input::placeholder { color: var(--gray); }
 .search input:focus { outline: none; border-bottom-color: var(--ink); }
+.search input:focus-visible { border-bottom: 2px solid var(--accent); }
 .search input::-webkit-search-cancel-button { -webkit-appearance: none; }
 .search kbd {
   position: absolute; right: 0; top: 50%; transform: translateY(-50%);
@@ -206,7 +207,7 @@ a:hover { color: var(--accent); }
 ul, ol { padding: 0; list-style: none; }
 li { position: relative; padding-left: calc(3 * var(--u)); }
 li + li { margin-top: calc(var(--u) / 2); }
-ul > li::before { content: "–"; position: absolute; left: 0; color: var(--gray); }
+ul > li::before { content: "–"; position: absolute; left: 0; color: var(--accent); }
 ol { counter-reset: item; }
 ol > li { counter-increment: item; }
 ol > li::before { content: counter(item); position: absolute; left: 0; color: var(--gray); font-variant-numeric: tabular-nums; }
@@ -216,7 +217,7 @@ li > ul, li > ol, li > .code { margin-top: var(--u); }
 blockquote {
   margin-left: 0; margin-right: 0;
   padding-left: calc(2 * var(--u));
-  border-left: 3px solid var(--accent);
+  border-left: 4px solid var(--accent);   /* the heavy line, as the top bar */
 }
 blockquote p:last-child { margin-bottom: 0; }
 
@@ -236,7 +237,7 @@ a code { text-decoration: inherit; }
 .code pre {
   margin: 0; padding: var(--u) calc(2 * var(--u)) calc(2 * var(--u));
   overflow-x: auto;
-  font-family: var(--mono); font-size: 13.5px; line-height: 21px;
+  font-family: var(--mono); font-size: var(--small); line-height: calc(3 * var(--u));
 }
 .code figcaption + pre { padding-top: 0; }
 .code pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
@@ -248,6 +249,7 @@ a code { text-decoration: inherit; }
   opacity: 0; transition: opacity 120ms;
 }
 .code:hover .copy, .code .copy:focus-visible, .code .copy.done { opacity: 1; }
+@media (hover: none) { .code .copy { opacity: 1; } }   /* touch: no hover to reveal it */
 .code .copy:hover { color: var(--accent); }
 .code .copy.done { color: var(--accent); }
 
@@ -281,7 +283,7 @@ figcaption { color: var(--gray); }
 
 /* ---- Start page --------------------------------------------------------- */
 
-.home .title { max-width: 14em; font-size: clamp(40px, 5.2vw, 72px); line-height: 1.08; margin-top: calc(8 * var(--u)); }
+.home .title { max-width: 14em; font-size: var(--display); line-height: calc(8 * var(--u)); margin-top: calc(8 * var(--u)); }
 .home .lead p { font-size: var(--large); line-height: calc(4 * var(--u)); max-width: 30em; color: var(--ink); }
 .home .lead p + p { color: var(--gray); }
 .hero { grid-column: 1 / -1; margin: calc(3 * var(--u)) 0 calc(3 * var(--u)); }

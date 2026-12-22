@@ -11,7 +11,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 
 | Title page | Chapter | Notes in the margin |
 |---|---|---|
-| ![title page](../thesis-1.png) | ![chapter](../thesis-5.png) | ![notes in the margin](../thesis-7.png) |
+| ![thesis: title page](../thesis-1.png) | ![thesis: a chapter opening](../thesis-5.png) | ![thesis: notes in the margin column](../thesis-7.png) |
 
 - **Start one:** `swiss new thesis ~/Documents/thesis`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and

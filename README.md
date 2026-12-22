@@ -90,19 +90,19 @@ language you set.
 
 | CV | Report | | Letter | Summary |
 |---|---|---|---|---|
-| ![cv](docs/cv-1.png) | ![report](docs/report-1.png) | ![report](docs/report-3.png) | ![letter](docs/letter-1.png) | ![summary](docs/summary-1.png) |
+| ![CV: name, profile and experience on the grid](docs/cv-1.png) | ![report: title page](docs/report-1.png) | ![report: a chapter with notes in the margin column](docs/report-3.png) | ![letter for a right window envelope](docs/letter-1.png) | ![exam summary: dense columns on one page](docs/summary-1.png) |
 
 | Thesis | | | Poster | One-pager | Worksheet |
 |---|---|---|---|---|---|
-| ![thesis](docs/thesis-1.png) | ![thesis](docs/thesis-5.png) | ![thesis](docs/thesis-7.png) | ![poster](docs/poster-1.png) | ![onepager](docs/onepager-1.png) | ![worksheet](docs/worksheet-1.png) |
+| ![thesis: title page](docs/thesis-1.png) | ![thesis: a chapter opening](docs/thesis-5.png) | ![thesis: notes in the margin column](docs/thesis-7.png) | ![A1 poster](docs/poster-1.png) | ![one-pager: key figures beside the text](docs/onepager-1.png) | ![worksheet with exercises and answer space](docs/worksheet-1.png) |
 
 | Application dossier | | |
 |---|---|---|
-| ![dossier](docs/dossier-1.png) | ![dossier](docs/dossier-2.png) | ![dossier](docs/dossier-3.png) |
+| ![job application: the cover letter](docs/dossier-1.png) | ![job application: the contents page](docs/dossier-2.png) | ![job application: the CV](docs/dossier-3.png) |
 
 | Slides | | | | Your own layout |
 |---|---|---|---|---|
-| ![slides](docs/slides-1.png) | ![slides](docs/slides-4.png) | ![slides](docs/slides-6.png) | ![slides](docs/slides-7.png) | ![blank](docs/blank-1.png) |
+| ![slides: title slide](docs/slides-1.png) | ![slides: a content slide](docs/slides-4.png) | ![slides: a section slide](docs/slides-6.png) | ![slides: one statement in large type](docs/slides-7.png) | ![free layout: a blank page on the grid](docs/blank-1.png) |
 
 Every page here is a real PDF made from a short text file, all with
 fictional data. Open them in [`examples/`](examples).

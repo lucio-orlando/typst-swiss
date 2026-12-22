@@ -35,11 +35,11 @@ whose structure fits.
 
 | CV | Application | Letter | Report | Thesis | Summary |
 |---|---|---|---|---|---|
-| [![cv](cv-1.png)](templates/cv.md) | [![dossier](dossier-2.png)](templates/dossier.md) | [![letter](letter-1.png)](templates/letter.md) | [![report](report-1.png)](templates/report.md) | [![thesis](thesis-5.png)](templates/thesis.md) | [![summary](summary-1.png)](templates/summary.md) |
+| [![CV: name, profile and experience on the grid](cv-1.png)](templates/cv.md) | [![job application: the contents page](dossier-2.png)](templates/dossier.md) | [![letter for a right window envelope](letter-1.png)](templates/letter.md) | [![report: title page](report-1.png)](templates/report.md) | [![thesis: a chapter opening](thesis-5.png)](templates/thesis.md) | [![exam summary: dense columns on one page](summary-1.png)](templates/summary.md) |
 
 | Slides | Poster | One-pager | Worksheet | Free layout |
 |---|---|---|---|---|
-| [![slides](slides-4.png)](templates/slides.md) | [![poster](poster-1.png)](templates/poster.md) | [![onepager](onepager-1.png)](templates/onepager.md) | [![worksheet](worksheet-1.png)](templates/worksheet.md) | [![blank](blank-1.png)](templates/swiss.md) |
+| [![slides: a content slide](slides-4.png)](templates/slides.md) | [![A1 poster](poster-1.png)](templates/poster.md) | [![one-pager: key figures beside the text](onepager-1.png)](templates/onepager.md) | [![worksheet with exercises and answer space](worksheet-1.png)](templates/worksheet.md) | [![free layout: a blank page on the grid](blank-1.png)](templates/swiss.md) |
 
 ## Reference
 

@@ -14,7 +14,7 @@ figures and tables, appendix.
 
 | Title page | Chapter |
 |---|---|
-| ![title page](../report-1.png) | ![chapter](../report-3.png) |
+| ![report: title page](../report-1.png) | ![report: a chapter with notes in the margin column](../report-3.png) |
 
 - **Start one:** `swiss new report ~/Documents/report`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
