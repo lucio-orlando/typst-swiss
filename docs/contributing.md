@@ -1,0 +1,74 @@
+[typst-swiss](../README.md) › [Docs](README.md)
+
+# For contributors
+
+## Repo structure
+
+```text
+typst-swiss/
+├── typst.toml            package manifest (@local/swiss)
+├── lib.typ               entry point: exports tokens, building blocks, templates
+├── src/
+│   ├── tokens.typ        design tokens, merge, baseline metrics
+│   ├── grid.typ          12-column grid, margin column, overlay
+│   ├── components.typ    base setup, rules, label rows, header/footer
+│   ├── i18n.typ          labels, declarations, date format (en/de/fr/it)
+│   ├── longform.typ      sidenotes, floats, running heads, two-sided, draft
+│   └── templates/        swiss (free), cv, dossier, letter, onepager, poster,
+│                         report, slides, summary, thesis, worksheet
+├── scaffolds/            starter files per template (for swiss new)
+├── examples/             examples with fictional data + rendered PDFs
+├── docs/                 reference pages (templates/, cli, design …), hero.typ banner,
+│                         page screenshots (swiss examples)
+├── fonts/                Inter + OFL licence
+├── bin/swiss             CLI
+├── bin/swiss_edit.py     swiss edit (terminal editor)
+├── bin/swiss_ui.py       swiss ui (local web server)
+├── ui/                   swiss ui page: index.html, app.js, style.css
+├── tests/                CLI, option, editor, ui, visual and baseline tests
+└── .github/workflows/    CI: shellcheck, tests, example builds
+```
+
+The examples import the library relatively (`../../lib.typ`) so they build
+without installation; `swiss examples` rebuilds them, the page
+screenshots, and the banner at the top of the README (`docs/hero.typ`,
+set from the example PDFs). The `swiss ui` screenshots in `docs/screens/`
+are taken by hand, at 1440 × 820 and 2× pixel density.
+Documents of your own always use `@local/swiss:<version>`.
+
+## Adding a template
+
+1. `src/templates/<name>.typ` with `#let <name>(…, tokens: (:), accent: auto, body)`.
+   Document it with `///` comments: the first line is the summary, then
+   one `- param: …` line per parameter. Allowed values come first, as
+   `"a" (default) | "b"`, so `swiss edit` and `swiss ui` can offer them.
+2. Export it in `lib.typ`.
+3. `scaffolds/<name>/main.typ` whose first line is
+   `// swiss:<name> — short description` (shown by `swiss list`).
+4. `examples/<name>/main.typ` with fictional data, then `swiss examples`.
+5. A `tests/options/<name>.typ` that uses the options, then
+   `python3 tests/visual_test.py --update` for its reference pages.
+6. `docs/templates/<name>.md` with all its settings, a row in the template
+   tables of the README and `docs/README.md`, and a screenshot in the
+   README gallery.
+
+## Tests
+
+```sh
+tests/cli.sh                                                # every command, in a temporary HOME
+python3 -m unittest discover -s tests -p '*_test.py'        # editor, swiss ui, pages, baselines
+python3 tests/visual_test.py --update                       # after an intended design change
+```
+
+- **Visual tests** (`tests/visual_test.py`) render every page of every
+  example and option test and compare it with the reference in
+  `tests/visual/`. A changed page writes `tests/visual/diff/<page>.png`:
+  the old page, the changes in red, the new page. After an intended change,
+  `--update` replaces the references; look at them in the git diff before
+  committing.
+- **Baseline test** (`tests/baseline_test.py`) checks that every line of the
+  single-column CV sits on the baseline grid.
+
+CI runs all of them, `shellcheck` and a build of all examples on Linux and
+macOS for every push; when pages differ it keeps the diff images as a
+download of the run.

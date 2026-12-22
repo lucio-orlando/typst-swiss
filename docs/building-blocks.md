@@ -1,0 +1,32 @@
+[typst-swiss](../README.md) › [Docs](README.md)
+
+# Building blocks
+
+Small pieces for your own layouts (with `swiss new blank`) or for additions
+inside any template. They all follow the design of the surrounding
+document: colours, sizes and grid.
+
+The most important one is `span-row`: it puts content side by side on the
+12-column grid. `span-row((8, [Text]), (4, [Note]))` gives the text 8
+columns and the note the remaining 4.
+
+| Function | |
+|---|---|
+| `span-row((3, a), (9, b))` | one grid row; cells as `(columns, content)` or `(x: 4, span: 9, body: ..)` |
+| `columns-from(4, to: 12)[..]` | restrict content to columns 4–12 |
+| `label-row[Label][Content]` | label in 1–3, content in 4–12 (`split`, `label-style: "bold" \| "muted" \| "accent" \| "plain"`) |
+| `meta-list(("City", [Zurich]), ..)` | several compact label rows |
+| `hrule(strength: "hair" \| "regular" \| "heavy")` | full-width rule |
+| `callout(title: ..)[..]` | box with an accent bar |
+| `stat("48", [label])` | key figure: large accent number with a label |
+| `split(6)[a][b]` | two columns: 6 grid columns, then the rest |
+| `sidenote[..]`, `margin-note[..]`, `todo[..]`, `wide[..]`, `abbr("KEY")` | long-form helpers (`report`, `thesis`) |
+| `exercise`, `solution`, `blank`, `choice`, `lines(n)`, `squares(h)` | worksheet helpers |
+| `type-size("large")[..]` | text in one of the four token sizes |
+| `muted[..]`, `accent[..]`, `marker()`, `tag-line(("a", "b"))` | small highlights |
+| `vu(2)` | vertical space of 2u |
+| `cv-section`, `cv-entry` | CV sections by hand |
+| `appendix` | `#show: appendix` |
+| `grid-overlay()` | column and baseline grid overlay: the lines are where body text sits |
+| `make-tokens(..)`, `merge(a, b)`, `scale-tokens(t, k)`, `defaults`, `theme` | tokens |
+| `format-date(t, datetime)` | localised date |

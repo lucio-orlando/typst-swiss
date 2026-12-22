@@ -1,0 +1,105 @@
+[typst-swiss](../../README.md) › [Docs](../README.md) › Templates
+
+# `cv` — curriculum vitae
+
+> All templates work the same way: `#show: name.with(settings)`, then the
+> content. Every setting is optional. Strings from parameters or YAML are
+> read as Typst markup (`*bold*`, `_accent_`, `#link(...)`), and files are
+> passed as `path("…")`.
+
+A heavy rule runs across the top. Below it the photo sits in columns 1–3;
+beside it the name (bold) and the role (grey), both large, start at the
+photo's top edge, and the contact details, label over value in cells of
+three columns, end at its bottom edge. The sections follow on three edges: titles in columns 1–3,
+dates in columns 4–5, entries from column 6, which keeps lines near 70
+characters. One or more pages; from two pages on, a footer with
+name and page number appears.
+
+```typst
+#let data = yaml("data.yaml")
+#show: cv.with(data: data, photo: path(data.photo))
+
+// optional: more sections directly in Typst
+#cv-section("Interests")[
+  #cv-entry(label: "Sports", text: "Running, climbing")
+]
+```
+
+Without additional content you can also use the function form
+`#cv(data: data)`. Its page settings only apply to the call itself, so use
+the show form if content follows.
+
+**Two columns.** Put sections under `sidebar:` instead of `sections:` in
+`data.yaml` and they go into a narrow column, together with the photo and
+the contact details. Both columns stay on the page grid: the sidebar takes
+columns 1–4, the main part 5–12 with dates in its first two columns.
+
+```yaml
+sections:            # wide column
+  - title: Experience
+    entries: [...]
+sidebar:             # narrow column
+  - title: Languages
+    entries:
+      - label: German
+        text: Native
+  - title: Hobbies
+    entries:
+      - text: Diving, football, tennis
+```
+
+![cv with sidebar](../cv-sidebar-1.png)
+
+| Parameter | Default | |
+|---|---|---|
+| `data` | `(:)` | dictionary, usually `yaml("data.yaml")` |
+| `photo` | `none` | `path("photo.jpg")`, `image(..)` or bytes; 4:5 aspect ratio, columns 1–3 |
+| `sidebar` | `"left"` | side of the narrow column when the data has `sidebar` sections: `"left"`, `"right"`, or `none` to list them after the others in one column |
+| `sidebar-columns` | `4` | width of the narrow column in grid columns, including the empty column before the main part (4–8) |
+| `label-columns` | `auto` | grid columns for dates and labels (auto: 2); 3 for long dates like "September 2021–today" |
+| `dates` | `"column"` | `"inline"` sets each date on the grey line under its title and label rows as one line, in one column, for upload forms (see below) |
+| `profile-size` | `"large"` | `"large"` or `"body"` for a longer profile |
+| `footer` | `auto` | `auto` (multi-page only), `none` or custom content |
+| `tokens`, `accent` | | see above |
+
+YAML schema:
+
+```yaml
+name: Max Muster
+role: Interaction Designer
+photo: photo.jpg                # only used via path(data.photo)
+contact:                        # dictionary (order is kept) …
+  Email: max@example.ch         #   emails/URLs/+41… become links
+  Phone: +41 79 000 00 00
+  Address: Street 1, 8000 Zurich #   too wide for its cell: one line per comma
+# contact: [{label: Email, value: …}]   # … or a list
+profile: Short profile, set large.
+profile-title: Profile          # optional, default depends on lang
+sections:
+  - title: Experience
+    text: optional intro text
+    entries:
+      - date: 2021–present      # left column (alias: label)
+        title: Position         # bold
+        org: Company            # grey, combined with location
+        location: Zurich
+        text: paragraph
+        bullets: [point, point]
+        tags: [A, B, C]         # "A · B · C"
+```
+
+Entries with a `title` or `bullets` get one empty line of space, plain
+label/value rows half a line.
+
+**Upload forms (ATS).** Many job portals read the text out of your PDF to
+fill in their form. Most of them read by position, and a date column next
+to the entries looks to them like a separate column of text: the dates can
+end up detached from their jobs. The PDF is tagged, which helps the ones
+that read tags, but for upload forms build a second copy with
+`dates: "inline"`: every date then sits on the grey line under its title
+("Company, 08/2023 – 07/2025") and label rows read as one line. The CV
+never hyphenates, so no keyword is split across two lines.
+
+```typst
+#show: cv.with(data: data, photo: path(data.photo), dates: "inline")
+```
