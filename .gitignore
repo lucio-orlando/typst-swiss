@@ -11,3 +11,7 @@
 
 # Python
 __pycache__/
+
+# Visual test references are kept; their diffs are not
+!tests/visual/*.png
+tests/visual/diff/

@@ -49,8 +49,17 @@ jobs:
       - name: CLI tests
         run: tests/cli.sh
 
-      - name: Editor and ui tests
+      - name: Editor, ui and visual tests
         run: python3 -m unittest discover -s tests -p '*_test.py' -v
+
+      # Pages that differ from tests/visual: old, changes in red, new.
+      - name: Upload visual diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff-${{ runner.os }}
+          path: tests/visual/diff/
+          if-no-files-found: ignore
 
       - name: Build all examples
         run: bin/swiss examples
