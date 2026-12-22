@@ -27,6 +27,7 @@ columns and the note the remaining 4.
 | `vu(2)` | vertical space of 2u |
 | `cv-section`, `cv-entry` | CV sections by hand |
 | `appendix` | `#show: appendix` |
+| `logo`, `page-number`, `page-count`, `chapter`, `doc-title`, `today` | values for a [header or footer](configure.md#what-you-can-put-in-a-slot), or anywhere in the text |
 | `grid-overlay()` | column and baseline grid overlay: the lines are where body text sits |
 | `make-tokens(..)`, `merge(a, b)`, `scale-tokens(t, k)`, `defaults`, `theme` | tokens |
 | `format-date(t, datetime)` | localised date |

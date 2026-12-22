@@ -26,6 +26,11 @@ The library turns these ideas into rules every template follows:
 - **Colour:** black and grey, plus a single accent colour (red by default).
 - **Margins:** deliberately asymmetric, wider on the left.
 - **Lines:** three weights only, hair (grey), regular and heavy.
+- **Header and footer:** three slots on the grid (columns 1–3 or 1–6, the
+  middle, the last two), in the small size and grey, set off from the text
+  by a hair rule. Every slot hangs from the same line; a logo is one unit
+  tall, its top on the cap height of the text beside it. Only the page
+  number on the outer edge is set flush right.
 
 Every template checks its tokens against these rules: five sizes, sizes
 that do not grow, equal left and right margins, a grid other than 12

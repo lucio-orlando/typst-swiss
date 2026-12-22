@@ -81,7 +81,10 @@ The CV form with the grid shown is at the [top of the README](../README.md).
   switch; dates have a date picker, the accent colour has swatches and a
   picker, and the language is one click. Files like a photo or logo have a
   "Choose…" button or can be dropped on the field (the file is copied into
-  the document folder). A red mark shows what is set in the file; "Reset"
+  the document folder). Header and footer are three fields (left, middle,
+  right) with buttons that insert the logo, the page number, the chapter,
+  the title or the date, a switch for the first page, and "Empty" to leave
+  a slot blank. A red mark shows what is set in the file; "Reset"
   goes back to the default. **Design** edits the [tokens](configure.md#all-tokens) as a
   form: the four type sizes, base unit, gutter, margins, grey, rule
   weights (Light, Regular, Strong or your own), hyphenation, figures,

@@ -51,8 +51,21 @@ An e-mail address in your text: in markup, `@` starts a reference. Write
 
 A design value breaks one of the [design rules](design.md): sizes that do
 not grow from small to display, equal left and right margins, a misspelt
-token. The message says what to change. To break the rule on purpose, add
+token (`there is no token "accnet"; did you mean "accent"?`). The message
+says what to change. To break the rule on purpose, add
 `strict: false` to the tokens.
+
+### `report: header has no slot "…"`
+
+`header:` and `footer:` take the slots `left`, `middle`, `right` and
+`first`: `header: (left: logo, right: [Text])`. See
+[Header and footer](configure.md#header-and-footer).
+
+### `letter: pass the logo as path("logo.svg") or image(..), not as a string`
+
+Write the logo as `logo: path("logo.svg")`, like the photo of the CV: a
+plain `"logo.svg"` would be looked up inside the library, not next to your
+document.
 
 ### `dossier: the page count of "…" is unknown`
 
