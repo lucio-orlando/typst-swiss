@@ -5,7 +5,7 @@
 
 #import "../tokens.typ": resolve, merge, scale-tokens, theme, u, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": renamed, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, logo-image
 #import "../i18n.typ": format-date
 
@@ -22,25 +22,28 @@
 /// Scientific or exhibition poster.
 ///
 /// - title, subtitle: content or markup string
-/// - authors: str | content | array of str (joined with commas)
-/// - affiliation: institution, department
+/// - authors: string | content | array of strings (joined with commas)
+/// - institution: e.g. university and department, top left
 /// - event, date: shown top right
 /// - logo: none | path(..) | image(..). Top left; also `logo` in a header or
 ///   footer slot
 /// - paper: "a3" | "a2" | "a1" (default) | "a0"
-/// - landscape: rotate the paper
+/// - landscape: turn the paper to landscape
 /// - columns: text columns of the body (default 3; must divide 12 for grid alignment)
 /// - footer: none (default) | content for the bottom row (contact, URL, QR
 ///   code, …) | (left:, middle:, right:) slots
 /// - header: none (default) | slots | content, above the head
-/// - band: fill the head with the accent colour, white text
+/// - head-fill: none (default) | "accent" | "ink": the head on a full-bleed
+///   colour field, with white text
 /// - numbering: "01" (default) | "1" | none; section numbers, none for plain headings
 /// - tokens, accent: design overrides, applied before scaling
+/// - affiliation: (old name) institution, until 0.4.0
+/// - band: (old name) true | false, head-fill: "accent", until 0.4.0
 #let poster(
   title: none,
   subtitle: none,
   authors: none,
-  affiliation: none,
+  institution: none,
   event: none,
   date: none,
   logo: none,
@@ -49,17 +52,23 @@
   columns: 3,
   footer: none,
   header: none,
-  band: false,
+  head-fill: none,
   numbering: "01",
   tokens: (:),
   accent: auto,
+  affiliation: auto,
+  band: auto,
   body,
 ) = {
+  let institution = renamed(affiliation, institution)
+  let head-fill = if band == auto { head-fill } else if band { "accent" } else { none }
+  one-of("poster", "head-fill", head-fill, (none, "none", "accent", "ink"))
+  let filled = head-fill in ("accent", "ink")
   assert(paper in _short-side, message: "poster: paper must be one of " + _short-side.keys().join(", "))
   let k = _short-side.at(paper) / 210mm
   let t = scale-tokens(resolve(merge(merge(_poster, tokens), (paper: paper)), accent: accent, logo: logo), k)
   let logo = t.logo
-  set document(title: if type(title) == str { title } else { none })
+  set document(title: if type(title) == str { title } else { none }, author: author-meta(authors))
   show: base.with(t)
   show: content-rules.with(t)
   set page(flipped: landscape)
@@ -98,8 +107,8 @@
   }))
 
   // ---- Head
-  let fg = if band { white } else { t.ink }
-  let soft = if band { white } else { t.gray }
+  let fg = if filled { white } else { t.ink }
+  let soft = if filled { white } else { t.gray }
   let head = {
   set text(fill: fg)
   span-row-with(t,
@@ -108,7 +117,7 @@
         logo-image(logo, u(t, 3), who: "poster")
         v(u(t, 1))
       }
-      if affiliation != none { text(weight: "bold", md(affiliation)) }
+      if institution != none { text(weight: "bold", md(institution)) }
     }),
     (x: t.columns - side + 1, span: side, body: {
       (
@@ -118,7 +127,7 @@
     }),
   )
   v(u(t, 3))
-  if not band { hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2)) }
+  if not filled { hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2)) }
   block({
     set text(hyphenate: false)
     type-size-with(t, "display", weight: "bold", fill: fg, md(title))
@@ -129,14 +138,13 @@
   }
   if authors != none {
     v(u(t, 2))
-    let a = if type(authors) == array { authors.join(", ") } else { authors }
-    span-row-with(t, (t.columns - side, type-size-with(t, "large", fill: fg, md(a))))
+    span-row-with(t, (t.columns - side, type-size-with(t, "large", fill: fg, names(authors))))
   }
   }
-  if band {
-    // Bleed the band to the page edges, the text stays on the grid.
+  if filled {
+    // Bleed the field to the page edges, the text stays on the grid.
     pad(left: -t.margin.left, right: -t.margin.right, top: -t.margin.top, block(
-      fill: t.accent,
+      fill: fill-of(t, head-fill),
       width: 100%,
       inset: (left: t.margin.left, right: t.margin.right, top: t.margin.top, bottom: u(t, 3)),
       below: u(t, 3),

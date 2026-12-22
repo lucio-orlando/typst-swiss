@@ -6,7 +6,7 @@
 
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, preview-grid
-#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": renamed, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": format-date, str-for
 
@@ -99,42 +99,50 @@
 /// 16:9 presentation: = makes a section slide, == starts a new slide.
 ///
 /// - title, subtitle: shown on the title slide
-/// - author, event: e.g. names / conference or course
+/// - authors: string | content | array of strings (joined with commas)
+/// - event: e.g. the conference or course
 /// - date: auto (today) | datetime | content | none
 /// - logo: none | path(..) | image(..). On the title slide; also `logo` in a
 ///   header or footer slot
 /// - aspect: "16-9" (default) | "4-3"
 /// - agenda: slide listing the sections after the title slide
-/// - slide-numbers: "n / total" in the footer
+/// - page-numbers: "1 / 1" (default) | "1" | none; the slide number in the footer
 /// - footer: auto (title, section, slide number) | none | (left:, middle:,
 ///   right:, first:) slots | content (replaces the title)
 /// - header: none (default) | slots | content, e.g. (right: logo)
 /// - progress: thin accent progress bar at the bottom
-/// - section-fill: "ink" (default) | "accent" | "none" for section slides
+/// - section-fill: "ink" (default) | "accent" | none, behind section slides
 /// - tokens, accent: design overrides (merged over the presentation defaults)
+/// - author: (old name) authors, until 0.4.0
+/// - slide-numbers: (old name) true | false, page-numbers, until 0.4.0
 #let slides(
   title: none,
   subtitle: none,
-  author: none,
+  authors: none,
   event: none,
   date: auto,
   logo: none,
   aspect: "16-9",
   agenda: false,
-  slide-numbers: true,
+  page-numbers: "1 / 1",
   footer: auto,
   header: none,
   progress: true,
   section-fill: "ink",
   tokens: (:),
   accent: auto,
+  author: auto,
+  slide-numbers: auto,
   body,
 ) = {
+  let authors = renamed(author, authors)
+  let page-numbers = if slide-numbers == auto { page-numbers } else if slide-numbers { "1 / 1" } else { none }
+  one-of("slides", "page-numbers", page-numbers, ("1 / 1", "1", none))
   assert(aspect in ("16-9", "4-3"), message: "slides: aspect must be \"16-9\" or \"4-3\"")
   let t = resolve(merge(merge(presentation, (paper: "presentation-" + aspect)), tokens), accent: accent, logo: logo)
   let logo = t.logo
   one-of("slides", "section-fill", section-fill, ("ink", "accent", "none", none))
-  set document(title: if type(title) == str { title } else { none })
+  set document(title: if type(title) == str { title } else { none }, author: author-meta(authors))
   show: base.with(t)
   show: content-rules.with(t)
   set text(hyphenate: false)
@@ -146,7 +154,7 @@
       if type(footer) in (content, str) { (left: text(weight: "bold", fill: t.ink, md(footer))) } else { footer }, (
       left: text(weight: "bold", fill: t.ink, md(title)),
       middle: context _section-state.get(),
-      right: if slide-numbers { number(t) },
+      right: number(t, style: page-numbers),
       first: true,
     ), who: "slides", keep: "right")),
     foreground: { if progress { _progress(t) }; preview-grid(t) },
@@ -161,7 +169,7 @@
 
   // = Section
   show heading.where(level: 1): it => {
-    let fill = if section-fill == "ink" { t.ink } else if section-fill == "accent" { t.accent } else { none }
+    let fill = fill-of(t, section-fill)
     let fg = if fill == none { t.ink } else { white }
     page(fill: fill, footer: none, context {
       let num = query(selector(heading.where(level: 1)).before(it.location())).len()
@@ -205,7 +213,7 @@
     }))
     v(u(t, 2))
     span-row-with(t,
-      (6, if author != none { md(author) }),
+      (6, names(authors)),
       (6, text(fill: t.gray, format-date(t, date))),
     )
   })

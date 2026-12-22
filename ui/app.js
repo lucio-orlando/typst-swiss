@@ -130,26 +130,26 @@ const LABELS = {
   accent: "Accent colour", tokens: "Design tokens (code)", data: "Data source", toc: "Table of contents",
   "toc-depth": "Contents depth", "figures-list": "List of figures", "tables-list": "List of tables",
   "short-title": "Short title", cc: "Copy to", "show-grid": "Show grid in the PDF", "page-numbers": "Page numbers",
-  "slide-numbers": "Slide numbers", "two-sided": "Two-sided printing", "fold-marks": "Fold marks",
-  "return-address": "Return address", "window-geometry": "Window position (code)", aside: "Sidebar content",
-  "aside-span": "Sidebar width", "aside-side": "Sidebar side", "aside-fill": "Grey sidebar",
+  "two-sided": "Two-sided printing", "fold-marks": "Fold marks",
+  "return-address": "Return address", "window-geometry": "Window position (code)", "sidebar-side": "Sidebar side",
+  "sidebar-fill": "Grey sidebar", "head-fill": "Coloured head", institution: "Institution", authors: "Authors",
   "label-columns": "Date column width", "sidebar-columns": "Sidebar width", "profile-size": "Profile text size",
   "citation-style": "Citation style", "figure-placement": "Figure placement", "chapter-pagebreak": "Chapters on new pages",
   "chapter-style": "Chapter openings", "heading-style": "Heading style", "section-fill": "Section slides",
   "answer-style": "Answer space", "points-table": "Points table", "declaration-position": "Declaration position",
   "title-page": "Title page", "column-rule": "Rule between columns", "column-break": "Sections start a new column",
   head: "Title block", meta: "Facts", lead: "Lead text", band: "Coloured head",
-  flipped: "Landscape", hang: "Margin column width", draft: "Draft mode",
+  landscape: "Landscape", hang: "Margin column width", draft: "Draft mode",
   bibliography: "Bibliography file", agenda: "Agenda slide", progress: "Progress bar", aspect: "Format",
   signer: "Signed by", signature: "Signature image", references: "Reference line", language: "Language",
 };
 const label = (name) => LABELS[name] || (name[0].toUpperCase() + name.slice(1)).replace(/-/g, " ");
 
 const GROUP_ORDER = [["content", "Content"], ["look", "Look"], ["design", "Design"], ["layout", "Page & layout"], ["structure", "Structure"], ["advanced", "Advanced"]];
-const LOOK = new Set(["language", "accent", "band", "heading-style", "section-fill", "aside-fill", "column-rule", "profile-size",
-  "answer-style", "fold-marks", "progress", "slide-numbers", "page-numbers", "show-grid", "logo", "chapter-style"]);
-const LAYOUT = new Set(["paper", "flipped", "landscape", "columns", "aspect", "sidebar", "sidebar-columns", "label-columns", "hang",
-  "two-sided", "aside-span", "aside-side", "window", "figure-placement", "head", "chapter-pagebreak", "column-break",
+const LOOK = new Set(["language", "accent", "head-fill", "heading-style", "section-fill", "sidebar-fill", "column-rule", "profile-size",
+  "answer-style", "fold-marks", "progress", "page-numbers", "show-grid", "logo", "chapter-style"]);
+const LAYOUT = new Set(["paper", "landscape", "columns", "aspect", "sidebar", "sidebar-columns", "label-columns", "hang",
+  "two-sided", "sidebar-side", "window", "figure-placement", "head", "chapter-pagebreak", "column-break",
   "declaration-position", "footnotes", "title-page", "header", "footer", "return-address"]);
 const STRUCTURE = new Set(["toc", "toc-depth", "figures-list", "tables-list", "numbering", "bibliography", "citation-style",
   "appendix", "abbreviations", "declaration", "agenda", "points-table", "grade", "solutions", "draft", "fields"]);

@@ -4,7 +4,7 @@
 #show: slides.with(
   title: "Presentation title",
   subtitle: "Subtitle",
-  author: "First Last",
+  authors: "First Last",
   event: "Event or course",
   date: auto,
   // logo: path("logo.svg"),
@@ -12,7 +12,7 @@
   // section-fill: "accent",
   // aspect: "4-3",
   // agenda: true,        // list of sections after the title slide
-  // slide-numbers: false,
+  // page-numbers: none,
   // footer: none,        // or your own content
   // accent: rgb("#0057b8"),
 )

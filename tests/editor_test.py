@@ -159,7 +159,7 @@ class CompletionTest(unittest.TestCase):
         self.assertIn("text", labels)
 
     def test_sidebar_values(self):
-        _, labels = complete("#show: cv.with(\n  sidebar: ")
+        _, labels = complete("#show: cv.with(\n  sidebar-side: ")
         self.assertEqual(labels, ['"left"', '"right"', "none"])
 
 

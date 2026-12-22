@@ -174,7 +174,7 @@ bad() { # bad <name> <template call>: an invalid option must fail with a message
   OUT="$(typst compile --root / --font-path "$REPO/fonts" "$TMP/bad.typ" "$TMP/bad.pdf" 2>&1)"; CODE=$?
   expect_fail "rejects $1"
 }
-bad "cv sidebar side"        'cv.with(data: (name: "X", sidebar: ((title: "A"),)), sidebar: "top")'
+bad "cv sidebar side"        'cv.with(data: (name: "X", sidebar: ((title: "A"),)), sidebar-side: "top")'
 bad "cv profile size"        'cv.with(data: (name: "X"), profile-size: "huge")'
 bad "cv label columns"       'cv.with(data: (name: "X"), label-columns: 7)'
 bad "cv dates"               'cv.with(data: (name: "X"), dates: "left")'
@@ -182,7 +182,22 @@ bad "thesis declaration"     'thesis.with(title: "T", declaration: [x], declarat
 bad "report footnotes"       'report.with(title: "T", footnotes: "Margin")'
 bad "report figures"         'report.with(title: "T", figure-placement: "top")'
 bad "slides section fill"    'slides.with(title: "T", section-fill: "red")'
-bad "onepager aside side"    'onepager.with(title: "T", aside-side: "top")'
+bad "onepager sidebar side"  'onepager.with(title: "T", sidebar-side: "top")'
+bad "onepager sidebar fill"  'onepager.with(title: "T", sidebar: [x], sidebar-fill: "red")'
+bad "poster head fill"       'poster.with(title: "T", head-fill: "red")'
+bad "slides page numbers"    'slides.with(title: "T", page-numbers: "1 of 1")'
+
+good() { # good <name> <template call>: an old setting name still builds
+  printf '#import "%s/lib.typ": *\n#show: %s\nText\n' "$REPO" "$2" > "$TMP/good.typ"
+  OUT="$(typst compile --root / --font-path "$REPO/fonts" "$TMP/good.typ" "$TMP/good.pdf" 2>&1)"; CODE=$?
+  expect_ok "old name: $1"
+}
+good "swiss author, flipped"  'swiss.with(title: "T", author: "A", flipped: true)'
+good "summary author"         'summary.with(title: "T", author: "A", flipped: true)'
+good "slides slide-numbers"   'slides.with(title: "T", author: "A", slide-numbers: false)'
+good "poster affiliation"     'poster.with(title: "T", affiliation: "U", band: true)'
+good "onepager aside"         'onepager.with(title: "T", aside: [x], aside-side: "right", aside-span: 3, aside-fill: true, band: true)'
+good "cv sidebar"             'cv.with(data: (name: "X", sidebar: ((title: "A"),)), sidebar: "right")'
 bad "margin side"            'report.with(title: "T", tokens: (margin: (side: 1mm)))'
 bad "poster with columns 5"  'poster.with(title: "T", columns: 5)'
 bad "dossier contents"       'dossier.with(data: (name: "X"), contents: "yes")'

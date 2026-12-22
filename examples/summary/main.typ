@@ -5,7 +5,7 @@
 #show: summary.with(
   title: "Linear Algebra",
   subtitle: "Summary, module MA-201",
-  author: "Max Muster",
+  authors: "Max Muster",
   date: datetime(year: 2026, month: 6, day: 1),
   numbering: "1.1",
 )

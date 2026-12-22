@@ -4,11 +4,11 @@
 #show: summary.with(
   title: "Subject",
   subtitle: "Module / exam",
-  author: "First Last",
+  authors: "First Last",
   date: auto,
   columns: 2,
   numbering: "1.1",
-  // flipped: true, columns: 3,
+  // landscape: true, columns: 3,
   // column-rule: true,   // hair rule between the columns
   // column-break: true,  // every = heading starts a new column
   // toc: true,

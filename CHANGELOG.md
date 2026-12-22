@@ -31,8 +31,24 @@ look are marked **Look**.
   the CV, the letter and the free layout.
 - **Look** (report, thesis): on the title page, a list of people starts
   on the same line as the other entries (it started one line lower).
+- One name per setting in every template. The old names still work until
+  0.4.0; `swiss ui` and `swiss edit` offer only the new ones:
+
+  | Template | Old | New |
+  |---|---|---|
+  | free layout, summary, slides | `author` | `authors` (a name or a list) |
+  | free layout, summary | `flipped` | `landscape`, as in the poster |
+  | poster | `affiliation` | `institution`, as in the report and thesis |
+  | slides | `slide-numbers: false` | `page-numbers: none` (`"1 / 1"`, `"1"` or `none`, as in the free layout) |
+  | poster, one-pager | `band: true` | `head-fill: "accent"` (or `"ink"`) |
+  | one-pager | `aside`, `aside-side`, `aside-span` | `sidebar`, `sidebar-side`, `sidebar-columns` |
+  | one-pager | `aside-fill: true` | `sidebar-fill: "tint"` |
+  | CV | `sidebar: "right"` | `sidebar-side: "right"`, as in the one-pager |
+
+  Every `…-fill` setting takes a colour name: `"ink"`, `"accent"`, `"tint"`
+  or `none`.
 - A setting with a choice of values (`footnotes`, `figure-placement`,
-  `declaration-position`, `section-fill`, `aside-side`, a poster's
+  `declaration-position`, `section-fill`, `sidebar-side`, a poster's
   `columns`) stops the build with the allowed values when it gets another
   one; it was ignored. Every template setting is described in `swiss ui`
   and `swiss edit`.

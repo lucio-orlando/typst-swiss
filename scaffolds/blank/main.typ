@@ -4,10 +4,10 @@
 #show: swiss.with(
   title: "Title of the document",
   subtitle: "What it is about, in one line",
-  author: "First Last",
+  authors: "First Last",
   date: auto,
   // show-grid: true,          // draw the 12 columns and the 4 mm baseline grid
-  // paper: "a5", flipped: true,
+  // paper: "a5", landscape: true,
   // columns: 2,               // text in columns (2, 3, 4 or 6 fit the grid)
   // numbering: "1.1",         // numbered headings
   // heading-style: "accent",  // "rule" | "accent" | "plain"

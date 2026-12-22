@@ -408,7 +408,7 @@ sections:
 ### Put the short sections in a narrow column
 
 Move them from `sections:` to `sidebar:` in `data.yaml`. The photo and the
-contact details go there too. `sidebar: "right"` in `main.typ` moves the
+contact details go there too. `sidebar-side: "right"` in `main.typ` moves the
 column to the right.
 
 ### Make a German version of my CV

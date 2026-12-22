@@ -6,18 +6,18 @@
   title: "Title of the one-pager",
   lead: "One or two sentences that say what this page is about.",
   date: auto,
-  // band: true,          // accent band behind the head
+  // head-fill: "accent", // the head on an accent field
   // meta: (Client: "Name", Duration: "6 months", Team: "4 people"),  // facts row
-  // aside-fill: true,    // grey tint behind the sidebar
+  // sidebar-fill: "tint", // grey field behind the sidebar
   // logo: path("logo.svg"),
-  aside: [
+  sidebar: [
     #stat("42", [a key figure])
     #stat("7 %", [another key figure])
 
     *Contact* \
     First Last
   ],
-  // aside: none, columns: 2,   // no sidebar, two text columns instead
+  // sidebar: none, columns: 2,   // no sidebar, two text columns instead
   footer: [Organisation · name\@example.com · example.com],
 )
 

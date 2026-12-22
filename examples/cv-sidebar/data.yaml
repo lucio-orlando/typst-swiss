@@ -55,7 +55,7 @@ sections:
         org: Kantonsschule Beispiel
         location: Winterthur
 
-# Sections in the narrow column (cv parameter sidebar: "left" | "right").
+# Sections in the narrow column (cv parameter sidebar-side: "left" | "right").
 sidebar:
   - title: Skills
     entries:

@@ -241,9 +241,10 @@ class Func:
 
     @property
     def named(self):
-        # settings for people; "(internal)" ones are for other templates
+        # settings for people: "(internal)" ones are for other templates,
+        # "(old name)" ones still work but are not offered any more
         return [p for p in self.params if not p.positional and not p.variadic
-                and not p.doc.startswith("(internal)")]
+                and not p.doc.startswith(("(internal)", "(old name)"))]
 
     @property
     def positional(self):

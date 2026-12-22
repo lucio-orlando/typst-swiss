@@ -47,14 +47,14 @@ to 12. Without a title there is no head, and the page starts empty.
 | Setting | Default | What it does |
 |---|---|---|
 | `title`, `subtitle` | `none` | with a title, a head opens the document (accent rule, title, subtitle) |
-| `author`, `date` | `none` | shown under the title; `date: auto` is today |
+| `authors`, `date` | `none` | shown under the title; `date: auto` is today |
 | `head` | `auto` | `auto` = shown when there is a title, `true`, `false` |
-| `paper`, `flipped` | `auto`, `false` | e.g. `paper: "a5", flipped: true`; `auto` takes the tokens (A4) |
+| `paper`, `landscape` | `auto`, `false` | e.g. `paper: "a5", landscape: true`; `auto` takes the tokens (A4) |
 | `columns` | `1` | text columns; 2, 3, 4 or 6 line up with the grid |
 | `numbering` | `none` | heading numbering, e.g. `"1.1"` |
 | `heading-style` | `"rule"` | level-1 headings with a rule above: `"rule"`, `"accent"`, `"plain"` (no rule) |
 | `header` | `none` | `auto` = title and subtitle, or [slots](../configure.md#header-and-footer); from page 2 |
-| `footer` | `auto` | title, author and page number (from 2 pages); `none`, or [slots](../configure.md#header-and-footer) |
+| `footer` | `auto` | title, authors and page number (from 2 pages); `none`, or [slots](../configure.md#header-and-footer) |
 | `page-numbers` | `"1 / 1"` | `"1 / 1"`, `"1"` or `none` |
 | `show-grid` | `false` | draw the column and baseline grid |
 | `logo` | `none` | for `logo` in a header or footer |

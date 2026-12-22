@@ -7,7 +7,7 @@
   title: "Typographic Grids in Responsive Interfaces",
   subtitle: "A 12-column system with a 4 mm base unit adapts to fluid widths without losing its order.",
   authors: ("Max Muster", "Erika Beispiel"),
-  affiliation: "Muster University of Applied Sciences \\ School of Design",
+  institution: "Muster University of Applied Sciences \\ School of Design",
   event: "Design Research Conference",
   date: datetime(year: 2026, month: 6, day: 12),
   logo: path("logo.svg"),

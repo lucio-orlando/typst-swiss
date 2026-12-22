@@ -24,9 +24,9 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
   kicker: "Research project · 2026",
   title: "Typographic Grids in Responsive Interfaces",
   lead: "How a fixed 12-column system keeps its order on fluid screens.",
-  aside: [#stat("48", [participants]) #stat("−13 %", [reading time])],
+  sidebar: [#stat("48", [participants]) #stat("−13 %", [reading time])],
   footer: [Muster University · max\@example.ch],
-  // band: true,     // head on an accent band
+  // head-fill: "accent",  // the head on an accent field
 )
 ```
 
@@ -36,12 +36,12 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
 |---|---|---|
 | `kicker`, `title`, `lead` | `none` | |
 | `date`, `logo` | `none` | top right |
-| `aside` | `none` | sidebar content; `none` = no sidebar |
-| `aside-span`, `aside-side` | `4`, `"left"` | sidebar width in columns, `"left"` or `"right"` |
+| `sidebar` | `none` | content beside the text; `none` = no sidebar |
+| `sidebar-side`, `sidebar-columns` | `"left"`, `4` | `"left"` or `"right"`; its width in grid columns |
 | `columns` | `1` | text columns when there is no sidebar |
 | `footer` | `none` | the bottom row: `[content]`, or [slots](../configure.md#header-and-footer) |
-| `band` | `false` | head in white on the accent colour |
+| `head-fill` | `none` | `"accent"` or `"ink"`: the head in white on a colour field |
 | `meta` | `()` | facts row under the head: `(Client: "Muster AG", Duration: "6 months")`, three columns per fact |
-| `aside-fill` | `false` | grey tint behind the sidebar |
+| `sidebar-fill` | `none` | `"tint"`: a grey field behind the sidebar |
 | `header` | `none` | [slots](../configure.md#header-and-footer) above the head |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md) |

@@ -6,7 +6,7 @@
 #show: slides.with(
   title: "Grids and Legibility",
   subtitle: "Findings from a reading study",
-  author: "Max Muster · Erika Beispiel",
+  authors: ("Max Muster", "Erika Beispiel"),
   event: "Design Research Colloquium, Muster University",
   date: datetime(year: 2026, month: 3, day: 14),
 )

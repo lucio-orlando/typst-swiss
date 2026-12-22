@@ -24,7 +24,7 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 ```typst
 #show: slides.with(
   title: "Grids and Legibility",
-  author: "Max Muster",
+  authors: "Max Muster",
   event: "Design Research Colloquium",
 )
 
@@ -41,14 +41,14 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `title`, `subtitle`, `author`, `event` | `none` | title slide |
+| `title`, `subtitle`, `authors`, `event` | `none` | title slide; `authors`: a name or a list of names |
 | `date` | `auto` | |
 | `logo` | `none` | on the title slide; also `logo` in a header or footer |
 | `progress` | `true` | progress bar |
 | `aspect` | `"16-9"` | `"16-9"` or `"4-3"` |
 | `agenda` | `false` | slide listing the sections after the title slide |
-| `slide-numbers` | `true` | "n / total" in the footer |
+| `page-numbers` | `"1 / 1"` | slide number in the footer: `"1 / 1"`, `"1"` or `none` |
 | `footer` | `auto` | title, section and slide number; `none`, your own title as `[Text]`, or [slots](../configure.md#header-and-footer) |
-| `section-fill` | `"ink"` | section slides: `"ink"`, `"accent"` or `"none"` |
+| `section-fill` | `"ink"` | behind section slides: `"ink"`, `"accent"` or `none` |
 | `header` | `none` | [slots](../configure.md#header-and-footer), e.g. `(right: logo)` for the logo on every slide |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); merged over the presentation defaults |

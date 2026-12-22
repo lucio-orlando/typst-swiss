@@ -65,7 +65,7 @@ sidebar:             # narrow column
 |---|---|---|
 | `data` | `(:)` | dictionary, usually `yaml("data.yaml")` |
 | `photo` | `none` | `path("photo.jpg")`, `image(..)` or bytes; 4:5 aspect ratio, columns 1–3 |
-| `sidebar` | `"left"` | side of the narrow column when the data has `sidebar` sections: `"left"`, `"right"`, or `none` to list them after the others in one column |
+| `sidebar-side` | `"left"` | side of the narrow column when the data has `sidebar` sections: `"left"`, `"right"`, or `none` to list them after the others in one column |
 | `sidebar-columns` | `4` | width of the narrow column in grid columns, including the empty column before the main part (4–8) |
 | `label-columns` | `auto` | grid columns for dates and labels (auto: 2); 3 for long dates like "September 2021–today" |
 | `dates` | `"column"` | `"inline"` sets each date on the grey line under its title and label rows as one line, in one column, for upload forms (see below) |

@@ -8,6 +8,6 @@
 #show: cv.with(
   data: data,
   photo: path(data.photo),
-  sidebar: "left", // or "right"
+  sidebar-side: "left", // or "right"
   sidebar-columns: 4,
 )

@@ -5,7 +5,7 @@
 
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": base, content-rules, hrule-with, md
+#import "../components.typ": renamed, names, author-meta, fill-of, base, content-rules, hrule-with, md
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date, str-for
 
@@ -35,10 +35,10 @@
 ///
 /// - title: content
 /// - subtitle: e.g. course / module name
-/// - author: content
+/// - authors: string | content | array of strings (joined with commas)
 /// - date: auto (today) | datetime | content | none
 /// - columns: number of text columns (2 = two columns of 6 grid columns)
-/// - flipped: landscape page
+/// - landscape: turn the page to landscape
 /// - numbering: heading numbering, default none (e.g. "1.1")
 /// - column-rule: hair rule between the text columns
 /// - column-break: every level-1 heading starts a new column
@@ -49,13 +49,15 @@
 /// - logo: none | path("logo.svg") | image(..). Shown as `logo` in a header
 ///   or footer slot
 /// - tokens, accent: design overrides (merged over the compact defaults)
+/// - author: (old name) authors, until 0.4.0
+/// - flipped: (old name) landscape, until 0.4.0
 #let summary(
   title: none,
   subtitle: none,
-  author: none,
+  authors: none,
   date: auto,
   columns: 2,
-  flipped: false,
+  landscape: false,
   numbering: none,
   column-rule: false,
   column-break: false,
@@ -65,12 +67,16 @@
   logo: none,
   tokens: (:),
   accent: auto,
+  author: auto,
+  flipped: auto,
   body,
 ) = {
+  let authors = renamed(author, authors)
+  let landscape = renamed(flipped, landscape)
   let t = resolve(merge(compact, tokens), accent: accent, logo: logo)
   set document(
     title: if type(title) == str { title } else { none },
-    author: if type(author) == str { author } else { () },
+    author: author-meta(authors),
   )
   show: base.with(t)
   show: content-rules.with(t)
@@ -83,9 +89,9 @@
       (6, text(size: t.size.display, weight: "bold", md(title))),
       (3, if subtitle != none { text(weight: "bold", md(subtitle)) }),
       (3, {
-        if author != none { md(author) }
+        names(authors)
         let d = format-date(t, date)
-        if author != none and d != none { linebreak() }
+        if authors != none and d != none { linebreak() }
         if d != none { text(fill: t.gray, d) }
       }),
     )
@@ -107,7 +113,7 @@
   }))
 
   set page(
-    flipped: flipped,
+    flipped: landscape,
     columns: columns,
     header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (:), who: "summary", kind: "header")),
     footer: page-band(t, hide-single: true, spans: (left: 6, right: 2),

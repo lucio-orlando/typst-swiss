@@ -24,7 +24,7 @@ header strip.
 #show: summary.with(
   title: "Linear Algebra",
   subtitle: "Module MA-201",
-  author: "Max Muster",
+  authors: "Max Muster",
   numbering: "1.1",
 )
 ```
@@ -33,10 +33,10 @@ header strip.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `title`, `subtitle`, `author` | `none` | |
+| `title`, `subtitle`, `authors` | `none` | `authors`: a name or a list of names |
 | `date` | `auto` | |
-| `columns` | `2` | `3` works well with `flipped: true` |
-| `flipped` | `false` | landscape |
+| `columns` | `2` | `3` works well with `landscape: true` |
+| `landscape` | `false` | turn the page to landscape |
 | `numbering` | `none` | e.g. `"1.1"` |
 | `column-rule` | `false` | hair rule in the middle of each column gutter |
 | `column-break` | `false` | every `=` heading starts a new column |

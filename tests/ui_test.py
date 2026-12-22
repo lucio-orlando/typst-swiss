@@ -39,9 +39,9 @@ class ScannerTest(unittest.TestCase):
         self.assertEqual(su.find_close(src, src.index("(")), src.index(")\nbody"))
 
     def test_args_with_content_blocks(self):
-        src = '#show: onepager.with(\n  title: "T",\n  aside: [\n    #stat("4", [x]) "q [ ]"\n  ],\n  footer: [a]\n)\nBody'
+        src = '#show: onepager.with(\n  title: "T",\n  sidebar: [\n    #stat("4", [x]) "q [ ]"\n  ],\n  footer: [a]\n)\nBody'
         self.assertEqual(su.arg_values(src, TEMPLATES),
-                         {"title": '"T"', "aside": '[\n    #stat("4", [x]) "q [ ]"\n  ]', "footer": "[a]"})
+                         {"title": '"T"', "sidebar": '[\n    #stat("4", [x]) "q [ ]"\n  ]', "footer": "[a]"})
 
     def test_unknown_show_is_ignored(self):
         self.assertIsNone(su.find_show("#show: heading.with(x: 1)\n", TEMPLATES))
@@ -53,9 +53,9 @@ class SetArgTest(unittest.TestCase):
             self.cv = f.read()
 
     def test_switches_on_a_commented_line_in_place(self):
-        out = su.set_arg(self.cv, TEMPLATES, "sidebar", '"right"')
-        self.assertIn('  sidebar: "right",  // with a `sidebar:` list', out)
-        self.assertNotIn('// sidebar: "right"', out)
+        out = su.set_arg(self.cv, TEMPLATES, "sidebar-side", '"right"')
+        self.assertIn('  sidebar-side: "right",  // with a `sidebar:` list', out)
+        self.assertNotIn('// sidebar-side: "right"', out)
 
     def test_adds_new_arguments_before_the_paren(self):
         out = su.set_arg(self.cv, TEMPLATES, "footer", "none")

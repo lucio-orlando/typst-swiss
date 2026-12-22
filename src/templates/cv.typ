@@ -10,7 +10,7 @@
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, span-width
-#import "../components.typ": base, hrule-with, label-row-with, type-size-with, md, auto-link
+#import "../components.typ": renamed, names, author-meta, fill-of, one-of, base, hrule-with, label-row-with, type-size-with, md, auto-link
 #import "../band.typ": slots, page-band, number
 
 #import "../i18n.typ": str-for
@@ -329,7 +329,7 @@
 ///   (left:, middle:, right:, first:) slots | content (replaces name and role)
 /// - header: none (default) | slots | content; from the second page unless
 ///   first: true
-/// - sidebar: "left" (default) | "right" | none. Where the data's `sidebar`
+/// - sidebar-side: "left" (default) | "right" | none. Where the data's `sidebar`
 ///   sections go (photo and contact move there too); none puts them after
 ///   the other sections in a single column.
 /// - sidebar-columns: grid columns of the sidebar including the empty one
@@ -340,6 +340,7 @@
 ///   line under its title and label rows as one line, all in one column:
 ///   for upload forms whose text extraction (ATS) mixes up columns.
 /// - profile-size: "large" (default) | "body". "body" for a longer profile.
+/// - sidebar: (old name) sidebar-side, until 0.4.0
 /// - before: (internal) content placed at the start of the first page (the
 ///   dossier puts its bookmark there)
 /// - ..body: extra content appended after the generated sections
@@ -350,14 +351,16 @@
   accent: auto,
   footer: auto,
   header: none,
-  sidebar: "left",
+  sidebar-side: "left",
   sidebar-columns: 4,
   label-columns: auto,
   dates: "column",
   profile-size: "large",
   before: none,
+  sidebar: auto,
   ..body,
 ) = {
+  let sidebar-side = renamed(sidebar, sidebar-side)
   let t = resolve(tokens, accent: accent)
   set document(
     title: data.at("name", default: "CV"),
@@ -379,9 +382,7 @@
 
   let side-sections = data.at("sidebar", default: ())
   if side-sections == none { side-sections = () }
-  if sidebar not in ("left", "right", none) {
-    panic("cv: sidebar must be \"left\", \"right\" or none, got " + repr(sidebar))
-  }
+  one-of("cv", "sidebar-side", sidebar-side, ("left", "right", none))
   if sidebar-columns < 4 or sidebar-columns > t.columns - 4 {
     panic("cv: sidebar-columns must be between 4 and " + str(t.columns - 4))
   }
@@ -391,7 +392,7 @@
   if profile-size not in ("large", "body") {
     panic("cv: profile-size must be \"large\" or \"body\", got " + repr(profile-size))
   }
-  let has-side = sidebar != none and side-sections.len() > 0
+  let has-side = sidebar-side != none and side-sections.len() > 0
   if label-columns != auto and (type(label-columns) != int or label-columns < 1 or label-columns > 4) {
     panic("cv: label-columns must be auto or 1–4, got " + repr(label-columns))
   }
@@ -444,7 +445,7 @@
       }
       for s in data.at("sections", default: ()) { _section(tm, s, split: split) }
     }
-    let cells = if sidebar == "left" {
+    let cells = if sidebar-side == "left" {
       ((x: 1, span: n - 1, body: side), (x: n + 1, span: t.columns - n, body: main))
     } else {
       ((x: 1, span: t.columns - n, body: main), (x: t.columns - n + 2, span: n - 1, body: side))

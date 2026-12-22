@@ -116,6 +116,13 @@
   }
 }
 
+/// A setting under its old name: the old value when it was given, else the
+/// new one. Old names are accepted for one release after a rename.
+#let renamed(old, new) = if old != auto { old } else { new }
+
+/// Fill colour by name: "ink", "accent", "tint" or none (also "none").
+#let fill-of(t, name) = if name == "ink" { t.ink } else if name == "accent" { t.accent } else if name == "tint" { t.tint } else { none }
+
 /// Turn a markup string from YAML into content. Content passes through;
 /// a number (a year in the data) becomes text.
 #let md(value) = {
@@ -143,6 +150,15 @@
 }
 
 // ---- Base document setup --------------------------------------------------
+
+/// Authors on one line: a string, content or an array, joined with commas.
+#let names(value) = if value == none { none } else if type(value) == array {
+  let parts = value.map(md)
+  if parts.len() == 0 { none } else { parts.join(", ") }
+} else { md(value) }
+
+/// The authors for the PDF metadata: the plain strings among them.
+#let author-meta(value) = if type(value) == str { value } else if type(value) == array { value.filter(v => type(v) == str) } else { () }
 
 /// Common set rules: page, text, paragraphs, links, lists, emphasis.
 #let base(t, body) = {

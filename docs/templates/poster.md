@@ -27,7 +27,7 @@ columns with numbered sections, footer row for contact and references.
   title: "Typographic Grids in Responsive Interfaces",
   subtitle: "One sentence with the main finding.",
   authors: ("Max Muster", "Erika Beispiel"),
-  affiliation: "Muster University \\ School of Design",
+  institution: "Muster University \\ School of Design",
   event: "Design Research Conference 2026",
   paper: "a1",
   footer: grid(columns: (1fr, 1fr), [*Contact* \ ..], [*Project* \ ..]),
@@ -38,14 +38,14 @@ columns with numbered sections, footer row for contact and references.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `title`, `subtitle`, `authors`, `affiliation` | `none` | |
+| `title`, `subtitle`, `authors`, `institution` | `none` | `authors`: a name or a list of names |
 | `event`, `date` | `none` | top right |
 | `logo` | `none` | top left; also `logo` in a header or footer |
 | `paper` | `"a1"` | `"a3"`, `"a2"`, `"a1"`, `"a0"` |
 | `landscape` | `false` | |
 | `columns` | `3` | 2, 3, 4 or 6 stay on the 12-column grid |
 | `footer` | `none` | the bottom row: `[content]` (contact, URL, QR code), or [slots](../configure.md#header-and-footer) |
-| `band` | `false` | head in white on the accent colour |
+| `head-fill` | `none` | `"accent"` or `"ink"`: the head in white on a colour field |
 | `numbering` | `"01"` | section numbers; `none` for plain headings |
 | `header` | `none` | [slots](../configure.md#header-and-footer) above the head |
 | `tokens`, `accent` | | colour, sizes, language: [Settings and the look](../configure.md); applied before scaling |

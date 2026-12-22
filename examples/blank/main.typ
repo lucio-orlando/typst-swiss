@@ -7,7 +7,7 @@
 #show: swiss.with(
   title: "Grid Days 2026",
   subtitle: "Two days of talks and workshops on typographic systems",
-  author: "Muster School of Design",
+  authors: "Muster School of Design",
   date: datetime(year: 2026, month: 3, day: 12),
   heading-style: "accent",
 )

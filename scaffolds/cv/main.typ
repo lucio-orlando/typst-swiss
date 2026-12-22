@@ -8,7 +8,7 @@
   // Photo: set the path in data.yaml and enable this line. path(..) must be
   // called in this file so the path resolves relative to it.
   // photo: path(data.photo),
-  // sidebar: "right",        // with a `sidebar:` list in data.yaml (default "left")
+  // sidebar-side: "right",    // with a `sidebar:` list in data.yaml (default "left")
   // sidebar-columns: 4,       // its width in grid columns
   // label-columns: 3,         // wider date column for long dates
   // profile-size: "body",     // for a longer profile

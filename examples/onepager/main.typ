@@ -8,7 +8,7 @@
   title: "Typographic Grids in Responsive Interfaces",
   lead: "How a fixed 12-column system with a 4 mm base unit keeps its order on fluid screens, from phone to desktop.",
   date: datetime(year: 2026, month: 3, day: 14),
-  aside: [
+  sidebar: [
     #stat("48", [participants in the reading study])
     #stat("−13 %", [reading time with a consistent grid])
     #stat("3", [grid variants compared])
