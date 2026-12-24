@@ -59,6 +59,8 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 
 | Setting | Default | What it does |
 |---|---|---|
+| `version` | `auto` | on the title page: the version of the last `revision-history` entry, or e.g. `"1.2"` |
+| `revision-history` | `()` | the versions, oldest first: `((version: "1.0", date: datetime(..), author: "Max Muster", change: [..]), ..)`, as a table at the start of the front matter |
 | `preface`, `management-summary` | `none` | front matter before the abstract, each under its own heading |
 | `abstract`, `abstracts` | `none`, `(:)` | abstract, plus others by language: `(de: [..], fr: [..])` |
 | `keywords` | `()` | list of strings, under the abstract and in the PDF metadata |

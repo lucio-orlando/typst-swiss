@@ -413,49 +413,85 @@
   }
 }
 
-// ---- AI tools -----------------------------------------------------------------
+// ---- Tables of entries -------------------------------------------------------
+// AI tools, the revision history and the list of symbols: entries given as
+// dictionaries, checked field by field, set as a table whose columns are
+// whole grid columns measured on the page.
 
-#let _ai-fields = ("name", "purpose", "sections")
-
-// A field as content: markup strings, numbers, or a list joined with commas.
-#let _ai-field(value) = if value == none { none } else if type(value) == array {
+// A field as content: markup strings, numbers, dates, or a list joined
+// with commas.
+#let _field(t, value) = if value == none { none } else if type(value) == array {
   value.map(md).join(", ")
-} else { md(value) }
+} else if type(value) == datetime { format-date(t, value) } else { md(value) }
 
-/// The AI tools used for a document, as a table under its own heading:
-/// tool in two grid columns, purpose in four, the sections in the rest.
-/// `tools`: (name:, purpose:, sections:) or a list of them; () or none
-/// prints nothing. `who` names the template in error messages.
-#let ai-tools-table(t, tools, who: "report") = {
-  if tools == none or tools == () { return none }
-  if type(tools) == dictionary { tools = (tools,) }
-  let example = "(name: \"ChatGPT\", purpose: \"Language editing\", sections: \"2, 3\")"
-  if type(tools) != array {
-    panic(who + ": ai-tools must be a list of " + example + ", got " + repr(type(tools)))
+/// Entries as a table: `fields` the dictionary keys in column order,
+/// `heads` their column heads, `spans` the grid columns of all but the last
+/// (which runs to the text edge), `required` the field every entry needs.
+/// `entries`: one dictionary or a list of them; () or none gives none.
+#let entry-table(t, entries, who: "report", setting: "", fields: (), heads: (), spans: (), required: none, example: "") = {
+  if entries == none or entries == () { return none }
+  if type(entries) == dictionary { entries = (entries,) }
+  if type(entries) != array {
+    panic(who + ": " + setting + " must be a list of " + example + ", got " + repr(type(entries)))
   }
-  for (i, tool) in tools.enumerate() {
+  for (i, entry) in entries.enumerate() {
     let n = str(i + 1)
-    if type(tool) != dictionary or "name" not in tool {
-      panic(who + ": ai-tools entry " + n + " needs at least a name: " + example)
+    if type(entry) != dictionary or (required != none and required not in entry) {
+      panic(who + ": " + setting + " entry " + n + " needs at least a " + required + ": " + example)
     }
-    for key in tool.keys() {
-      if key not in _ai-fields {
-        panic(who + ": ai-tools entry " + n + " has no field " + repr(key) + "; use name, purpose and sections")
+    for key in entry.keys() {
+      if key not in fields {
+        panic(who + ": " + setting + " entry " + n + " has no field " + repr(key) + "; use "
+          + fields.slice(0, -1).join(", ") + " and " + fields.last())
       }
     }
   }
-  heading(numbering: none, outlined: true, str-for(t, "ai-tools"))
   context {
     // Columns on the grid: whole grid columns measured on the page, the
     // last one up to the text edge.
     let total = page.width - t.margin.left - t.margin.right
     let cols(n) = span-width(t, n, total) + t.gutter
     table(
-      columns: (cols(2), cols(4), 1fr),
-      table.header(str-for(t, "ai-tool"), str-for(t, "ai-purpose"), str-for(t, "ai-sections")),
-      ..tools.map(tool => _ai-fields.map(k => _ai-field(tool.at(k, default: none)))).flatten(),
+      columns: spans.map(cols) + (1fr,),
+      table.header(..heads),
+      ..entries.map(e => fields.map(k => _field(t, e.at(k, default: none)))).flatten(),
     )
   }
+}
+
+/// The AI tools used for a document, as a table under its own heading:
+/// tool in two grid columns, purpose in four, the sections in the rest.
+/// `tools`: (name:, purpose:, sections:) or a list of them; () or none
+/// prints nothing. `who` names the template in error messages.
+#let ai-tools-table(t, tools, who: "report") = {
+  let table = entry-table(t, tools, who: who, setting: "ai-tools",
+    fields: ("name", "purpose", "sections"), required: "name", spans: (2, 4),
+    heads: (str-for(t, "ai-tool"), str-for(t, "ai-purpose"), str-for(t, "ai-sections")),
+    example: "(name: \"ChatGPT\", purpose: \"Language editing\", sections: \"2, 3\")")
+  if table == none { return none }
+  heading(numbering: none, outlined: true, str-for(t, "ai-tools"))
+  table
+}
+
+/// The versions of a document, oldest first, as a table under its own
+/// heading: version, date, author and change.
+#let revision-table(t, entries, who: "report") = {
+  let table = entry-table(t, entries, who: who, setting: "revision-history",
+    fields: ("version", "date", "author", "change"), required: "version", spans: (1, 2, 2),
+    heads: (str-for(t, "version"), str-for(t, "date"), str-for(t, "author"), str-for(t, "change")),
+    example: "(version: \"1.0\", date: datetime(..), author: \"Max Muster\", change: \"First release\")")
+  if table == none { return none }
+  heading(numbering: none, outlined: false, str-for(t, "revision-history"))
+  table
+}
+
+/// The version a document shows: the template's `version`, or with auto
+/// the version of the last revision-history entry (none without one).
+#let current-version(version, history) = {
+  if version != auto { return version }
+  if history == none or history == () { return none }
+  let last = if type(history) == dictionary { history } else { history.last() }
+  if type(last) == dictionary { last.at("version", default: none) }
 }
 
 // ---- Appendix ---------------------------------------------------------------

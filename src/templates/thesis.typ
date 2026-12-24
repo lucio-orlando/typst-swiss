@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, ai-tools-table, equations-outline, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -75,6 +75,7 @@
   }
   let ex = _as-array(a.examiners)
   if ex.len() > 0 { meta.push((str-for(t, "examiner"), _people(t, ex))) }
+  if a.version != none { meta.push((str-for(t, "version"), md(a.version))) }
   for (k, v) in a.meta { meta.push((k, md(v))) }
   let when = (if a.place != none { md(a.place) }, format-date(t, a.date)).filter(x => x != none)
   if when.len() > 0 { meta.push((str-for(t, "submitted"), when.join(", "))) }
@@ -162,6 +163,11 @@
 /// - logo: none | path(..) | image(..). On the title page, and as `logo` in a
 ///   header or footer slot; tokens.logo sets it for every document
 /// - meta: extra ((label, value), ..) pairs on the title page
+/// - version: auto (default). On the title page: the version of the last
+///   revision-history entry, or e.g. "1.2"; none leaves it out
+/// - revision-history: () (default). The versions, oldest first, as
+///   (version:, date:, author:, change:), in a table at the start of the
+///   front matter
 /// - confidential: print a "Confidential" mark
 /// Front / back matter
 /// - preface: none (default). Content at the start of the front matter,
@@ -223,6 +229,8 @@
   date: auto,
   logo: none,
   meta: (),
+  version: auto,
+  revision-history: (),
   confidential: false,
   preface: none,
   management-summary: none,
@@ -314,6 +322,7 @@
     programme: programme, institution: institution, department: department,
     supervisors: supervisors, examiners: examiners, place: place, date: date,
     logo: logo, meta: meta, confidential: confidential,
+    version: current-version(version, revision-history),
   ))
 
   // ---- Front matter: i, ii, …
@@ -322,6 +331,7 @@
     pagebreak(weak: true, to: odd)
     break-end
     counter(page).update(1)
+    revision-table(t, revision-history, who: "thesis")
     for (body, key) in ((preface, "preface"), (management-summary, "management-summary")) {
       if body != none {
         _unnumbered(str-for(t, key))

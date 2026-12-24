@@ -49,7 +49,8 @@ figures and tables, appendix.
 | `abstract` | `none` | shown on the title page |
 | `preface`, `management-summary` | `none` | front matter after the title page, each under its own heading on a new page, before the contents |
 | `keywords` | `()` | list of strings, on the title page and in the PDF metadata |
-| `version` | `none` | e.g. `"1.2"`, on the title page |
+| `version` | `auto` | on the title page: the version of the last `revision-history` entry, or e.g. `"1.2"`; `none` leaves it out |
+| `revision-history` | `()` | the versions, oldest first: `((version: "1.0", date: datetime(..), author: "Max Muster", change: [..]), ..)`, as a table after the title page |
 | `meta` | `()` | extra `(label, value)` pairs on the title page (client, project number, …) |
 | `confidential` | `false` | confidentiality mark on the title page |
 | `title-page` | `true` | |

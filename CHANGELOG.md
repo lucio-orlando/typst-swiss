@@ -9,6 +9,10 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `revision-history` in the report and the thesis: the versions with
+  date, author and change, as a table on the grid after the title page.
+  `version: auto`, the new default, shows the last version from it on the
+  title page; without a history there is no version, as before.
 - `preface` and `management-summary` in the report and the thesis: front
   matter under their own headings ("Vorwort", "Management Summary"),
   before the contents.
