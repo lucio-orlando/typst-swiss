@@ -9,6 +9,10 @@ look are marked **Look**.
 
 ## Unreleased
 
+- **Look**: code is highlighted with the document's own colours instead of
+  Typst's: comments grey, keywords and headings bold, strings, numbers and
+  constants in the accent colour, everything else black; never italic. It
+  follows `accent:` and the tokens.
 - No forgotten todos: outside the draft, `todo[..]` is still hidden, and
   `swiss build` now says how many are left and on which pages of the PDF.
   `todos: "error"` in the report and the thesis stops the build while any

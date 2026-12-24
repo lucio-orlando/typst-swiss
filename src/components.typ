@@ -145,6 +145,34 @@
   }
 }
 
+// ---- Code -------------------------------------------------------------------
+
+/// Syntax highlighting from the tokens, instead of Typst's coloured default:
+/// comments grey; keywords and headings bold; strings, numbers and
+/// constants in the accent colour; everything else ink. Never italic.
+#let code-theme(t) = {
+  let rule(scope, colour: none, bold: false) = (
+    "<dict><key>scope</key><string>" + scope + "</string><key>settings</key><dict>"
+      + if colour != none { "<key>foreground</key><string>" + colour.to-hex() + "</string>" } else { "" }
+      + "<key>fontStyle</key><string>" + if bold { "bold" } else { "" } + "</string>"
+      + "</dict></dict>"
+  )
+  let rules = (
+    rule("comment, punctuation.definition.comment", colour: t.gray),
+    rule("keyword, storage, keyword.control, keyword.operator.word", bold: true),
+    rule("markup.heading, markup.bold, entity.name.section", bold: true),
+    rule("string, constant.character, constant.numeric, constant.language, constant.other, support.constant, markup.raw", colour: t.accent),
+    rule("invalid", colour: t.accent, bold: true),
+  )
+  bytes(
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>"
+      + "<key>name</key><string>swiss</string><key>settings</key><array>"
+      + "<dict><key>settings</key><dict><key>foreground</key><string>" + t.ink.to-hex() + "</string></dict></dict>"
+      + rules.join()
+      + "</array></dict></plist>",
+  )
+}
+
 // ---- Base document setup --------------------------------------------------
 
 /// Authors on one line: a string, content or an array, joined with commas.
@@ -195,6 +223,7 @@
   set list(marker: text(fill: t.accent, t.marker), indent: 0pt, body-indent: 0.6em, spacing: leading(t, "body"))
   set enum(indent: 0pt, body-indent: 0.6em, spacing: leading(t, "body"))
   show raw: set text(font: t.mono, size: t.size.small * 1.05, top-edge: "cap-height", bottom-edge: "baseline")
+  set raw(theme: code-theme(t))
   body
 }
 

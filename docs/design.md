@@ -26,6 +26,8 @@ The library turns these ideas into rules every template follows:
 - **Captions:** "Figure 1" in bold, the text in grey, in the small size; in
   reports and theses they stand in the margin column.
 - **Colour:** black and grey, plus a single accent colour (red by default).
+  Code follows the same rule: comments grey, keywords bold, strings and
+  numbers in the accent colour, everything else black.
 - **Margins:** deliberately asymmetric, wider on the left.
 - **Lines:** three weights only, hair (grey), regular and heavy. A heavy
   rule in the accent colour opens every document, above its title (the
