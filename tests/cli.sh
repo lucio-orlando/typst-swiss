@@ -142,11 +142,15 @@ todo_doc ', status: "final", todos: "hide"'
 run build todos --root /;                expect_ok "final with todos: hide builds"
 run build cv;                            check "no todo note without todos" '! printf "%s" "$OUT" | grep -q "todo"'
 
+# chapter-pagebreak: every chapter on a new page.
+printf '#import "%s/lib.typ": *\n#show: report.with(title: "T", title-page: false, toc: false, chapter-pagebreak: true)\n= A\nText\n= B\nText\n' "$REPO" > "$TMP/chapters.typ"
+OUT="$(typst eval --root / --font-path "$REPO/fonts" 'query(heading).map(h => h.location().page())' --in "$TMP/chapters.typ" 2>&1)"; CODE=$?
+check "chapter-pagebreak starts chapters on new pages" '[ "$OUT" = "[1,2]" ]'
+
 # Generated lists are left out while empty: no heading, no page.
 printf '#import "%s/lib.typ": *\n#show: report.with(title: "T", title-page: false, toc: false, index: true, glossary: (:), symbols: ())\n= A\nText\n' "$REPO" > "$TMP/empty.typ"
-OUT="$(typst query --root / --font-path "$REPO/fonts" "$TMP/empty.typ" heading --field body --one 2>&1)"; CODE=$?
-expect_ok "empty lists leave no heading"
-check "the only heading is the chapter" 'printf "%s" "$OUT" | grep -q "\"A\""'
+OUT="$(typst eval --root / --font-path "$REPO/fonts" 'query(heading).map(h => h.body.text)' --in "$TMP/empty.typ" 2>&1)"; CODE=$?
+check "empty lists leave no heading" '[ "$OUT" = "[\"A\"]" ]'
 
 echo "edit"
 run edit notes.txt;            expect_fail "edit refuses other file types"

@@ -9,6 +9,8 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `chapter-pagebreak: true` in the report starts every chapter on a new
+  page again; the long-form heading layout had swallowed it.
 - **Look** (thesis): chapter openings and section rules keep their
   spacing next to a margin column (it was lost in one- and two-sided
   layouts), and the space after a chapter title is rounded up to whole

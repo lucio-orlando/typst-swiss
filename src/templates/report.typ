@@ -224,10 +224,6 @@
       who: "report", kind: "header")),
     footer: running-footer(t, slots(footer, footer-slots(t), who: "report", keep: "right")),
   )
-  show heading.where(level: 1): it => {
-    if chapter-pagebreak { pagebreak(weak: true) }
-    it
-  }
   show: content-rules.with(t, equations: equation-numbering)
   show: longform.with(t, (
     hang: hang,
@@ -245,6 +241,11 @@
     abbreviations: abbreviations,
     glossary: glossary,
   ))
+  // After longform, whose heading layout does not show `it` again.
+  show heading.where(level: 1): it => {
+    if chapter-pagebreak { pagebreak(weak: true) }
+    it
+  }
 
   // ---- Front matter
   if title-page {
