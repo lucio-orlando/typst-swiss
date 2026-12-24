@@ -21,6 +21,27 @@
 /// `check-flags("report", (toc: toc, two-sided: two-sided))`.
 #let check-flags(who, flags) = for (name, value) in flags { one-of(who, name, value, (true, false)) }
 
+/// The colour a `fill` or `color` setting names: a token colour ("accent",
+/// "ink", "gray", "rule", "tint"), a name from the palette, or one of those
+/// colours as a value (t.accent). Any other colour only with strict: false.
+#let colour-of(t, who, name, value) = {
+  let named = (accent: t.accent, ink: t.ink, gray: t.gray, rule: t.rule, tint: t.tint) + t.palette
+  let names = named.keys().map(repr)
+  let list = names.slice(0, -1).join(", ") + " or " + names.last()
+  if type(value) == str {
+    if value not in named { panic(who + ": " + name + " must be " + list + ", got " + repr(value)) }
+    named.at(value)
+  } else if type(value) == color {
+    if value not in named.values() and t.strict {
+      panic(who + ": " + name + " must be a colour of the tokens, " + list + ", got " + repr(value)
+        + "; add more colours with tokens: (strict: false, palette: (name: rgb(..)))")
+    }
+    value
+  } else {
+    panic(who + ": " + name + " must be " + list + ", got " + repr(value))
+  }
+}
+
 /// A list setting as an array: none gives (), one name or text gives
 /// (it,), an array stays; anything else stops with an example.
 #let as-list(who, name, value) = {
@@ -47,8 +68,12 @@
 /// Text in one of the four token sizes, with matching leading.
 /// - key: "small" | "body" | "large" | "display"
 /// - weight: "regular" (default) | "bold"
+/// - fill: auto (default, ink) | "accent" | "gray" | … a colour name of the
+///   tokens or the palette
 #let type-size(key, weight: "regular", fill: auto, body) = context {
-  type-size-with(theme.get(), key, weight: weight, fill: fill, body)
+  let t = theme.get()
+  let c = if fill == auto { auto } else { colour-of(t, "type-size", "fill", fill) }
+  type-size-with(t, key, weight: weight, fill: c, body)
 }
 
 /// Small grey text, e.g. for meta labels.
@@ -82,9 +107,13 @@
 
 /// Full-width horizontal rule, in a weight from the tokens.
 /// - strength: "regular" (default) | "hair" | "heavy". hair is grey
+/// - color: auto (default: rule for hair, ink otherwise) | "accent" | … a
+///   colour name of the tokens or the palette
 /// - above, below: space around the rule
 #let hrule(strength: "regular", color: auto, above: 0pt, below: 0pt) = context {
-  hrule-with(theme.get(), strength: strength, color: color, above: above, below: below)
+  let t = theme.get()
+  let c = if color == auto { auto } else { colour-of(t, "hrule", "color", color) }
+  hrule-with(t, strength: strength, color: c, above: above, below: below)
 }
 
 // ---- Label / content rows -------------------------------------------------
@@ -359,9 +388,12 @@
 ///   A bold label in the accent colour, in the document
 ///   language; note, tip and example take the regular bar, important and
 ///   warning the heavy one. No icons, no colour per type
+/// - fill: auto (default, tint) | none | "accent" | … a colour name of the
+///   tokens or the palette
 #let callout(title: none, type: none, fill: auto, body) = context {
   let t = theme.get()
   one-of("callout", "type", type, (none, "note", "tip", "warning", "important", "example"))
+  let fill = if fill in (auto, none) { fill } else { colour-of(t, "callout", "fill", fill) }
   let bar = if type in ("note", "tip", "example") { t.stroke.regular } else { t.stroke.heavy }
   let label = if type != none { text(weight: "bold", fill: t.accent, str-for(t, "callout-" + type)) }
   let head = (label, if title != none { text(weight: "bold", title) }).filter(x => x != none)
@@ -381,8 +413,11 @@
 
 /// Key figure: a large number with a short label underneath.
 ///   #stat("87 %", [of readers preferred the grid layout])
+/// - fill: auto (default, accent) | "ink" | … a colour name of the tokens or
+///   the palette
 #let stat(value, label, fill: auto) = context {
   let t = theme.get()
+  let fill = if fill == auto { auto } else { colour-of(t, "stat", "fill", fill) }
   block(breakable: false, below: u(t, 2), {
     set text(hyphenate: false)
     stack(spacing: u(t, 0.75),

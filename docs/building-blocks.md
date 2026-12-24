@@ -22,13 +22,13 @@ with its own inset, such as a callout, the row divides the box's width.
 | `columns-from(4, to: 12)[..]` | restrict content to columns 4–12 |
 | `label-row[Label][Content]` | label in 1–3, content in 4–12 (`split`, `label-style: "bold" \| "muted" \| "accent" \| "plain"`) |
 | `meta-list(("City", [Zurich]), ..)` | several compact label rows |
-| `hrule(strength: "hair" \| "regular" \| "heavy")` | full-width rule |
-| `callout(title: .., type: ..)[..]` | box with an accent bar; `type: "note" \| "tip" \| "example"` (regular bar) or `"important" \| "warning"` (heavy bar) adds a bold label in the document language |
-| `stat("48", [label])` | key figure: large accent number with a label |
+| `hrule(strength: "hair" \| "regular" \| "heavy")` | full-width rule; `color: "accent"` and the other [colour names](look.md#colours-by-name) |
+| `callout(title: .., type: ..)[..]` | box with an accent bar; `type: "note" \| "tip" \| "example"` (regular bar) or `"important" \| "warning"` (heavy bar) adds a bold label in the document language; `fill: none` drops the tint |
+| `stat("48", [label])` | key figure: large accent number with a label; `fill: "ink"` for a black one |
 | `split(6)[a][b]` | two columns: 6 grid columns, then the rest |
 | `sidenote[..]`, `margin-note[..]`, `todo[..]`, `wide[..]`, `abbr("KEY")`, `term("Term")`, `index("Term")`, `part[..]`, `landscape-page[..]` | long-form helpers (`report`, `thesis`), [below](#long-form-helpers) |
 | `exercise`, `solution`, `blank`, `choice`, `lines(n)`, `squares(h)` | worksheet helpers |
-| `type-size("large")[..]` | text in one of the four token sizes |
+| `type-size("large")[..]` | text in one of the four token sizes; `fill: "gray"` sets its colour |
 | `muted[..]`, `accent[..]`, `marker()`, `tag-line(("a", "b"))` | small highlights |
 | `vu(2)` | vertical space of 2u |
 | `cv-section`, `cv-entry` | CV sections by hand |

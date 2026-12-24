@@ -2,7 +2,7 @@
 
 # Colour, type and spacing
 
-<!-- search: colour, color, accent, font, typeface, size, bigger text, margins, tokens, design, brand colour, line weight -->
+<!-- search: colour, color, accent, palette, more colours, fill, font, typeface, size, bigger text, margins, tokens, design, brand colour, line weight -->
 
 Two settings work the same in every template:
 
@@ -66,6 +66,7 @@ as *tokens*. Change a token and every element that uses it follows.
 | `pitch` | `(small: 0.875, body: 1, large: 1.5, display: 2.75)` | line pitch per size, in u |
 | `ink` / `gray` / `rule` / `tint` | `#111111` / `#6e6e6e` / `#c4c4c4` / `#f2f2f2` | text, secondary text, rules, fills |
 | `accent` | `#e2001a` (red) | the one accent colour |
+| `palette` | `(:)` | more colours by name, e.g. `(navy: rgb("#1d3a6e"))`; only with `strict: false` |
 | `lang` / `region` | `"en"` / `none` | language: hyphenation, quotes, generated labels (`en`, `de`, `fr`, `it`) |
 | `hyphenate` | `true` | hyphenation in ragged-right text |
 | `stroke` | `(hair: 0.5pt, regular: 0.75pt, heavy: 2pt)` | the three line weights; every rule and table line uses one |
@@ -84,6 +85,28 @@ other than 12 columns or a misspelt token stop the build with a message
 that says what to change. To break a rule on purpose, add `strict: false`
 to the tokens.
 
+### Colours by name
+
+`callout`, `stat`, `hrule` and `type-size` take their colour by name, so a
+document stays with the colours of its tokens:
+
+```typst
+#stat("48", [participants], fill: "ink")
+#hrule(color: "accent")
+#type-size("large", fill: "gray")[…]
+#callout(fill: none)[…]   // no tint behind the text
+```
+
+The names are `"accent"`, `"ink"`, `"gray"`, `"rule"` and `"tint"`. A
+colour of its own (`rgb("#00ff00")`) stops the build. More than one
+accent breaks the design on purpose: name the colours in a palette and
+add `strict: false`:
+
+```typst
+#show: report.with(tokens: (strict: false, palette: (navy: rgb("#1d3a6e"))))
+#stat("12", [new members], fill: "navy")
+```
+
 ## See the grid
 
 Every template draws the 12 columns and the baseline grid when it is built
@@ -95,9 +118,7 @@ swiss watch --open --input swiss-grid=true
 ```
 
 In the free document `swiss` it is also an option: `show-grid: true`.
-
-Without touching the file, every template draws the grid when it is
-compiled with an input, which is what the Grid button in `swiss ui` does:
+With Typst on its own, the input is the same:
 
 ```sh
 typst compile --input swiss-grid=true main.typ grid.pdf

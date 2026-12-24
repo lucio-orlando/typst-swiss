@@ -35,6 +35,10 @@
   rule: rgb("#c4c4c4"),
   tint: rgb("#f2f2f2"),
   accent: rgb("#e2001a"),
+  // More colours by name, e.g. (green: rgb("#007a5e")), for the `fill` and
+  // `color` of callout, stat, hrule and type-size. Beyond the one accent,
+  // so only with strict: false.
+  palette: (:),
 
   // Rule weights: every line in the documents uses one of these three.
   stroke: (hair: 0.5pt, regular: 0.75pt, heavy: 2pt),
@@ -147,6 +151,9 @@
       fail(key + " must be " + allowed.map(repr).join(" or ") + ", got " + repr(t.at(key)))
     }
   }
+  if t.palette.len() > 0 {
+    fail("one accent colour only; the palette adds " + t.palette.keys().map(repr).join(", "))
+  }
   t
 }
 
@@ -163,6 +170,13 @@
   kind("cap", t.cap, (int, float), "a number, e.g. 0.727")
   for key in ("ink", "gray", "rule", "tint", "accent") {
     kind(key, t.at(key), (color,), "a colour, e.g. rgb(\"#e2001a\")")
+  }
+  kind("palette", t.palette, (dictionary,), "a dictionary, e.g. (green: rgb(\"#007a5e\"))")
+  for (k, v) in t.palette {
+    kind("palette." + k, v, (color,), "a colour, e.g. rgb(\"#007a5e\")")
+    if k in ("ink", "gray", "rule", "tint", "accent") {
+      panic("tokens: palette." + k + " is a token colour already; give the colour another name")
+    }
   }
   for key in ("font", "mono", "math") { kind(key, t.at(key), (str, array), "a font name, e.g. (\"Inter\",)") }
   for (key, kinds, example, whole) in (

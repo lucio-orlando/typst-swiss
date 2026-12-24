@@ -9,6 +9,14 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `callout(fill:)`, `stat(fill:)`, `hrule(color:)` and `type-size(fill:)`
+  take a colour name of the tokens: `"accent"`, `"ink"`, `"gray"`, `"rule"`
+  or `"tint"`; the token colours as values (`t.accent`) still work, and
+  `callout(fill: none)` draws no tint. Any other colour stops the build,
+  unless the tokens have `strict: false`.
+- New token `palette`: more colours by name, e.g.
+  `palette: (navy: rgb("#1d3a6e"))`, for the settings above. More than one
+  accent breaks the design, so it needs `strict: false`.
 - New setting `sidebar-gap` (cv, onepager): the empty grid columns between
   the sidebar and the text, 0, 1 or 2. `sidebar-columns` now means the same
   in both templates: the sidebar's columns including that gap. The defaults

@@ -369,6 +369,10 @@ bad "letter window-geometry"   'letter.with(window-geometry: (lft: 10mm))'
 bad "hrule strength"           'swiss.with(title: "T"); #hrule(strength: "thin")'
 bad "label-row style"          'swiss.with(title: "T"); #label-row(label-style: "grey")[a][b]'
 bad "bibliography as string"  'report.with(title: "T", bibliography: "refs.bib")'; expect_out "asks for path()" 'path("refs.bib")'
+bad "colour name"           'body => stat("1", [x], fill: "green")'; expect_out "lists the colour names" '"accent", "ink", "gray", "rule" or "tint"'
+bad "free colour"           'body => hrule(color: rgb("#00ff00"))'; expect_out "points to the palette" 'palette: (name: rgb'
+bad "palette needs strict"  'swiss.with(title: "T", tokens: (palette: (navy: rgb("#1d3a6e"))))'; expect_out "names the palette" 'the palette adds "navy"'
+bad "palette name clash"    'swiss.with(title: "T", tokens: (strict: false, palette: (accent: blue)))'
 bad "contact entry"            'letter.with(sender: (name: "X", contact: ((label: "Phone"),)))'
 
 echo "dossier"
