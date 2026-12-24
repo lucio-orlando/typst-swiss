@@ -51,6 +51,9 @@ expect_ok()   { if [ "$CODE" -eq 0 ]; then ok "$1"; else no "$1 (exit $CODE)"; f
 expect_fail() { if [ "$CODE" -ne 0 ]; then ok "$1"; else no "$1 (expected failure)"; fi; }
 expect_out()  { case "$OUT" in *"$2"*) ok "$1" ;; *) no "$1 (missing: $2)" ;; esac; }
 check()       { if eval "$2"; then ok "$1"; else no "$1"; fi; }
+# typst output without its progress lines when it fetches a package (the
+# QR code's tiaoma on a fresh machine): they are no warning.
+no_downloads() { printf '%s\n' "$1" | tr '\r' '\n' | grep -v -e '^downloading @' -e 'ETA:' -e '^[[:space:]]*$'; }
 
 echo "help and errors"
 run;                    expect_ok "no arguments shows help";        expect_out "help lists new" "swiss new"
@@ -224,7 +227,7 @@ for f in "$REPO"/tests/options/*.typ; do
     if [ "$mode" = default ]; then set -- ; else set -- --input "swiss-mode=$mode"; name="$name ($mode)"; fi
     OUT="$(typst compile --root "$REPO" --font-path "$REPO/fonts" "$@" "$f" "$TMP/options.pdf" 2>&1)"; CODE=$?
     expect_ok "options: $name"
-    check "options: $name has no warnings" '[ -z "$OUT" ]'
+    check "options: $name has no warnings" '[ -z "$(no_downloads "$OUT")" ]'
   done
 done
 # Reading order as text extraction (application tracking systems) sees it:
