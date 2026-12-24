@@ -1,5 +1,5 @@
 // swiss:summary — two-column exam summary
-#import "@local/swiss:0.3.0": *
+#import "@local/swiss:0.4.0": *
 
 #show: summary.with(
   title: "Subject",

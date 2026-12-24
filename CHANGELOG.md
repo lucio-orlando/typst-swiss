@@ -1,13 +1,17 @@
 # Changelog
 
-Every release is a git tag (`v0.3.0`) and, after `swiss install`, a frozen
-package `@local/swiss:0.3.0`: a document keeps the look of the release in
+Every release is a git tag (`v0.4.0`) and, after `swiss install`, a frozen
+package `@local/swiss:0.4.0`: a document keeps the look of the release in
 its import line. To move a document to a newer release, run
 `swiss upgrade` in its folder: it changes that line and shows which pages
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
-## Unreleased
+## 0.4.0 — 2026-12-24
+
+A place to declare AI tools, no forgotten todos, code in the document's own
+colours, no empty lists, the old setting names retired, and the package
+ready for Typst Universe.
 
 - **Look** (report, thesis): `figures-list` and `tables-list` leave a list
   out while the document has no figures or tables, instead of printing its
