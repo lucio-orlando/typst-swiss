@@ -47,7 +47,7 @@ whose structure fits.
 
 | CV | Application | Letter | Report | Thesis | Summary |
 |---|---|---|---|---|---|
-| [![CV: name, profile and experience on the grid](cv-1.png)](templates/cv.md) | [![job application: the contents page](dossier-2.png)](templates/dossier.md) | [![letter for a right window envelope](letter-1.png)](templates/letter.md) | [![report: title page](report-1.png)](templates/report.md) | [![thesis: a chapter opening](thesis-5.png)](templates/thesis.md) | [![exam summary: dense columns on one page](summary-1.png)](templates/summary.md) |
+| [![CV: name, profile and experience on the grid](cv-1.png)](templates/cv.md) | [![job application: the contents page](dossier-2.png)](templates/dossier.md) | [![letter for a right window envelope](letter-1.png)](templates/letter.md) | [![report: title page](report-1.png)](templates/report.md) | [![thesis: a chapter opening](thesis-11.png)](templates/thesis.md) | [![exam summary: dense columns on one page](summary-1.png)](templates/summary.md) |
 
 | Slides | Poster | One-pager | Worksheet | Free layout |
 |---|---|---|---|---|

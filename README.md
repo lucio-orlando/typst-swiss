@@ -97,7 +97,7 @@ language you set.
 
 | Thesis | | | Poster | One-pager | Worksheet |
 |---|---|---|---|---|---|
-| ![thesis: title page](docs/thesis-1.png) | ![thesis: a chapter opening](docs/thesis-5.png) | ![thesis: notes in the margin column](docs/thesis-7.png) | ![A1 poster](docs/poster-1.png) | ![one-pager: key figures beside the text](docs/onepager-1.png) | ![worksheet with exercises and answer space](docs/worksheet-1.png) |
+| ![thesis: title page](docs/thesis-1.png) | ![thesis: a chapter opening](docs/thesis-11.png) | ![thesis: notes in the margin column](docs/thesis-14.png) | ![A1 poster](docs/poster-1.png) | ![one-pager: key figures beside the text](docs/onepager-1.png) | ![worksheet with exercises and answer space](docs/worksheet-1.png) |
 
 | Application dossier | | |
 |---|---|---|

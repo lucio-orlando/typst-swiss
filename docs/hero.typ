@@ -28,9 +28,9 @@
 
 // Column 1: a report, framed by thesis pages.
 #let y1 = edge
-#sheet("thesis", 1, above(y1), page: 7)
+#sheet("thesis", 1, above(y1), page: 14)
 #sheet("report", 1, y1)
-#sheet("thesis", 1, below(y1), page: 5)
+#sheet("thesis", 1, below(y1), page: 11)
 
 // Column 2: the CV, a summary above, a free layout below.
 #let y2 = 40mm
