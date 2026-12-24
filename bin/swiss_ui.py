@@ -229,6 +229,17 @@ _PLAIN_BAD = re.compile(
     r"|^0[xo]|^[-+]?\.(?:inf|nan)$|^\d{4}-\d\d-\d\d", re.I)
 
 
+# line breaks YAML knows besides \n: in a value they are written as escapes
+_BREAKS = "\x85\u2028\u2029\ufeff"
+
+
+def _quoted(s: str) -> str:
+    out = json.dumps(s, ensure_ascii=False)
+    for c in _BREAKS:
+        out = out.replace(c, "\\u%04x" % ord(c))
+    return out
+
+
 def yaml_scalar(v) -> str:
     if v is None:
         return ""
@@ -237,14 +248,17 @@ def yaml_scalar(v) -> str:
     if isinstance(v, (int, float)):
         return repr(v)
     s = str(v)
-    if _PLAIN_BAD.search(s) or any(ord(c) < 32 for c in s):
-        return json.dumps(s, ensure_ascii=False)
+    if _PLAIN_BAD.search(s) or any(ord(c) < 32 or c in _BREAKS for c in s):
+        return _quoted(s)
     return s
 
 
 def _yaml_value(v, indent: int) -> str:
     """Text after 'key:' or '- ' for a scalar, or None for a nested block."""
-    if isinstance(v, str) and "\n" in v:
+    # a block scalar keeps the text as it reads, where YAML can hold it exactly
+    if isinstance(v, str) and "\n" in v and not v.startswith((" ", "\t")) \
+            and not v.endswith("\n\n") \
+            and not any((ord(c) < 32 and c not in "\n\t") or c in _BREAKS for c in v):
         pad = " " * (indent + 2)
         body = "\n".join((pad + line) if line else "" for line in v.rstrip("\n").split("\n"))
         return " |-\n" + body if not v.endswith("\n") else " |\n" + body
@@ -347,15 +361,19 @@ class Session:
     def rel(self, path: str) -> str:
         return os.path.relpath(path, self.dir)
 
-    def files(self):
-        out = []
+    def _walk(self, suffixes):
+        """The files with these endings, two folders deep, hidden ones left out."""
         for root, dirs, names in os.walk(self.dir):
             dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d != "node_modules")
             if os.path.relpath(root, self.dir).count(os.sep) >= 2:
                 dirs[:] = []
             for n in sorted(names):
-                if n.endswith(EDITABLE) and not n.startswith(".") and self.inside(os.path.join(root, n)):
-                    out.append(self.rel(os.path.join(root, n)))
+                p = os.path.join(root, n)
+                if n.endswith(suffixes) and not n.startswith(".") and self.inside(p):
+                    yield p
+
+    def files(self):
+        out = [self.rel(p) for p in self._walk(EDITABLE)]
         main = self.rel(self.main) if self.main else None
         return sorted(out, key=lambda f: (f != main, not f.endswith(".typ"), f))
 
@@ -367,16 +385,15 @@ class Session:
             return "0"
 
     def _signature(self):
-        sig = []
-        for root, dirs, names in os.walk(self.dir):
-            dirs[:] = [d for d in dirs if not d.startswith(".")]
-            if os.path.relpath(root, self.dir).count(os.sep) >= 2:
-                dirs[:] = []
-            for n in names:
-                p = os.path.join(root, n)
-                if n.endswith(WATCHED) and self.inside(p):
-                    sig.append((p, self.mtime(p)))
-        return tuple(sorted(sig))
+        return tuple((p, self.mtime(p)) for p in self._walk(WATCHED))
+
+    def editable(self, rel, kinds=EDITABLE):
+        """The path of a file the editor lists; anything else is refused."""
+        path = self.resolve(rel)
+        known = {os.path.realpath(os.path.join(self.dir, f)) for f in self.files()}
+        if not path.endswith(kinds) or (path not in known and path != self.main):
+            raise PermissionError("not a file of this document: %s" % rel)
+        return path
 
     # ---- document model -------------------------------------------------------
     def data_file(self, src: str):
@@ -399,7 +416,7 @@ class Session:
         return json.loads(p.stdout)
 
     def document(self, rel=None):
-        path = self.resolve(rel) if rel else self.main
+        path = self.editable(rel) if rel else self.main
         if path is None:
             return {"file": None}
         with open(path, encoding="utf-8") as f:
@@ -429,31 +446,35 @@ class Session:
         return out
 
     def save(self, rel, mtime, args, body):
-        path = self.resolve(rel)
+        path = self.editable(rel)
         with self.lock:
             if mtime and self.mtime(path) != str(mtime):
                 raise FileExistsError("%s was changed outside swiss ui" % rel)
             with open(path, encoding="utf-8") as f:
                 src = f.read()
-            if path.endswith(".typ") and (args or body is not None):
-                call = find_show(src, self.templates)
-                if call is not None:
-                    for name, value in (args or {}).items():
-                        if not re.fullmatch(IDENT, name):
-                            raise ValueError("bad setting name %r" % name)
-                        src = set_arg(src, self.templates, name, value)
-                    call = find_show(src, self.templates)
-                    if body is not None:
-                        src = src[:call.end] + body
-                elif body is not None:
+            call = find_show(src, self.templates) if path.endswith(".typ") else None
+            if call is None:
+                # no template call: the body is the whole file
+                if args:
+                    raise ValueError("the #show: line of %s cannot be read; fix it in the text" % rel)
+                if body is not None:
                     src = body
-            elif body is not None:
-                src = body
+            else:
+                for name, value in (args or {}).items():
+                    if not re.fullmatch(IDENT, name):
+                        raise ValueError("bad setting name %r" % name)
+                    src = set_arg(src, self.templates, name, value)
+                    call = find_show(src, self.templates)
+                    if call is None:
+                        # the value left a bracket or a quote open
+                        raise ValueError("%s: a bracket or a quote is not closed" % name)
+                if body is not None:
+                    src = src[:call.end] + body
             _write(path, src)
             return self.mtime(path)
 
     def save_data(self, rel, mtime, value):
-        path = self.resolve(rel)
+        path = self.editable(rel, (".yaml", ".yml"))
         with self.lock:
             if mtime and self.mtime(path) != str(mtime):
                 raise FileExistsError("%s was changed outside swiss ui" % rel)
@@ -492,12 +513,16 @@ class Session:
                     # typst would write through the link into another file
                     out, ok = ("error: %s is a link to another file; delete it, the PDF is written there"
                                % os.path.basename(pdf)), False
-                elif ok and (force and not grid_only or doc_sig != self.pdf_signature
+                elif ok and ((force and not grid_only) or doc_sig != self.pdf_signature
                              or not os.path.exists(pdf)):
                     # the PDF never shows the preview grid, so switching it skips this
-                    subprocess.run(base + [self.main], capture_output=True, text=True,
-                                   timeout=120, cwd=self.dir)
-                    self.pdf_signature = doc_sig
+                    q = subprocess.run(base + [self.main], capture_output=True, text=True,
+                                       timeout=120, cwd=self.dir)
+                    if q.returncode == 0:
+                        self.pdf_signature = doc_sig
+                    else:
+                        out = out + "\n" + (q.stderr or "error: the PDF could not be written")
+                        ok = False
             except FileNotFoundError:
                 out, ok = "error: typst not found", False
             except subprocess.TimeoutExpired:
@@ -530,6 +555,10 @@ class Session:
 
     # ---- new document -------------------------------------------------------------
     def create(self, template, folder):
+        with self.lock:
+            return self._create(template, folder)
+
+    def _create(self, template, folder):
         if self.main is not None:
             raise ValueError("this folder already has a document")
         if template not in [n for n, _ in scaffolds(self.lib.repo)]:
@@ -721,6 +750,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self._route("POST")
 
     def _route(self, method):
+        try:
+            self._dispatch(method)
+        except Exception as e:  # the last line: every request gets an answer
+            sys.stderr.write("swiss ui: %s: %s\n" % (type(e).__name__, e))
+            try:
+                self._error(500, "internal error (%s)" % type(e).__name__)
+            except OSError:
+                pass
+
+    def _dispatch(self, method):
         if not self._host_ok():
             return self._error(403, "bad host")
         url = urllib.parse.urlparse(self.path)
@@ -736,7 +775,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._static(os.path.join(self.repo, "docs"), path[7:])
         if not path.startswith("/api/"):
             return self._error(404, "not found")
-        if not secrets.compare_digest(self.headers.get("X-Swiss-Token", ""), self.token):
+        given = self.headers.get("X-Swiss-Token", "").encode("utf-8", "replace")
+        if not secrets.compare_digest(given, self.token.encode()):
             return self._error(403, "missing token")
         s = self.session
         try:
@@ -786,18 +826,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if method == "POST" and path == "/api/upload":
                 name = os.path.basename(q.get("name", "")).strip()
                 name = re.sub(r"[^\w.\- ]", "_", name).lstrip(".") or "file"
-                data = self.rfile.read(self._length(50 * 1024 * 1024, "file"))
-                stem, ext = os.path.splitext(name)
-                target, i = s.resolve(name), 2
-                while os.path.exists(target):
-                    with open(target, "rb") as f:
-                        if f.read() == data:
-                            break  # same file already there
-                    target = s.resolve("%s-%d%s" % (stem, i, ext))
-                    i += 1
-                with open(target, "wb") as f:
-                    f.write(data)
-                return self._send(200, {"name": s.rel(target)})
+                n = self._length(50 * 1024 * 1024, "file")
+                data = self.rfile.read(n)
+                if len(data) != n:
+                    raise ValueError("the upload was cut off")
+                return self._send(200, {"name": s.rel(_store(s, name, data))})
             if method == "POST" and path == "/api/open":
                 if s.main is None:
                     raise ValueError("no document yet")
@@ -806,19 +839,47 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise ValueError("no PDF yet: fix the errors first")
                 opener = "open" if sys.platform == "darwin" else "xdg-open"
                 subprocess.Popen([opener, pdf], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                return self._send(200, {"ok": True})
+                return self._send(200, {"ok": True, "pdf": os.path.basename(pdf)})
             if method == "POST" and path == "/api/new":
                 b = self._json_body()
-                main = s.create(b.get("template", ""), (b.get("folder") or "").strip())
+                template, folder = b.get("template", ""), b.get("folder") or ""
+                if not isinstance(template, str) or not isinstance(folder, str):
+                    raise ValueError("template and folder expected as text")
+                main = s.create(template, folder.strip())
                 return self._send(200, {"main": main, "dir": s.dir})
             return self._error(404, "unknown api")
         except FileExistsError as e:
             return self._error(409, str(e))
         except (PermissionError, FileNotFoundError) as e:
             return self._error(404, str(e))
+        except IsADirectoryError as e:
+            return self._error(400, "%s is a folder" % os.path.basename(e.filename or ""))
+        except OSError as e:
+            return self._error(400, e.strerror or str(e))
         except (ValueError, KeyError, TypeError, UnicodeDecodeError, json.JSONDecodeError,
-                subprocess.SubprocessError) as e:
+                RecursionError, subprocess.SubprocessError) as e:
             return self._error(400, str(e))
+
+
+def _store(session, name, data):
+    """Write an upload under a free name; the same file already there is reused."""
+    stem, ext = os.path.splitext(name)
+    target, i = session.resolve(name), 2
+    while True:
+        if os.path.isfile(target):
+            with open(target, "rb") as f:
+                if f.read() == data:
+                    return target
+        elif not os.path.lexists(target):
+            try:
+                # O_EXCL: a second upload of the same name cannot overwrite this one
+                fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+            except FileExistsError:
+                continue
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
+            return target
+        target, i = session.resolve("%s-%d%s" % (stem, i, ext)), i + 1
 
 
 def serve(session, repo, port=0, quiet=True):
@@ -845,7 +906,7 @@ def main(argv=None):
 
     target = os.path.abspath(os.path.expanduser(args.target))
     if not os.path.exists(target):
-        if target.endswith(".typ") and os.path.isdir(os.path.dirname(target)):
+        if target.endswith(".typ"):
             ap.error("%s does not exist" % args.target)
         os.makedirs(target)
     lib = se.Library(args.repo)
@@ -855,6 +916,7 @@ def main(argv=None):
         httpd, url, _ = serve(session, args.repo, args.port, quiet=True)
     except OSError as e:
         print("swiss ui: cannot listen on port %d: %s" % (args.port, e.strerror), file=sys.stderr)
+        session.close()
         return 1
     what = session.rel(session.main) if session.main else "new document"
     print("swiss ui: %s in %s" % (what, session.dir))

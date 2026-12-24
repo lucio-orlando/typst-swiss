@@ -263,39 +263,69 @@ function changed() {
   S.saveTimer = setTimeout(save, 500);
 }
 
-async function save() {
+// Saves the open file; while a save runs, a second call waits for it.
+// Resolves to false when the change could not be saved.
+function save() {
   clearTimeout(S.saveTimer);
-  if (S.saving) { S.again = true; return; }
-  if (!isDirty() || S.conflict) return;
+  if (S.inflight) { S.again = true; return S.inflight; }
+  if (!isDirty() || S.conflict) return Promise.resolve(true);
+  S.inflight = saveNow().finally(() => { S.inflight = null; });
+  return S.inflight;
+}
+
+// Saves until nothing is left to save: before another file is opened.
+async function flush() {
+  while ((S.inflight || isDirty()) && !S.conflict) if (!(await save())) return false;
+  return true;
+}
+
+async function saveNow() {
+  const doc = S.doc;  // the answers belong to this file, even if another one is open by then
+  let failed = false;
   S.saving = true;
   setStatus("Saving…", "busy");
   try {
     if (S.dataDirty) {
       S.dataDirty = false;
-      const d = S.doc.data;
-      const r = await api("/api/data", { json: { file: d.file, mtime: d.mtime, value: d.value } });
+      const d = doc.data;
+      let r;
+      try { r = await api("/api/data", { json: { file: d.file, mtime: d.mtime, value: d.value } }); }
+      catch (e) { if (S.doc === doc) S.dataDirty = true; throw e; }
       d.mtime = r.mtime;
-      showBuild(r.build);
+      if (S.doc === doc) showBuild(r.build);
     }
     if (S.dirtyArgs.size || S.bodyDirty) {
-      const args = {};
-      for (const n of S.dirtyArgs) args[n] = S.args[n] === undefined ? null : S.args[n];
+      const names = [...S.dirtyArgs], args = {};
+      for (const n of names) args[n] = S.args[n] === undefined ? null : S.args[n];
       const body = S.bodyDirty ? $("#body").value : null;
       S.dirtyArgs.clear();
       S.bodyDirty = false;
-      const r = await api("/api/save", { json: { file: S.doc.file, mtime: S.doc.mtime, args, body } });
-      S.doc.mtime = r.mtime;
-      if (body !== null) S.doc.body = body;
-      for (const [k, v] of Object.entries(r.args || {})) if (!S.dirtyArgs.has(k)) S.args[k] = v;
-      showBuild(r.build);
+      let r;
+      try { r = await api("/api/save", { json: { file: doc.file, mtime: doc.mtime, args, body } }); }
+      catch (e) {
+        // keep the change, so the next edit or ⌘S sends it again
+        if (S.doc === doc) { names.forEach((n) => S.dirtyArgs.add(n)); if (body !== null) S.bodyDirty = true; }
+        throw e;
+      }
+      doc.mtime = r.mtime;
+      if (body !== null) doc.body = body;
+      if (S.doc === doc) {
+        for (const [k, v] of Object.entries(r.args || {})) if (!S.dirtyArgs.has(k)) S.args[k] = v;
+        showBuild(r.build);
+      }
     }
   } catch (e) {
-    if (e.status === 409) conflict();
+    failed = true;
+    if (S.doc !== doc) { /* that file is closed; its error no longer applies */ }
+    else if (e.status === 409) conflict();
     else setStatus("Not saved — " + e.message, "error");
   } finally {
     S.saving = false;
-    if ((S.again || isDirty()) && !S.conflict) { S.again = false; S.saveTimer = setTimeout(save, 100); }
+    // after a failure, wait for the next edit instead of retrying in a loop
+    if (!failed && (S.again || isDirty()) && !S.conflict) S.saveTimer = setTimeout(save, 100);
+    S.again = false;
   }
+  return !failed;
 }
 
 function conflict() {
@@ -309,6 +339,7 @@ async function poll() {
   if (!S.doc || S.saving || document.hidden) return;
   try {
     const mt = await api("/api/mtimes");
+    if (S.saving) return;  // a save started meanwhile: its mtimes are not in this answer
     const mine = S.doc.file in mt && mt[S.doc.file] !== S.doc.mtime;
     const data = S.doc.data && S.doc.data.file in mt && mt[S.doc.data.file] !== S.doc.data.mtime;
     if (!S.conflict && (mine || data)) {
@@ -355,7 +386,7 @@ async function loadPages(version, count) {
   S.pagesVersion = version;
   const urls = await Promise.all(Array.from({ length: count }, (_, i) =>
     // the token makes the address unique per server, so no cache mixes servers up
-    api("/api/page?v=" + version + "&n=" + (i + 1) + "&s=" + TOKEN.slice(0, 8), { raw: true })
+    api("/api/page?v=" + version + "&n=" + (i + 1), { raw: true })
       .then((r) => (r.ok ? r.blob() : null))
       .then((b) => (b ? URL.createObjectURL(b) : null))));
   if (version !== S.pagesVersion) { urls.forEach((u) => u && URL.revokeObjectURL(u)); return; }
@@ -1444,7 +1475,9 @@ function insertText(text) {
   bodyChanged();
 }
 
-const figure = (name) => '\n#figure(\n  image("' + name + '", width: 100%),\n  caption: [\u0000],\n)\n';
+// Uploads land in the document folder; Typst finds a path from the file it is written in.
+const fromDoc = (name) => "../".repeat(S.doc.file.split("/").length - 1) + name;
+const figure = (name) => '\n#figure(\n  image("' + fromDoc(name) + '", width: 100%),\n  caption: [\u0000],\n)\n';
 
 const COMMANDS = {
   h1: () => prefixLines("= ", /^=+\s*/),
@@ -1975,7 +2008,7 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     for (const f of Array.from(e.dataTransfer.files)) {
       const name = await upload(f);
-      if (name) insertText(/\.(png|jpe?g|gif|svg|webp)$/i.test(name) ? figure(name) : '"' + name + '"');
+      if (name) insertText(/\.(png|jpe?g|gif|svg|webp)$/i.test(name) ? figure(name) : '"' + fromDoc(name) + '"');
     }
   });
 
@@ -2006,10 +2039,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const first = S.build && (S.build.errors || []).find((e) => e.kind === "error");
     if ($("#status").classList.contains("is-error") && first) gotoError(first);
   });
-  $("#file").addEventListener("change", async (e) => { await save(); await openFile(e.target.value); });
+  $("#file").addEventListener("change", async (e) => {
+    if (await flush()) await openFile(e.target.value);
+    else e.target.value = S.doc.file;  // the change here is not saved yet: stay on this file
+  });
   $("#open-pdf").addEventListener("click", async () => {
-    await save();
-    try { await api("/api/open", { json: {} }); toast("Opened main.pdf"); } catch (err) { setStatus(err.message, "error"); }
+    if (!(await flush())) return;  // the PDF would not show the last change
+    try { const r = await api("/api/open", { json: {} }); toast("Opened " + r.pdf); } catch (err) { setStatus(err.message, "error"); }
   });
   window.addEventListener("resize", () => requestAnimationFrame(updatePageInfo));
   boot().catch((e) => setStatus("Cannot reach swiss ui — is it still running? (" + e.message + ")", "error"));

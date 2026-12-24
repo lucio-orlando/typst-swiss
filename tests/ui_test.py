@@ -117,18 +117,28 @@ class YamlTest(unittest.TestCase):
         self.assertIn('          - "yes"\n', out)
         self.assertIn("profile: |-\n  Line one\n  line two: with colon\n", out)
 
-    @unittest.skipUnless(HAS_TYPST, "typst not installed")
-    def test_round_trip_through_typst(self):
+    # text that a block scalar cannot hold exactly, or that YAML reads as a line break
+    AWKWARD = {"indented": "  first\nsecond", "blank end": "a\n\n", "tab": "\tx\ny",
+               "pasted": "one\u2028two", "nel": "a\x85b", "bom": "\ufeffstart"}
+
+    def round_trip(self, value):
         d = tempfile.mkdtemp()
         try:
             with open(os.path.join(d, "data.yaml"), "w", encoding="utf-8") as f:
-                f.write(su.yaml_dump(self.VALUE))
+                f.write(su.yaml_dump(value))
             s = su.Session.__new__(su.Session)
             s.dir = d
-            back = su.Session.read_yaml(s, os.path.join(d, "data.yaml"))
-            self.assertEqual(back, self.VALUE)
+            return su.Session.read_yaml(s, os.path.join(d, "data.yaml"))
         finally:
             shutil.rmtree(d)
+
+    @unittest.skipUnless(HAS_TYPST, "typst not installed")
+    def test_round_trip_through_typst(self):
+        self.assertEqual(self.round_trip(self.VALUE), self.VALUE)
+
+    @unittest.skipUnless(HAS_TYPST, "typst not installed")
+    def test_awkward_text_survives(self):
+        self.assertEqual(self.round_trip(self.AWKWARD), self.AWKWARD)
 
 
 @unittest.skipUnless(HAS_TYPST, "typst not installed")
@@ -213,6 +223,44 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.call("/api/save", raw=b"[1]")[0], 400)
         self.assertEqual(self.call("/api/save", {"file": "main.typ", "args": {"name": 5}})[0], 400)
         self.assertEqual(self.call("/api/data", {"value": {}})[0], 400)
+
+    def test_only_the_files_of_the_document(self):
+        hidden = os.path.join(self.doc, ".secret.typ")
+        with open(hidden, "w") as f:
+            f.write("x")
+        try:
+            self.assertEqual(self.call("/api/doc?file=.secret.typ")[0], 404)
+            self.assertEqual(self.call("/api/save", {"file": ".secret.typ", "body": "y"})[0], 404)
+            # data is only written to a YAML file
+            self.assertEqual(self.call("/api/data", {"file": "main.typ", "value": "x"})[0], 404)
+            with open(hidden) as f:
+                self.assertEqual(f.read(), "x")
+        finally:
+            os.remove(hidden)
+
+    def test_odd_requests_get_an_answer(self):
+        os.mkdir(os.path.join(self.doc, "photos.typ"))
+        try:
+            self.assertEqual(self.call("/api/doc?file=photos.typ")[0], 404)
+        finally:
+            os.rmdir(os.path.join(self.doc, "photos.typ"))
+        self.assertEqual(self.call("/api/new", {"folder": 5})[0], 400)
+        req = urllib.request.Request(self.url + "api/state", headers={"X-Swiss-Token": "\u00e4"})
+        with self.assertRaises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(req, timeout=10)
+        self.assertEqual(e.exception.code, 403)
+        e.exception.close()
+
+    def test_an_open_bracket_keeps_the_file(self):
+        main = os.path.join(self.doc, "main.typ")
+        with open(main, encoding="utf-8") as f:
+            before = f.read()
+        _, d = self.call("/api/doc?file=main.typ")
+        code, r = self.call("/api/save", {"file": "main.typ", "mtime": d["mtime"], "args": {"accent": "rgb("}})
+        self.assertEqual(code, 400)
+        self.assertIn("not closed", r["error"])
+        with open(main, encoding="utf-8") as f:
+            self.assertEqual(f.read(), before)
 
     def test_files_outside_the_folder_are_not_listed(self):
         outside = os.path.join(self.tmp, "outside.typ")

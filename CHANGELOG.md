@@ -12,6 +12,19 @@ look are marked **Look**.
 - When todos stop a final document, the message says to set
   `status: "review"` to see them, instead of `draft: true`, which a final
   status does not allow.
+- `swiss ui` is safer with your files:
+  - a setting with an open bracket or quote is refused with a message,
+    instead of cutting off the head of the file;
+  - a change that could not be saved stays marked unsaved and is sent
+    again with the next edit;
+  - switching files during a save no longer reports a false conflict;
+  - it only reads and writes the files it lists;
+  - CV text with leading spaces, a blank last line or line breaks pasted
+    from a PDF stays valid YAML;
+  - a picture added to a chapter file in a subfolder gets the right path;
+  - a PDF that cannot be written shows as an error;
+  - an upload never overwrites another one;
+  - an odd request gets an error answer instead of a dropped connection.
 
 ## 0.6.0 — 2026-12-24
 
