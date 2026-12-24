@@ -61,6 +61,11 @@ look are marked **Look**.
     of mangling the line; Backspace removes one tab; a paste is one undo
     step; settings already given after a quoted `\"` or a comment are no
     longer offered again.
+- The documentation site build stops at a code block that is never
+  closed and at a link out of the repo, never clears a folder it did not
+  build, keeps `_` in link addresses, and refuses unknown arguments. The
+  Universe package takes only `.typ` files from `src/`, and its reported
+  size now includes the top-level files.
 
 ## 0.6.0 — 2026-12-24
 

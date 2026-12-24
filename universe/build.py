@@ -156,7 +156,10 @@ def thumbnail(out, dest, version):
            "--font-path", os.path.join(REPO, "fonts"), "--ignore-system-fonts",
            "--root", dest, "-f", "png", "--pages", "1", "--ppi", "160",
            os.path.join(dest, "template", "main.typ"), png]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True)
+    except FileNotFoundError:
+        fail("typst not found")
     if r.returncode != 0 or r.stderr.strip():
         fail("the template does not build cleanly:\n" + r.stderr)
     w, h = png_size(png)
@@ -168,16 +171,25 @@ def thumbnail(out, dest, version):
 
 
 def bundle_size(dest, excluded):
+    """Bytes of the bundle: everything but the thumbnail, hidden folders and
+    the excluded folders (the README images, which Universe leaves out)."""
     total = 0
-    for root, _, files in os.walk(dest):
-        rel = os.path.relpath(root, dest)
-        if any((rel + "/").startswith(e) for e in excluded) or rel.startswith("."):
-            continue
+    for root, dirs, files in os.walk(dest):
+        rel = os.path.relpath(root, dest).replace(os.sep, "/")
+        rel = "" if rel == "." else rel + "/"
+        dirs[:] = [d for d in dirs if not d.startswith(".")
+                   and not any((rel + d + "/").startswith(e) for e in excluded)]
         for f in files:
-            if rel == "." and f == "thumbnail.png":
-                continue
-            total += os.path.getsize(os.path.join(root, f))
+            if not (rel == "" and f == "thumbnail.png"):
+                total += os.path.getsize(os.path.join(root, f))
     return total
+
+
+def typst_only(folder, names):
+    """copytree ignore: in src/ only .typ files go into the package (no PDFs
+    of a template compiled in place, no notes, no editor backups)."""
+    return [n for n in names if n.startswith(".") or n == "__pycache__"
+            or (os.path.isfile(os.path.join(folder, n)) and not n.endswith(".typ"))]
 
 
 def check(dest):
@@ -211,8 +223,7 @@ def main():
     os.makedirs(dest)
 
     write(os.path.join(dest, "lib.typ"), preview_imports(read("lib.typ"), version))
-    shutil.copytree(os.path.join(REPO, "src"), os.path.join(dest, "src"),
-                    ignore=shutil.ignore_patterns("__pycache__", ".*"))
+    shutil.copytree(os.path.join(REPO, "src"), os.path.join(dest, "src"), ignore=typst_only)
     shutil.copy(os.path.join(REPO, "LICENSE"), os.path.join(dest, "LICENSE"))
     write(os.path.join(dest, "LICENSE-MIT-0"), MIT_0)
     template(dest, version)

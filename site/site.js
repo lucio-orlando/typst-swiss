@@ -79,9 +79,11 @@
       found.push({ e: e, score: score });
     });
     found.sort(function (a, b) { return b.score - a.score; });
-    return found.slice(0, 12).map(function (f) { return f.e; }).concat([]).map(function (e) {
-      return { e: e, terms: terms };
-    });
+    return found.slice(0, 12).map(function (f) { return { e: f.e, terms: terms }; });
+  }
+  function hide() {
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
   }
   function select(i) {
     var links = list.querySelectorAll("a");
@@ -92,7 +94,7 @@
   // Before typing: what people look for first, so the box shows what exists.
   function suggest() {
     var s = window.SEARCH_SUGGEST || [];
-    if (!s.length) { list.hidden = true; return; }
+    if (!s.length) { hide(); return; }
     list.innerHTML = '<li class="hint">Often looked for</li>' + s.map(function (e) {
       return '<li><a role="option" href="' + root + e.u + '"><b>' + esc(e.h) + "</b></a></li>";
     }).join("");
@@ -124,11 +126,11 @@
     var links = list.querySelectorAll("a");
     if (ev.key === "ArrowDown") { ev.preventDefault(); select(Math.min(active + 1, links.length - 1)); }
     else if (ev.key === "ArrowUp") { ev.preventDefault(); select(Math.max(active - 1, 0)); }
-    else if (ev.key === "Enter" && links[active]) { ev.preventDefault(); location.href = links[active].href; list.hidden = true; }
-    else if (ev.key === "Escape") { list.hidden = true; input.blur(); }
+    else if (ev.key === "Enter" && links[active]) { ev.preventDefault(); location.href = links[active].href; hide(); }
+    else if (ev.key === "Escape") { hide(); input.blur(); }
   });
   document.addEventListener("click", function (ev) {
-    if (!ev.target.closest(".search")) list.hidden = true;
+    if (!ev.target.closest(".search")) hide();
   });
 
   // ---- The page you are on, in view in the navigation -----------------------
@@ -145,7 +147,7 @@
   if (subLinks.length) {
     var heads = subLinks.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
     var ticking = false;
-    var mark_here = function () {
+    var markHere = function () {
       ticking = false;
       var line = window.innerHeight / 3, k = -1;   // the upper third of the window
       heads.forEach(function (h, i) { if (h && h.getBoundingClientRect().top < line) k = i; });
@@ -156,9 +158,9 @@
       });
     };
     window.addEventListener("scroll", function () {
-      if (!ticking) { ticking = true; requestAnimationFrame(mark_here); }
+      if (!ticking) { ticking = true; requestAnimationFrame(markHere); }
     }, { passive: true });
-    mark_here();
+    markHere();
   }
 
   // "/" searches, "g" switches the grid (not while typing).

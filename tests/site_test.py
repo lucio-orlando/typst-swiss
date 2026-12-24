@@ -87,5 +87,36 @@ class SiteTest(unittest.TestCase):
         self.assertNotIn("search:", self.read("docs/house-style.html"))
 
 
+
+sys.path.insert(0, os.path.join(REPO, "site"))
+import build  # noqa: E402  (the site builder, for its parts)
+
+
+class PartsTest(unittest.TestCase):
+    def test_a_link_url_is_left_as_written(self):
+        out = build.inline("[x](https://example.com/_static_/a.html)", lambda href, image: href)
+        self.assertIn('href="https://example.com/_static_/a.html"', out)
+
+    def test_an_unclosed_fence_stops_the_build(self):
+        with self.assertRaises(ValueError):
+            build.parse(["```typ", "#x", "## Lost heading"])
+
+    def test_a_foreign_folder_is_never_cleared(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        for f in ("index.html", "assets/site.js", "blog/post.html"):
+            os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True)
+            open(os.path.join(d, f), "w").close()
+        with self.assertRaises(SystemExit):
+            build.clear_out(d)
+        self.assertTrue(os.path.exists(os.path.join(d, "blog", "post.html")))
+
+    def test_bad_arguments_are_refused(self):
+        for args in (["--serve", "abc"], ["stray"], ["--serve", "99999"]):
+            p = subprocess.run([sys.executable, os.path.join(REPO, "site", "build.py")] + args,
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, 2, args)
+
+
 if __name__ == "__main__":
     unittest.main()

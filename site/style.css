@@ -13,6 +13,8 @@
   --hair: #d9d9d9;
   --tint: #f2f2f2;   /* as tokens.tint in the templates */
   --accent: #e2001a;
+  --accent-line: color-mix(in srgb, var(--accent) 16%, transparent);   /* the grid overlay */
+  --accent-field: color-mix(in srgb, var(--accent) 7%, transparent);
 
   --small: 13px;
   --body: 16px;
@@ -297,7 +299,7 @@ th {
 td { border-bottom: 1px solid var(--hair); padding: var(--u) calc(2 * var(--u)) var(--u) 0; vertical-align: top; }
 td:first-child { white-space: normal; }
 tr:target td { background: var(--tint); }
-tr:target td:first-child { box-shadow: inset 3px 0 0 var(--accent); padding-left: calc(2 * var(--u)); }
+tr:target td:first-child, tr:target td:first-child code { color: var(--accent); }
 td:nth-child(-n+2) code { white-space: nowrap; overflow-wrap: normal; }
 
 /* Pictures of pages: hairline frame, as on a contact sheet. */
@@ -345,11 +347,11 @@ figcaption { color: var(--gray); }
 .show-grid .overlay {
   display: block;
   position: absolute; inset: 0; z-index: 40; pointer-events: none;
-  background-image: repeating-linear-gradient(to bottom, rgba(226, 0, 26, 0.16) 0 1px, transparent 1px var(--line));
+  background-image: repeating-linear-gradient(to bottom, var(--accent-line) 0 1px, transparent 1px var(--line));
   background-position: 0 4px;
 }
 .overlay .grid { height: 100%; }
-.overlay .grid div { background: rgba(226, 0, 26, 0.07); }
+.overlay .grid div { background: var(--accent-field); }
 body { position: relative; }
 
 /* ---- Narrow screens: one column, the menu behind a button ------------- */

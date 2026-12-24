@@ -15,6 +15,7 @@ other files of the repo point to GitHub. Broken links and anchors stop the
 build, so the site and the Markdown on GitHub stay in step.
 """
 
+import argparse
 import html
 import json
 import os
@@ -126,6 +127,8 @@ def parse(lines):
             j = i + 1
             while j < n and lines[j].strip() != "```":
                 j += 1
+            if j >= n:
+                raise ValueError("``` fence never closed: " + line.strip())
             blocks.append(("code", m.group(1), "\n".join(lines[i + 1:j])))
             i = j + 1
             continue
@@ -236,7 +239,7 @@ def inline(s, link):
     s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)",
                lambda m: hold('<img src="%s" alt="%s" loading="lazy">' % (link(m.group(2), True), m.group(1).replace('"', "&quot;"))), s)
     s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)",
-               lambda m: '<a href="%s">%s</a>' % (link(m.group(2), False), m.group(1)), s)
+               lambda m: hold('<a href="%s">' % link(m.group(2), False)) + m.group(1) + hold("</a>"), s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])", r"<em>\1</em>", s)
     s = re.sub(r"(?<![\w_])_(?=\S)(.+?)(?<=\S)_(?![\w_])", r"<em>\1</em>", s)
@@ -322,6 +325,8 @@ class Site:
             page.links.append((href, page.out, frag))
             return "#" + frag
         target = os.path.normpath(os.path.join(os.path.dirname(page.src), path)).replace(os.sep, "/")
+        if os.path.isabs(path) or target == ".." or target.startswith("../"):
+            raise SystemExit("%s: link outside the repo: %s" % (page.src, href))
         if target in self.pages:
             out = self.pages[target].out
             page.links.append((href, out, frag))
@@ -409,17 +414,22 @@ class Site:
         with open(os.path.join(REPO, page.src), encoding="utf-8") as f:
             lines = f.read().split("\n")
         # Search words for the section they stand in ("" before the first ##).
-        kept, under = [], ""
+        kept, under, fenced = [], "", False
         for line in lines:
-            m = KEYWORDS.match(line)
+            if FENCE.match(line) or (fenced and line.strip() == "```"):
+                fenced = not fenced  # inside a code block a line is only text
+            m = None if fenced else KEYWORDS.match(line)
             if m:
                 page.keywords[under] = (page.keywords.get(under, "") + " " + m.group(1)).strip()
                 continue
-            h = re.match(r"^(#{2,3}) +(.*?)\s*$", line)
+            h = None if fenced else re.match(r"^(#{2,3}) +(.*?)\s*$", line)
             if h:
                 under = slug(h.group(2))
             kept.append(line)
-        blocks = parse(kept)
+        try:
+            blocks = parse(kept)
+        except ValueError as e:
+            raise SystemExit("%s: %s" % (page.src, e))
         # The way back on top of the reference pages: the navigation does that.
         if blocks and blocks[0][0] == "p" and " › " in blocks[0][1]:
             blocks = blocks[1:]
@@ -541,7 +551,8 @@ class Site:
                 sub = ""
                 if p is page and len(page.toc) >= 2:
                     sub = '<ul class="sub">%s</ul>' % "".join(
-                        '<li><a href="#%s">%s</a></li>' % (i, strip_tags(t).strip()) for i, t, _ in page.toc)
+                        '<li><a href="#%s">%s</a></li>' % (i, html.escape(strip_tags(t).strip(), quote=False))
+                        for i, t, _ in page.toc)
                 lis.append('<li><a href="%s"%s>%s</a>%s</li>' % (rel(p.out, page.out), cur, html.escape(label), sub))
             head = '<p class="group">%s</p>' % group if group else ""
             out.append('<div>%s<ul>%s</ul></div>' % (head, "".join(lis)))
@@ -582,14 +593,15 @@ class Site:
             body_class = "home" if src == "README.md" else ("template" if src.startswith("docs/templates/") else "doc")
             if src == "docs/features.md":
                 body_class += " features"
-            doc = (shell.replace("{{title}}", html.escape(title))
-                   .replace("{{description}}", html.escape(desc.strip(), quote=True))
-                   .replace("{{root}}", root)
-                   .replace("{{class}}", body_class)
-                   .replace("{{github}}", GITHUB)
-                   .replace("{{nav}}", self.nav_html(page))
-                   .replace("{{grid}}", grid)
-                   .replace("{{content}}", bodies[src] + "\n" + self.footer_html(page)))
+            values = {
+                "title": html.escape(title),
+                "description": html.escape(desc.strip(), quote=True),
+                "root": root, "class": body_class, "github": GITHUB,
+                "nav": self.nav_html(page), "grid": grid,
+                "content": bodies[src] + "\n" + self.footer_html(page),
+            }
+            # one pass: a {{word}} in the page text is never filled in again
+            doc = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], shell)
             dest = os.path.join(self.out, page.out)
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             with open(dest, "w", encoding="utf-8") as f:
@@ -659,8 +671,9 @@ def clear_out(out):
         raise SystemExit("--out: %s holds the repo or your home folder; choose a new folder" % out)
     if not os.path.isdir(real):
         raise SystemExit("--out: %s is a file; choose a folder" % out)
+    # an earlier build: its mark file, or (from before the mark) the repo's own _site
     ours = os.path.exists(os.path.join(real, MARK)) or (
-        os.path.isfile(os.path.join(real, "index.html"))
+        real == os.path.realpath(os.path.join(REPO, "_site"))
         and os.path.isfile(os.path.join(real, "assets", "site.js")))
     if os.listdir(real) and not ours:
         raise SystemExit("--out: %s is not empty and not an earlier build; choose a new folder" % out)
@@ -672,28 +685,22 @@ def strip_tags(h):
     return html.unescape(re.sub(r"<[^>]+>", " ", h))
 
 
-USAGE = "usage: python3 site/build.py [--out <folder>] [--serve [port]]"
-
-
 def main(argv):
-    if any(a in ("-h", "--help") for a in argv):
-        print(USAGE)
-        return
-    known = [a for a in argv if a.startswith("-") and a not in ("--out", "--serve")]
-    if known:
-        raise SystemExit("unknown option %s\n%s" % (known[0], USAGE))
-    out = os.path.join(REPO, "_site")
-    if argv[:1] == ["--out"]:
-        if len(argv) < 2:
-            raise SystemExit("--out needs a folder")
-        out = os.path.abspath(argv[1])
-        argv = argv[2:]
+    ap = argparse.ArgumentParser(prog="python3 site/build.py",
+                                 description="Build the documentation site from the Markdown files.")
+    ap.add_argument("--out", default=os.path.join(REPO, "_site"), help="folder to build into (default: _site)")
+    ap.add_argument("--serve", nargs="?", const=8000, type=int, metavar="PORT",
+                    help="then serve it on 127.0.0.1 (default port 8000)")
+    args = ap.parse_args(argv)
+    if args.serve is not None and not 0 < args.serve < 65536:
+        ap.error("--serve: the port is a number from 1 to 65535")
+    out = os.path.abspath(args.out)
     pages, assets = Site(out).build()
     print("built %d pages and %d images into %s" % (pages, assets, os.path.relpath(out)))
-    if argv and argv[0] == "--serve":
+    if args.serve is not None:
         import functools
         import http.server
-        port = int(argv[1]) if len(argv) > 1 else 8000
+        port = args.serve
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=out)
         server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
         print("serving on http://127.0.0.1:%d/  (Ctrl-C to stop)" % port)
