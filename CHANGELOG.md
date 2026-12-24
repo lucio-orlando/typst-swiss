@@ -9,6 +9,13 @@ look are marked **Look**.
 
 ## Unreleased
 
+- **Look** (report, thesis): grid rows in the text column sit on the page
+  grid. `span-row`, `label-row`, `meta-list`, `columns-from`, `split`,
+  `timeline` and `steps` divided the narrower text column into twelve
+  tracks of its own, so their cells started beside the page columns; now
+  every cell edge moves to the nearest page column (3 + 9 becomes 2 + 6
+  of the 8 columns), on both sides of a two-sided spread. Rows over the
+  full width and rows inside a callout stay as they were.
 - The grid overlay (`--input swiss-grid=true`) is mirrored on the
   left-hand pages of a two-sided thesis, like the margins.
 - The thesis scaffold has no example todo any more, so a new thesis

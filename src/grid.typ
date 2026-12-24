@@ -33,14 +33,72 @@
   }
 }
 
+// The page-grid columns an area covers: (k: columns, col: column width)
+// when the area starts and ends on page-grid columns but holds fewer than
+// all of them (the text column of a report or thesis, on either side of a
+// spread); none otherwise.
+#let _page-columns(t, x0, w) = {
+  let total = page.width - t.margin.left - t.margin.right
+  let col = (total - (t.columns - 1) * t.gutter) / t.columns
+  let step = col + t.gutter
+  let eps = 0.5pt
+  // two-sided pages mirror the margins: the grid starts at either one
+  for origin in (t.margin.left, t.margin.right) {
+    let i = int(calc.round((x0 - origin) / step))
+    let k = int(calc.round((w + t.gutter) / step))
+    if i < 0 or k < 1 or k >= t.columns or i + k > t.columns { continue }
+    if calc.abs(origin + i * step - x0) > eps { continue }
+    if calc.abs(k * step - t.gutter - w) > eps { continue }
+    return (k: k, col: col)
+  }
+  none
+}
+
+// Cells counted in twelfths, moved onto the k page columns of the area:
+// every edge to the nearest column edge. none when a cell would vanish.
+#let _snap-cells(t, specs, k) = {
+  let out = ()
+  let pos = 0
+  let row = 0
+  for spec in specs {
+    let (start, n, body) = if type(spec) == dictionary {
+      (spec.at("x", default: 1) - 1, spec.at("span", default: 1), spec.at("body", default: none))
+    } else { (pos, spec.at(0), spec.at(1)) }
+    if type(spec) != dictionary and start + n > t.columns { start = 0 }
+    if start < pos { row += 1 }
+    let a = int(calc.round(start * k / t.columns))
+    let b = int(calc.round((start + n) * k / t.columns))
+    if b <= a { return none }
+    out.push(grid.cell(x: a, y: row, colspan: b - a, body))
+    pos = start + n
+  }
+  out
+}
+
 /// Grid row with explicit tokens. See `span-row` for the themed version.
+/// The cells are counted in twelfths. In an area that covers fewer page
+/// columns (the text column of a report), they move onto those columns,
+/// so every cell still starts and ends on the page grid.
 #let span-row-with(t, ..cells, row-gutter: 0pt, breakable: true) = {
-  block(breakable: breakable, width: 100%, grid(
+  let specs = cells.pos()
+  let equal = grid(
     columns: tracks(t),
     column-gutter: t.gutter,
     row-gutter: row-gutter,
-    ..cells.pos().map(_cell),
-  ))
+    ..specs.map(_cell),
+  )
+  block(breakable: breakable, width: 100%, layout(size => {
+    let area = _page-columns(t, here().position().x, size.width)
+    let snapped = if area != none { _snap-cells(t, specs, area.k) }
+    if snapped == none { equal } else {
+      grid(
+        columns: (area.col,) * area.k,
+        column-gutter: t.gutter,
+        row-gutter: row-gutter,
+        ..snapped,
+      )
+    }
+  }))
 }
 
 /// One row of the 12-column grid using the active document tokens.

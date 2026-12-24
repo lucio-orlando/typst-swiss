@@ -12,7 +12,9 @@ The library turns these ideas into rules every template follows:
 
 - **Grid:** the page has 12 columns. Everything is placed in whole
   columns, never at arbitrary positions
-  (`span-row((3, [Label]), (9, [Content]))`).
+  (`span-row((3, [Label]), (9, [Content]))`). In the text column of a
+  report or thesis, which holds fewer columns, the cells move onto the
+  page columns there: 3 + 9 becomes 2 + 6.
 - **Baseline grid:** all vertical spacing is a multiple of one unit
   (4 mm), so lines of text sit at the same heights across the page. In the
   CV every baseline sits on this grid (or half-way, 2 mm, between entries):

@@ -10,6 +10,12 @@ The most important one is `span-row`: it puts content side by side on the
 12-column grid. `span-row((8, [Text]), (4, [Note]))` gives the text 8
 columns and the note the remaining 4.
 
+The numbers count twelfths of the width the row has. Where that width is
+the text column of a report or thesis (8 of the 12 page columns), every
+cell edge moves to the nearest page column: `(3, ..), (9, ..)` takes 2 and
+6 of them, so the row still lines up with the page grid. Inside a box
+with its own inset, such as a callout, the row divides the box's width.
+
 | Function | |
 |---|---|
 | `span-row((3, a), (9, b))` | one grid row; cells as `(columns, content)` or `(x: 4, span: 9, body: ..)` |
