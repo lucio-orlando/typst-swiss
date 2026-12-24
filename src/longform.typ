@@ -590,6 +590,18 @@
   table
 }
 
+/// The symbols of a document as a table under its own heading: symbol,
+/// unit and meaning, in the order given.
+#let symbols-table(t, entries, who: "report") = {
+  let table = entry-table(t, entries, who: who, setting: "symbols",
+    fields: ("symbol", "unit", "meaning"), required: "symbol", spans: (2, 2),
+    heads: (str-for(t, "symbol"), str-for(t, "unit"), str-for(t, "meaning")),
+    example: "(symbol: $v$, unit: \"m/s\", meaning: [Speed])")
+  if table == none { return none }
+  heading(numbering: none, str-for(t, "symbols"))
+  table
+}
+
 /// The version a document shows: the template's `version`, or with auto
 /// the version of the last revision-history entry (none without one).
 #let current-version(version, history) = {

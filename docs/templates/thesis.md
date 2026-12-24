@@ -78,6 +78,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `code-list` | `false` | list of the code with a caption, `code(caption: ..)`; left out while there is none |
 | `equations-list` | `false` | list of the equations with a label, each shown with its number; left out while there is none |
 | `abbreviations` | `(:)` | see `report` |
+| `symbols` | `()` | see `report` |
 | `glossary` | `(:)` | see `report` |
 
 ### Sources and appendix

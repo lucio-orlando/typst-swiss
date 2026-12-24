@@ -229,6 +229,8 @@ bad "report figure-numbering"  'report.with(title: "T", figure-numbering: "secti
 bad "revision-history string"  'report.with(title: "T", revision-history: "1.0")'
 bad "status value"             'report.with(title: "T", status: "done")'
 bad "glossary list"            'report.with(title: "T", glossary: ("Grid",))'
+bad "symbols without symbol"   'report.with(title: "T", symbols: ((unit: "m"),))'
+bad "symbols field"            'thesis.with(title: "T", symbols: ((symbol: $v$, units: "m"),))'
 bad "glossary entry"           'thesis.with(title: "T", glossary: (Grid: 3))'
 bad "term not in glossary"     'report.with(title: "T", glossary: (Grid: [x])); #term("Gird")'
 bad "abbreviations list"       'report.with(title: "T", abbreviations: ("UI",))'

@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, symbols-table, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -195,6 +195,8 @@
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` and a list
 /// - glossary: (:) (default). (Term: [definition], ..) for `term("Term")`, which
 ///   links to the glossary after the lists
+/// - symbols: () (default). The symbols as (symbol:, unit:, meaning:), in a
+///   table after the abbreviations
 /// - bibliography: path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "apa"
 /// - appendix: content after the bibliography, numbered A, B, …
@@ -256,6 +258,7 @@
   equations-list: false,
   abbreviations: (:),
   glossary: (:),
+  symbols: (),
   bibliography: none,
   citation-style: "apa",
   appendix: none,
@@ -378,6 +381,8 @@
       let equations = if equations-list { equations-outline(t) }
       if equations != none { lists.push(equations) }
       if abbreviations.len() > 0 { lists.push(abbreviation-list(t, abbreviations)) }
+      let symbol-list = symbols-table(t, symbols, who: "thesis")
+      if symbol-list != none { lists.push(symbol-list) }
       if glossary.len() > 0 { lists.push(glossary-list(t, glossary)) }
       for (i, list) in lists.enumerate() {
         if i == 0 { list } else {

@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": str-for, format-date
-#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
+#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, symbols-table, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Title page -----------------------------------------------------------
@@ -137,6 +137,8 @@
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` + a list
 /// - glossary: (:) (default). (Term: [definition], ..) for `term("Term")`, which
 ///   links to the glossary after the lists
+/// - symbols: () (default). The symbols as (symbol:, unit:, meaning:), in a
+///   table after the abbreviations
 /// - header: auto (title, chapter) | none | (left:, middle:, right:, first:)
 ///   slots | content; from the second page unless first: true
 /// - footer: auto (draft note, page number) | none | slots | content
@@ -182,6 +184,7 @@
   todos: auto,
   abbreviations: (:),
   glossary: (:),
+  symbols: (),
   header: auto,
   footer: auto,
   equation-numbering: "all",
@@ -276,8 +279,10 @@
   }
   if equations-list { context equations-outline(t) }
   abbreviation-list(t, abbreviations)
+  let symbol-list = symbols-table(t, symbols, who: "report")
+  symbol-list
   glossary-list(t, glossary)
-  if toc or figures-list or tables-list or code-list or equations-list or abbreviations.len() > 0 or glossary.len() > 0 { pagebreak(weak: true) }
+  if toc or figures-list or tables-list or code-list or equations-list or abbreviations.len() > 0 or symbol-list != none or glossary.len() > 0 { pagebreak(weak: true) }
 
   // ---- Main matter
   body

@@ -9,6 +9,8 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `symbols` in the report and the thesis: a list of symbols with unit and
+  meaning, as a table on the grid after the abbreviations.
 - `glossary` in the report and the thesis, with `term("Grid")` in the
   text: the same mechanism as `abbreviations` and `abbr()`. Both lists are
   sorted without regard to case and accents, and every `abbr` and `term`

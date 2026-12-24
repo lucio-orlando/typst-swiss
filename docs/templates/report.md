@@ -64,6 +64,7 @@ figures and tables, appendix.
 | `code-list` | `false` | list of the code with a caption, `code(caption: ..)`; left out while there is none |
 | `equations-list` | `false` | list of the equations with a label, each shown with its number; left out while there is none |
 | `abbreviations` | `(:)` | `(UI: "User Interface")` for `abbr("UI")` and a list after the contents |
+| `symbols` | `()` | `((symbol: $v$, unit: [m/s], meaning: [Speed]), ..)`, a table after the abbreviations; `unit` may be left out |
 | `glossary` | `(:)` | `("Baseline grid": [..])` for `term("Baseline grid")` and a list after the abbreviations ([how-to](../how-to.md#define-terms-in-a-glossary)) |
 
 ### Chapters and headings
