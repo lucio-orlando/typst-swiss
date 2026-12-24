@@ -72,6 +72,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 |---|---|---|
 | `toc`, `toc-depth` | `true`, `3` | |
 | `figures-list`, `tables-list` | `false` | left out while the thesis has no figures or tables |
+| `code-list` | `false` | list of the code with a caption, `code(caption: ..)`; left out while there is none |
 | `abbreviations` | `(:)` | see `report` |
 
 ### Sources and appendix

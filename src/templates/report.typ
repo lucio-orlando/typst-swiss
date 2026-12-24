@@ -102,6 +102,8 @@
 /// - toc-depth: heading levels in the table of contents (default 2)
 /// - figures-list, tables-list: bool (list of figures / tables; left out
 ///   while the document has none)
+/// - code-list: false (default) | true. List of the code with a caption
+///   (`code(caption: ..)`); left out while the document has none
 /// - numbering: heading numbering pattern, default "1.1"
 /// - bibliography: none | path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "ieee"
@@ -139,6 +141,7 @@
   toc-depth: 2,
   figures-list: false,
   tables-list: false,
+  code-list: false,
   numbering: "1.1",
   bibliography: none,
   citation-style: "ieee",
@@ -164,6 +167,7 @@
     authors.map(a => if type(a) == dictionary { a.name } else { a })
   } else { (authors,) }
   one-of("report", "todos", todos, ("hide", "error"))
+  one-of("report", "code-list", code-list, (false, true))
   one-of("report", "footnotes", footnotes, ("page", "margin"))
   one-of("report", "figure-placement", figure-placement, (none, auto, top, bottom))
   set document(
@@ -219,8 +223,13 @@
       outline(title: str-for(t, "tables"), target: figure.where(kind: table))
     }
   }
+  if code-list {
+    context if query(figure.where(kind: raw)).len() > 0 {
+      outline(title: str-for(t, "listings"), target: figure.where(kind: raw))
+    }
+  }
   if abbreviations.len() > 0 { abbreviation-list(t, abbreviations) }
-  if toc or figures-list or tables-list or abbreviations.len() > 0 { pagebreak(weak: true) }
+  if toc or figures-list or tables-list or code-list or abbreviations.len() > 0 { pagebreak(weak: true) }
 
   // ---- Main matter
   body

@@ -9,6 +9,9 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `code-list` in the report and the thesis: a list of the code with a
+  caption ("Listings", "Listati"), next to the lists of figures and
+  tables, and left out like them while there is none.
 - `code(..)`: a code block with grey line numbers (`line-numbers: true`),
   marked lines (`highlight: (2, 3)`) with a heavy accent bar at the edge
   of the tint, a file name on top (`filename:`) and a numbered "Listing"

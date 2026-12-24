@@ -59,6 +59,7 @@ figures and tables, appendix.
 |---|---|---|
 | `toc`, `toc-depth` | `true`, `2` | table of contents |
 | `figures-list`, `tables-list` | `false` | list of figures / tables, left out while the report has none |
+| `code-list` | `false` | list of the code with a caption, `code(caption: ..)`; left out while there is none |
 | `abbreviations` | `(:)` | `(UI: "User Interface")` for `abbr("UI")` and a list after the contents |
 
 ### Chapters and headings

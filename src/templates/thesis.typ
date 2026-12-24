@@ -177,6 +177,8 @@
 /// - toc-depth: heading levels in the table of contents (default 3)
 /// - figures-list, tables-list: lists of figures / tables (default false;
 ///   left out while the document has none)
+/// - code-list: false (default) | true. List of the code with a caption
+///   (`code(caption: ..)`); left out while the document has none
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` and a list
 /// - bibliography: path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "apa"
@@ -223,6 +225,7 @@
   toc-depth: 3,
   figures-list: false,
   tables-list: false,
+  code-list: false,
   abbreviations: (:),
   bibliography: none,
   citation-style: "apa",
@@ -245,6 +248,7 @@
   let logo = t.logo
   one-of("thesis", "declaration-position", declaration-position, ("back", "front"))
   one-of("thesis", "todos", todos, ("hide", "error"))
+  one-of("thesis", "code-list", code-list, (false, true))
   one-of("thesis", "footnotes", footnotes, ("margin", "page"))
   one-of("thesis", "figure-placement", figure-placement, (auto, none, top, bottom))
   set document(
@@ -318,6 +322,9 @@
       }
       if tables-list and query(figure.where(kind: table)).len() > 0 {
         lists.push(outline(title: str-for(t, "tables"), target: figure.where(kind: table)))
+      }
+      if code-list and query(figure.where(kind: raw)).len() > 0 {
+        lists.push(outline(title: str-for(t, "listings"), target: figure.where(kind: raw)))
       }
       if abbreviations.len() > 0 { lists.push(abbreviation-list(t, abbreviations)) }
       for (i, list) in lists.enumerate() {
