@@ -11,11 +11,11 @@ ships it; no packages to install).
 `${XDG_DATA_HOME:-~/.local/share}/typst/packages/local/swiss/`, or
 `TYPST_PACKAGE_PATH` if it is set):
 
-1. It installs every **release** (a git tag such as `v0.6.0`) as a frozen
-   copy in `0.6.0/`. A document that imports `@local/swiss:0.6.0` keeps
+1. It installs every **release** (a git tag such as `v0.7.0`) as a frozen
+   copy in `0.7.0/`. A document that imports `@local/swiss:0.7.0` keeps
    exactly that look, whatever changes in the repo later.
 2. It **symlinks** the repo itself as the **development version**, the one
-   in `typst.toml` (for example `0.7.0/`). Changes in the repo show up in
+   in `typst.toml` (for example `0.8.0/`). Changes in the repo show up in
    every document that imports it at once.
 3. It links the CLI to `~/.local/bin/swiss` (skip with
    `swiss install --no-bin`). If `~/.local/bin` is not on your `PATH`, it

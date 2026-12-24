@@ -12,7 +12,7 @@ more, like `data.yaml` for the CV or a photo). A `main.typ` has three
 parts:
 
 ```typst
-#import "@local/swiss:0.6.0": *        // 1. load the library
+#import "@local/swiss:0.7.0": *        // 1. load the library
 
 #show: report.with(                    // 2. choose a template and fill in its settings
   title: "Grids and Legibility",
@@ -77,7 +77,7 @@ templates stop with a clear message if you forget.
 
 ## The version in the import line
 
-`@local/swiss:0.6.0` names the version of typst-swiss the document uses.
+`@local/swiss:0.7.0` names the version of typst-swiss the document uses.
 That version never changes, so the document keeps its look when the
 library moves on. To use a newer one, run `swiss upgrade` in the
 document's folder: it changes the number, builds the PDF before and after,

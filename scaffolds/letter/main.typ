@@ -1,5 +1,5 @@
 // swiss:letter — letter for C5/C6 window envelopes
-#import "@local/swiss:0.6.0": *
+#import "@local/swiss:0.7.0": *
 
 #show: letter.with(
   sender: (

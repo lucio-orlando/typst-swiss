@@ -1,5 +1,5 @@
 // swiss:dossier — job application: cover letter, contents, CV and documents in one PDF
-#import "@local/swiss:0.6.0": *
+#import "@local/swiss:0.7.0": *
 
 // The CV data, the same file as for the cv template.
 #let data = yaml("data.yaml")

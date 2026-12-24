@@ -1,13 +1,21 @@
 # Changelog
 
-Every release is a git tag (`v0.6.0`) and, after `swiss install`, a frozen
-package `@local/swiss:0.6.0`: a document keeps the look of the release in
+Every release is a git tag (`v0.7.0`) and, after `swiss install`, a frozen
+package `@local/swiss:0.7.0`: a document keeps the look of the release in
 its import line. To move a document to a newer release, run
 `swiss upgrade` in its folder: it changes that line and shows which pages
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
-## Unreleased
+## 0.7.0 — 2026-12-24
+
+Review and study: comments, changes, a watermark and the list of todos for
+the drafts of a report or thesis; theorems, definitions and proofs for
+notes in maths; `swiss count` for the length of a text. Colours by name
+with a palette, and a gap beside the sidebar. A review of the whole code
+made `swiss ui` and `swiss edit` safe against lost text, checks every
+setting with a clear message, and puts small text, rules and fields back
+on the grid.
 
 - Study blocks for every template with content rules: `theorem`,
   `definition`, `lemma` and `example`, numbered, with a bold label and

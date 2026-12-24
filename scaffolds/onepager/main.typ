@@ -1,5 +1,5 @@
 // swiss:onepager — one-page fact sheet with key figures
-#import "@local/swiss:0.6.0": *
+#import "@local/swiss:0.7.0": *
 
 #show: onepager.with(
   kicker: "Category · 2026",
