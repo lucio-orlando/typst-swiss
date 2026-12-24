@@ -9,6 +9,13 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `glossary` in the report and the thesis, with `term("Grid")` in the
+  text: the same mechanism as `abbreviations` and `abbr()`. Both lists are
+  sorted without regard to case and accents, and every `abbr` and `term`
+  links to its entry, in the colour of the text around it.
+- **Look** (report, thesis): the list of abbreviations is set on label
+  rows on the page grid (the abbreviation in two columns, the long form in
+  the rest) instead of a fixed 6em column, like the glossary.
 - `status: "draft" | "review" | "final"` in the report and the thesis, on
   the title page (draft and review in the accent colour). `draft` and
   `todos` follow it unless set: their new default `auto` turns the review

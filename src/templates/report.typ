@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": str-for, format-date
-#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
+#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Title page -----------------------------------------------------------
@@ -135,6 +135,8 @@
 ///   hidden; "error" stops the build while any is left; auto: "error" for a
 ///   final document
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` + a list
+/// - glossary: (:) (default). (Term: [definition], ..) for `term("Term")`, which
+///   links to the glossary after the lists
 /// - header: auto (title, chapter) | none | (left:, middle:, right:, first:)
 ///   slots | content; from the second page unless first: true
 /// - footer: auto (draft note, page number) | none | slots | content
@@ -179,6 +181,7 @@
   draft: auto,
   todos: auto,
   abbreviations: (:),
+  glossary: (:),
   header: auto,
   footer: auto,
   equation-numbering: "all",
@@ -193,6 +196,8 @@
     authors.map(a => if type(a) == dictionary { a.name } else { a })
   } else { (authors,) }
   let (status, draft, todos) = review-state("report", status, draft, todos)
+  check-entries("report", "abbreviations", abbreviations)
+  check-entries("report", "glossary", glossary)
   one-of("report", "code-list", code-list, (false, true))
   one-of("report", "equations-list", equations-list, (false, true))
   one-of("report", "footnotes", footnotes, ("page", "margin"))
@@ -231,6 +236,7 @@
     heading-style: "rule",
     citation-style: citation-style,
     abbreviations: abbreviations,
+    glossary: glossary,
   ))
 
   // ---- Front matter
@@ -269,8 +275,9 @@
     }
   }
   if equations-list { context equations-outline(t) }
-  if abbreviations.len() > 0 { abbreviation-list(t, abbreviations) }
-  if toc or figures-list or tables-list or code-list or equations-list or abbreviations.len() > 0 { pagebreak(weak: true) }
+  abbreviation-list(t, abbreviations)
+  glossary-list(t, glossary)
+  if toc or figures-list or tables-list or code-list or equations-list or abbreviations.len() > 0 or glossary.len() > 0 { pagebreak(weak: true) }
 
   // ---- Main matter
   body

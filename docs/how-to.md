@@ -336,7 +336,23 @@ Its headings are numbered A, A.1, … Or switch it on in the text with
 The #abbr("UI") of …     // first time "User Interface (UI)", then "UI"
 ```
 
-A list of all abbreviations follows the table of contents.
+A list of all abbreviations follows the table of contents, and every
+`abbr` links to its entry.
+
+### Define terms in a glossary
+
+```typst
+#show: report.with(…, glossary: (
+  "Baseline grid": [Lines one unit apart on which the body text sits.],
+))
+
+Text sits on the #term("Baseline grid").            // the term, linked
+The #term("Baseline grid")[baseline grids] of …     // other words, same link
+```
+
+The glossary works like the abbreviations: a list on the grid after the
+contents, sorted without regard to case and accents, each `term` linked
+to its definition. A `term` that is not in the glossary stops the build.
 
 ### Start a new page
 

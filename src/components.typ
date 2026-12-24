@@ -220,7 +220,8 @@
   show strong: set text(weight: "bold")
   // Neutralise Typst's default heading sizes: templates pick from tokens.
   show heading: set text(size: t.size.body, weight: "bold")
-  show link: it => if t.links == "accent" {
+  // References to list entries (abbr, term) stay like the text around them.
+  show link: it => if it.has("label") and it.label == <swiss-quiet-link> { it } else if t.links == "accent" {
     text(fill: t.accent, it)
   } else if t.links == "underline" {
     underline(stroke: t.stroke.hair + t.ink, offset: 0.2em, text(fill: t.ink, it))

@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -193,6 +193,8 @@
 /// - equations-list: false (default) | true. List of the equations with a
 ///   label; left out while the document has none
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` and a list
+/// - glossary: (:) (default). (Term: [definition], ..) for `term("Term")`, which
+///   links to the glossary after the lists
 /// - bibliography: path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "apa"
 /// - appendix: content after the bibliography, numbered A, B, …
@@ -253,6 +255,7 @@
   code-list: false,
   equations-list: false,
   abbreviations: (:),
+  glossary: (:),
   bibliography: none,
   citation-style: "apa",
   appendix: none,
@@ -278,6 +281,8 @@
   let logo = t.logo
   one-of("thesis", "declaration-position", declaration-position, ("back", "front"))
   let (status, draft, todos) = review-state("thesis", status, draft, todos)
+  check-entries("thesis", "abbreviations", abbreviations)
+  check-entries("thesis", "glossary", glossary)
   one-of("thesis", "code-list", code-list, (false, true))
   one-of("thesis", "equations-list", equations-list, (false, true))
   one-of("thesis", "footnotes", footnotes, ("margin", "page"))
@@ -313,6 +318,7 @@
     heading-style: if chapter-style == "opening" { "opening" } else { "rule" },
     citation-style: citation-style,
     abbreviations: abbreviations,
+    glossary: glossary,
     chapter-pages: true,
   ))
   // Compact chapters keep the new page, without the large opening.
@@ -372,6 +378,7 @@
       let equations = if equations-list { equations-outline(t) }
       if equations != none { lists.push(equations) }
       if abbreviations.len() > 0 { lists.push(abbreviation-list(t, abbreviations)) }
+      if glossary.len() > 0 { lists.push(glossary-list(t, glossary)) }
       for (i, list) in lists.enumerate() {
         if i == 0 { list } else {
           show heading.where(level: 1): it => heading-layout(t, it, style: "rule", inline: two-sided or hang == 0)

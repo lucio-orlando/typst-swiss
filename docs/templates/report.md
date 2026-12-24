@@ -64,6 +64,7 @@ figures and tables, appendix.
 | `code-list` | `false` | list of the code with a caption, `code(caption: ..)`; left out while there is none |
 | `equations-list` | `false` | list of the equations with a label, each shown with its number; left out while there is none |
 | `abbreviations` | `(:)` | `(UI: "User Interface")` for `abbr("UI")` and a list after the contents |
+| `glossary` | `(:)` | `("Baseline grid": [..])` for `term("Baseline grid")` and a list after the abbreviations ([how-to](../how-to.md#define-terms-in-a-glossary)) |
 
 ### Chapters and headings
 
@@ -110,6 +111,7 @@ Text#margin-note[An unnumbered note, e.g. a definition.] continues.
 #todo[Check this number.]         // only visible with draft: true
 
 The #abbr("UI") of …              // first use: "User Interface (UI)", then "UI"
+On the #term("Baseline grid") …   // a glossary term, linked to its definition
 
 #wide(figure(image("wide.png"), caption: [Uses the margin column too.]))
 #figure(placement: bottom, ..)    // float a single figure

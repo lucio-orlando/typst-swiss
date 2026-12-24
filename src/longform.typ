@@ -7,7 +7,7 @@
 
 #import "tokens.typ": theme, u, pitch, leading, line-gap
 #import "grid.typ": span-row-with, span-width, hang-relative, hang-width
-#import "components.typ": hrule-with, type-size-with, md
+#import "components.typ": hrule-with, type-size-with, md, label-row-with
 #import "band.typ": band, on-page, number, chapter
 #import "i18n.typ": str-for, format-date
 #import "blocks.typ": chapter-number
@@ -434,27 +434,87 @@
   }
 }
 
-// ---- Abbreviations ----------------------------------------------------------
+// ---- Abbreviations and glossary ----------------------------------------------
+// One mechanism for both: a table of entries (key: text) given to the
+// template, a reference in the text that links to the entry, and a list
+// of label rows on the grid, sorted by key. `abbr("UI")` writes the long
+// form on its first use; `term("Grid")` writes the term.
 
-#let _abbr-table = state("swiss-abbreviations", (:))
+#let _entries = state("swiss-entries", (abbreviations: (:), glossary: (:)))
 
-/// Abbreviation: the first use prints "Long Form (KEY)", later uses "KEY".
-/// Define the table with the template's `abbreviations:` argument.
+// Sort keys as a reader looks them up: case and accents do not count.
+#let _fold = (
+  "ä": "a", "à": "a", "á": "a", "â": "a", "ö": "o", "ô": "o", "ó": "o", "ò": "o",
+  "ü": "u", "ù": "u", "ú": "u", "û": "u", "é": "e", "è": "e", "ê": "e", "ë": "e",
+  "ï": "i", "î": "i", "í": "i", "ì": "i", "ç": "c", "ß": "ss", "ñ": "n",
+)
+#let sort-key(s) = lower(s).clusters().map(c => _fold.at(c, default: c)).join()
+
+#let _anchor(kind, key) = label("swiss-" + kind + ":" + key)
+
+// A link to an entry of a list, when the list is in the document. It
+// keeps the look of the text around it: a reference, not a web link.
+#let _entry-link(kind, key, body) = {
+  if query(_anchor(kind, key)).len() == 0 { return body }
+  [#link(_anchor(kind, key), body)<swiss-quiet-link>]
+}
+
+/// Abbreviation: the first use prints "Long Form (KEY)", later uses "KEY",
+/// linked to the list of abbreviations. Define the table with the
+/// template's `abbreviations:` argument.
 #let abbr(key) = context {
-  let table = _abbr-table.get()
-  let long = table.at(key, default: none)
+  let long = _entries.get().abbreviations.at(key, default: none)
   let earlier = query(selector(<swiss-abbr>).before(here())).filter(m => m.value == key)
-  if long == none or earlier.len() > 0 { key } else { [#md(long) (#key)] }
+  if long == none { key }
+  else { _entry-link("abbreviations", key, if earlier.len() > 0 { key } else [#md(long) (#key)]) }
   [#metadata(key)<swiss-abbr>]
 }
 
-/// List of abbreviations as label rows, sorted by key.
+/// A term of the glossary, linked to its definition: `term("Grid")`, or
+/// `term("Grid")[grids]` for other words in the text. Define the terms
+/// with the template's `glossary:` argument.
+#let term(key, ..text) = context {
+  let glossary = _entries.get().glossary
+  if key not in glossary {
+    panic("term: \"" + key + "\" is not in the glossary; add it to glossary: (\"" + key + "\": [..]) or check the spelling")
+  }
+  if text.named().len() > 0 or text.pos().len() > 1 {
+    panic("term: give the key and at most the words to show, e.g. term(\"Grid\")[grids]")
+  }
+  _entry-link("glossary", key, text.pos().at(0, default: key))
+  [#metadata(key)<swiss-term>]
+}
+
+// Entries as label rows, sorted, each with an anchor for the links.
+#let _entry-list(t, kind, table, title, gap) = {
+  heading(numbering: none, title)
+  for key in table.keys().sorted(key: sort-key) {
+    label-row-with(t, [#metadata(key)#_anchor(kind, key)#key], md(table.at(key)), gap: gap)
+  }
+}
+
+/// List of abbreviations as label rows, sorted by key; none while empty.
 #let abbreviation-list(t, table, title: auto) = {
-  heading(numbering: none, if title == auto { str-for(t, "abbreviations") } else { title })
-  for key in table.keys().sorted() {
-    block(below: line-gap(t, 0), {
-      grid(columns: (6em, 1fr), column-gutter: t.gutter, text(weight: "bold", key), md(table.at(key)))
-    })
+  if table.len() == 0 { return none }
+  _entry-list(t, "abbreviations", table, if title == auto { str-for(t, "abbreviations") } else { title }, line-gap(t, 0))
+}
+
+/// The glossary as label rows, sorted by term, an empty line between the
+/// definitions; none while empty.
+#let glossary-list(t, table, title: auto) = {
+  if table.len() == 0 { return none }
+  _entry-list(t, "glossary", table, if title == auto { str-for(t, "glossary") } else { title }, line-gap(t, 1))
+}
+
+/// Check an entry table (abbreviations, glossary): key: text pairs.
+#let check-entries(who, setting, table) = {
+  if type(table) != dictionary {
+    panic(who + ": " + setting + " must be pairs of key: text, e.g. (" + setting + ": (\"Grid\": [..])), got " + repr(type(table)))
+  }
+  for (key, value) in table {
+    if type(value) not in (str, content) {
+      panic(who + ": " + setting + " entry " + repr(key) + " must be text or content, got " + repr(type(value)))
+    }
   }
 }
 
@@ -571,7 +631,7 @@
     status: cfg.at("status", default: none),
   )
   layout.update(l)
-  _abbr-table.update(cfg.abbreviations)
+  _entries.update((abbreviations: cfg.abbreviations, glossary: cfg.at("glossary", default: (:))))
   // In two-sided mode heading numbers would land in the right margin on
   // odd pages; set them inline instead.
   let inline = cfg.two-sided or cfg.hang == 0
