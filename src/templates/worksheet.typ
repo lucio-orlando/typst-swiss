@@ -92,7 +92,8 @@
   let right = if type(correct) == int { (correct,) } else { correct }
   let show-it = _solutions.get()
   let check(on) = box(
-    width: 0.8em, height: 0.8em, baseline: 0pt,
+    // cap height, as the checklist and the marker: the box ends level with the letters
+    width: t.size.body * t.cap, height: t.size.body * t.cap, baseline: 0pt,
     stroke: t.stroke.regular + if on { t.accent } else { t.ink },
     fill: if on { t.accent } else { none },
   )
@@ -266,7 +267,7 @@
   if points-table { points-overview(grade: grade) }
   if instructions != none {
     v(u(t, 1))
-    block(text(size: t.size.small, fill: t.gray, md(instructions)))
+    block(type-size-with(t, "small", fill: t.gray, md(instructions)))
   }
   hrule-with(t, strength: "heavy", above: u(t, 2), below: u(t, 1))
 

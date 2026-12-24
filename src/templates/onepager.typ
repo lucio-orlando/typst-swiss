@@ -151,6 +151,7 @@
     let tinted = sidebar-fill == "tint"
     let a = block(width: 100%, fill: fill-of(t, sidebar-fill), inset: if tinted { u(t, 1) } else { 0pt }, {
       set text(size: t.size.small)
+      set par(leading: leading(t, "small"))  // small text on its own pitch
       sidebar
     })
     let rest = t.columns - sidebar-columns

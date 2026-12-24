@@ -93,6 +93,22 @@ look are marked **Look**.
   `merge(house, (..))` instead of `house + (..)`, which dropped the house
   sizes as soon as the document set one size; the docs say so too.
 
+- **Look** (summary): with `column-rule: true`, the rules between the columns
+  start below the title strip; they ran through it on the first page.
+- **Look** (slides): the progress bar is a heavy rule, the weight of the other
+  heavy rules, instead of a 1.5 mm bar.
+- **Look** (summary, slides): code blocks take the template's own pitch of
+  small text, as everywhere else in it; in the other templates they stay
+  as they are.
+- **Look** (onepager, poster, worksheet): small text on several lines sits
+  on the small pitch (0.875 units), as captions and footnotes do: the
+  one-pager sidebar, the label under a `stat`, a figure's `source`, the
+  source of a `quote-block` and the worksheet's instructions.
+- **Look** (thesis): the two signature lines of the declaration start and end
+  on page columns.
+- **Look** (worksheet): the boxes of a `choice` are as high as the capitals,
+  as in a `checklist`, so they no longer rise above the letters.
+
 ## 0.6.0 — 2026-12-24
 
 The long-form features a report or thesis needs: preface and management

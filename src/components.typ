@@ -294,7 +294,7 @@
     fill: t.tint,
     inset: (x: u(t, 1), y: u(t, 1)),
     {
-      set par(leading: u(t, 0.875) - t.cap * t.size.small)
+      set par(leading: leading(t, "small"))  // the pitch of small text in this template
       it
     },
   )
@@ -387,7 +387,7 @@
     set text(hyphenate: false)
     stack(spacing: u(t, 0.75),
       text(size: t.size.display, weight: "bold", fill: if fill == auto { t.accent } else { fill }, top-edge: "cap-height", bottom-edge: "baseline", value),
-      text(size: t.size.small, label),
+      type-size-with(t, "small", label),
     )
   })
 }

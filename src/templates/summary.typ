@@ -109,7 +109,7 @@
     let w = size.width - m.left - m.right
     let col = (w - (columns - 1) * t.gutter) / columns
     let y0 = m.top + if here().page() == 1 {
-      measure(block(width: w, header)).height + u(t, 2)
+      measure(block(width: w, head)).height + u(t, 2)  // below the title strip
     } else { 0pt }
     for i in range(1, columns) {
       place(top + left, dx: m.left + i * (col + t.gutter) - t.gutter / 2, dy: y0,

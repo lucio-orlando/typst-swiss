@@ -139,11 +139,10 @@
   for a in (if authors.len() > 0 { authors } else { (none,) }) {
     block(breakable: false, below: u(t, 3), {
       if a != none { text(weight: "bold", md(_name(a))) }
-      grid(
-        columns: (1fr, 1fr),
-        column-gutter: t.gutter * 2,
-        line-field(if place != none [#md(place), #str-for(t, "date")] else { str-for(t, "place-date") }),
-        line-field(str-for(t, "signature")),
+      // two halves of the text column, each on whole page columns
+      span-row-with(t,
+        (6, line-field(if place != none [#md(place), #str-for(t, "date")] else { str-for(t, "place-date") })),
+        (6, line-field(str-for(t, "signature"))),
       )
     })
   }

@@ -90,7 +90,7 @@
   let n = here().page()
   let total = counter(page).final().first()
   if total > 1 and not query(_plain).any(m => m.location().page() == n) {
-    place(bottom + left, rect(width: page-width() * n / total, height: 1.5mm, fill: t.accent, stroke: none))
+    place(bottom + left, rect(width: page-width() * n / total, height: t.stroke.heavy, fill: t.accent, stroke: none))
   }
 }
 

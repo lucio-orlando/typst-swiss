@@ -6,7 +6,7 @@
 
 #import "tokens.typ": theme, u, leading, line-gap
 #import "grid.typ": span-width, page-width
-#import "components.typ": one-of, md, label-row-with
+#import "components.typ": one-of, md, label-row-with, type-size-with
 #import "i18n.typ": str-for
 
 // ---- Code -----------------------------------------------------------------
@@ -44,7 +44,7 @@
         // A bar at the edge of the tint, the height of the line plus the
         // leading, so marked lines next to each other form one bar.
         // the leading content-rules gives code blocks
-        let lead = u(t, 0.875) - t.cap * t.size.small
+        let lead = leading(t, "small")  // the pitch of small text in this template
         box(width: 100%, stroke: (left: t.stroke.heavy + t.accent),
           outset: (left: u(t, 1) - t.stroke.heavy / 2, y: lead / 2 + 0.25pt), line)
       } else { line }
@@ -66,7 +66,7 @@
 #let source(body) = context {
   let t = theme.get()
   block(above: u(t, 0.75), below: 0pt,
-    text(size: t.size.small, fill: t.gray, hyphenate: false)[#str-for(t, "source") #body])
+    type-size-with(t, "small", fill: t.gray, text(hyphenate: false)[#str-for(t, "source") #body]))
 }
 
 /// One picture of a group of subfigures, numbered (a), (b), …; give it a
@@ -201,7 +201,7 @@
     })
     if source != none {
       block(above: line-gap(t, 0, key: "small") + u(t, 0.25), below: 0pt,
-        text(size: t.size.small, fill: t.gray, md(source)))
+        type-size-with(t, "small", fill: t.gray, md(source)))
     }
   }))
 }
