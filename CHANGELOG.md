@@ -1,13 +1,17 @@
 # Changelog
 
-Every release is a git tag (`v0.2.0`) and, after `swiss install`, a frozen
-package `@local/swiss:0.2.0`: a document keeps the look of the release in
+Every release is a git tag (`v0.3.0`) and, after `swiss install`, a frozen
+package `@local/swiss:0.3.0`: a document keeps the look of the release in
 its import line. To move a document to a newer release, run
 `swiss upgrade` in its folder: it changes that line and shows which pages
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
-## Unreleased
+## 0.3.0 — 2026-12-24
+
+One name per setting across the templates, one look for openings,
+captions and page numbers, a reviewed and hardened command, and
+documentation you can find your way in.
 
 - Fixes found in a review: the summary's `header:` works (its title strip
   no longer stands in for it); numbers in the CV data (`date: 2020`) and
@@ -85,7 +89,6 @@ look are marked **Look**.
 - Examples: the footers of the poster and one-pager on the grid, quiet
   placeholder figures, and a two-page letter that shows the follow-up
   header.
-
 - `swiss upgrade`: moves a document to the newest release (or `--to` any
   installed version), renders every page before and after, writes an image
   of each change, and lists the changelog's **Look** entries for its

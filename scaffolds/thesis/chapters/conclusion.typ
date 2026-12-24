@@ -1,4 +1,4 @@
-#import "@local/swiss:0.2.0": *
+#import "@local/swiss:0.3.0": *
 
 = Conclusion
 

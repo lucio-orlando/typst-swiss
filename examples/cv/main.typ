@@ -1,5 +1,5 @@
 // Example: CV from YAML. In your own projects use
-//   #import "@local/swiss:0.2.0": *
+//   #import "@local/swiss:0.3.0": *
 #import "../../lib.typ": *
 
 #let data = yaml("data.yaml")

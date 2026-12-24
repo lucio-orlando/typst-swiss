@@ -1,5 +1,5 @@
 // swiss:cv — CV from data.yaml
-#import "@local/swiss:0.2.0": *
+#import "@local/swiss:0.3.0": *
 
 #let data = yaml("data.yaml")
 
