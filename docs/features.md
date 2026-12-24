@@ -57,6 +57,9 @@ it.
 - **[Long documents in several files](how-to.md#split-a-long-document-into-several-files)**.
 - **[Building blocks](building-blocks.md)**: key figures, callouts, things
   side by side, for your own layouts.
+- **[Theorems and proofs](how-to.md#write-theorems-definitions-and-proofs)**:
+  theorem, definition, lemma and example, numbered and referenced; a proof
+  ends with a square.
 - **[Placeholders](how-to.md#leave-room-for-a-picture-that-is-missing)**
   for pictures that are still missing, with their size.
 - **[Word count](how-to.md#count-the-words)**: `swiss count` gives words,

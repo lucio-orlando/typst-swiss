@@ -126,6 +126,7 @@ How they work together: [Status, draft and version](#status-draft-and-version).
 | `header` | `auto` | title and chapter, from page 2; `none`, or [slots](../header-footer.md) such as `(left: logo)` |
 | `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
 | `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
+| `theorem-counter` | `"shared"` | `"shared"`: theorems, definitions, lemmas and examples counted together (1, 2, 3); `"separate"`: each kind on its own ([study blocks](../building-blocks.md#theorems-definitions-and-proofs)) |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |
 
 The appendix can also be switched on manually: `#show: appendix` anywhere

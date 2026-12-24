@@ -59,6 +59,36 @@ For the [`report`](templates/report.md) and the
 | `landscape-page[..]` | one page turned to landscape, for a wide table or figure |
 | `#show: appendix` | headings from here on numbered A, A.1, … |
 
+## Theorems, definitions and proofs
+<!-- search: theorem, lemma, definition, proof, example, satz, beweis, maths, mathematics, qed -->
+
+For notes in maths and the sciences, in every template with content rules
+(the [`summary`](templates/summary.md) above all):
+
+```typst
+#definition(title: "Basis")[A family is a basis if …] <basis>
+#theorem(title: "Rank–nullity")[$dim V = dim ker f + dim im f$.] <rank>
+#proof[Extend a basis of $ker f$ …]
+#lemma[…]
+#example[The unit vectors are a basis of $K^n$ (@basis).]
+By @rank, …
+```
+
+| Function | |
+|---|---|
+| `theorem(title: ..)[..]`, `definition`, `lemma`, `example` | numbered: the label in bold, then the number and the title in brackets; the text stays upright |
+| `proof[..]` | the bold label, the text, a small square in ink at the end |
+
+- **Numbers:** one counter for all four kinds (1, 2, 3), or one each with
+  the template's `theorem-counter: "separate"`. Where the page has a
+  margin column (report, thesis), the number hangs in it, as the heading
+  numbers do.
+- **References:** a label after the block, `<rank>`, and `@rank` gives
+  "Theorem 2", in the document language (Satz, Théorème, Teorema).
+- **Spacing:** a block is spaced like a paragraph, so a two- or
+  three-column summary stays compact; a long proof breaks across
+  columns and pages.
+
 ## Content blocks
 
 Blocks for technical and editorial content. Anything typed into a computer

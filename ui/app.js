@@ -128,7 +128,8 @@ const NICE_TEMPLATES = { swiss: "Free document", blank: "Blank", cv: "CV", dossi
 
 const LABELS = {
   accent: "Accent colour", tokens: "Design tokens (code)", data: "Data source", toc: "Table of contents",
-  "toc-depth": "Contents depth", "figures-list": "List of figures", "tables-list": "List of tables",
+  "toc-depth": "Contents depth", "figures-list": "List of figures", "tables-list": "List of tables", "todos-list": "List of todos", watermark: "Watermark",
+  "theorem-counter": "Theorem numbers",
   "short-title": "Short title", cc: "Copy to", "show-grid": "Show grid in the PDF", "page-numbers": "Page numbers",
   "two-sided": "Two-sided printing", "fold-marks": "Fold marks",
   "return-address": "Return address", "window-geometry": "Window position (code)", "sidebar-side": "Sidebar side",
@@ -152,7 +153,8 @@ const LAYOUT = new Set(["paper", "landscape", "columns", "aspect", "sidebar", "s
   "two-sided", "sidebar-side", "window", "figure-placement", "head", "chapter-pagebreak", "column-break",
   "declaration-position", "footnotes", "title-page", "header", "footer", "return-address"]);
 const STRUCTURE = new Set(["toc", "toc-depth", "figures-list", "tables-list", "numbering", "bibliography", "citation-style",
-  "appendix", "abbreviations", "declaration", "agenda", "points-table", "grade", "solutions", "draft", "fields"]);
+  "appendix", "abbreviations", "declaration", "agenda", "points-table", "grade", "solutions", "draft", "fields",
+  "todos-list", "theorem-counter"]);
 const ADVANCED = new Set(["data", "tokens", "window-geometry"]);
 function groupOf(name) {
   if (ADVANCED.has(name)) return "advanced";

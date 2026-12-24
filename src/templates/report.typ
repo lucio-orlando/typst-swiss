@@ -10,6 +10,7 @@
 #import "../i18n.typ": str-for, format-date
 #import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, watermark-text, todos-outline, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn, check-hang
 #import "../band.typ": slots, logo-image
+#import "../study.typ": set-theorem-counter
 
 // ---- Title page -----------------------------------------------------------
 
@@ -156,6 +157,8 @@
 /// - tokens, accent: design overrides
 /// - equation-numbering: "all" (default) | "labelled" | none.
 ///   Which equations get a number: all, only those with a label, or none
+/// - theorem-counter: "shared" (default) | "separate". Theorems,
+///   definitions, lemmas and examples counted together, or each on its own
 #let report(
   title: none,
   subtitle: none,
@@ -204,6 +207,7 @@
   header: auto,
   footer: auto,
   equation-numbering: "all",
+  theorem-counter: "shared",
   tokens: (:),
   accent: auto,
   body,
@@ -240,6 +244,7 @@
   )
   set document(keywords: keywords.filter(k => type(k) == str)) if keywords.len() > 0
   show: base.with(t)
+  set-theorem-counter("report", theorem-counter)
 
   set page(
     margin: page-margin(t, hang, two-sided),

@@ -126,4 +126,5 @@ Parts and landscape pages: [as in the report](report.md#parts-and-landscape-page
 | `header` | `auto` | title and chapter, not on chapter openings; `none`, or [slots](../header-footer.md) |
 | `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
 | `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
+| `theorem-counter` | `"shared"` | `"shared"`: theorems, definitions, lemmas and examples counted together (1, 2, 3); `"separate"`: each kind on its own ([study blocks](../building-blocks.md#theorems-definitions-and-proofs)) |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |

@@ -8,6 +8,7 @@
 #import "../components.typ": one-of, old-name, names, author-meta, base, content-rules, hrule-with, md, check-flags
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date, str-for
+#import "../study.typ": set-theorem-counter
 
 // Denser defaults; anything passed in `tokens` still wins.
 #let compact = (
@@ -51,6 +52,8 @@
 /// - tokens, accent: design overrides (merged over the compact defaults)
 /// - equation-numbering: "all" (default) | "labelled" | none.
 ///   Which equations get a number: all, only those with a label, or none
+/// - theorem-counter: "shared" (default) | "separate". Theorems,
+///   definitions, lemmas and examples counted together, or each on its own
 /// - author, flipped: (old name) stops the build with the new name
 #let summary(
   title: none,
@@ -67,6 +70,7 @@
   footer: auto,
   logo: none,
   equation-numbering: "all",
+  theorem-counter: "shared",
   tokens: (:),
   accent: auto,
   author: auto,
@@ -84,6 +88,7 @@
     author: author-meta(authors),
   )
   show: base.with(t)
+  set-theorem-counter("summary", theorem-counter)
   show: content-rules.with(t, equations: equation-numbering)
 
   // Header strip across all columns.

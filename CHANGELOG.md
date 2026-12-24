@@ -9,6 +9,14 @@ look are marked **Look**.
 
 ## Unreleased
 
+- Study blocks for every template with content rules: `theorem`,
+  `definition`, `lemma` and `example`, numbered, with a bold label and
+  the text upright; `proof` ends with a small square in ink. A label after
+  a block makes it referable (`@rank` gives "Theorem 2", translated). New
+  setting `theorem-counter` (summary, report, thesis, swiss): `"shared"`
+  (default) counts all four together, `"separate"` each on its own. With a
+  margin column the number hangs in it, as the heading numbers do. The
+  summary example uses them.
 - `swiss count`: words, characters with and without spaces, and reading
   time, and it says what it counted: the main text of a report or thesis,
   the data of a CV, else the text after the `#show:` line; never code,

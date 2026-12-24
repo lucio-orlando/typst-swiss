@@ -364,6 +364,8 @@
 #let figure-layout(t, it, wide: false, chapter-pages: false) = {
   // subfigures sit in the grid of their figure, captions under them
   if it.kind == "subfigure" { return it }
+  // study blocks set themselves (components.typ)
+  if type(it.kind) == str and it.kind.starts-with("swiss-") { return it }
   let inner = block(above: line-gap(t, 1), below: line-gap(t, 1), breakable: it.kind == table, {
     set align(start + top)
     if wide {

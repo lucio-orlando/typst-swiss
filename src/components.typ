@@ -268,6 +268,9 @@
 // captions, footnotes and links. Left out: code, equations, pictures, and
 // what only shows in a context (todos, comments, sidenotes); text marked
 // with `added` counts.
+// The figure kinds of the numbered study blocks (study.typ).
+#let study-kinds = ("swiss-theorem", "swiss-definition", "swiss-lemma", "swiss-example")
+
 #let _space = [ ].func()
 #let plain-text(it) = {
   if type(it) == str { return it }
@@ -421,6 +424,9 @@
   // Subfigures: centred by default in Typst, flush left here; a reference
   // names the figure around them: "Figure 2a".
   show figure.where(kind: "subfigure"): set figure(gap: 0pt)
+  // Study blocks: spaced like a paragraph, and they may break
+  show selector.or(..study-kinds.map(k => figure.where(kind: k))): it => context block(
+    above: par.spacing, below: par.spacing, breakable: true, width: 100%, it.body)
   show ref: it => {
     let el = it.element
     if el == none or el.func() != figure or el.kind != "subfigure" { return it }

@@ -9,6 +9,7 @@
 #import "../components.typ": one-of, old-name, names, author-meta, base, content-rules, hrule-with, type-size-with, md, check-flags
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date
+#import "../study.typ": set-theorem-counter
 
 #let _heading(t, it, style) = {
   let num = if it.numbering != none {
@@ -52,6 +53,8 @@
 /// - tokens, accent: design overrides
 /// - equation-numbering: "all" (default) | "labelled" | none.
 ///   Which equations get a number: all, only those with a label, or none
+/// - theorem-counter: "shared" (default) | "separate". Theorems,
+///   definitions, lemmas and examples counted together, or each on its own
 /// - author, flipped: (old name) stops the build with the new name
 #let swiss(
   title: none,
@@ -70,6 +73,7 @@
   logo: none,
   show-grid: false,
   equation-numbering: "all",
+  theorem-counter: "shared",
   tokens: (:),
   accent: auto,
   author: auto,
@@ -91,6 +95,7 @@
     author: author-meta(authors),
   )
   show: base.with(t)
+  set-theorem-counter("swiss", theorem-counter)
   show: content-rules.with(t, equations: equation-numbering)
 
   let show-head = if head == auto { title != none } else { head }

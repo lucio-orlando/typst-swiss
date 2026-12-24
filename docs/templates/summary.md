@@ -45,4 +45,5 @@ header strip.
 | `footer` | `auto` | title, subtitle and page number; `none`, or [slots](../header-footer.md) |
 | `logo` | `none` | for `logo` in a header or footer |
 | `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
+| `theorem-counter` | `"shared"` | `"shared"`: theorems, definitions, lemmas and examples counted together (1, 2, 3); `"separate"`: each kind on its own ([study blocks](../building-blocks.md#theorems-definitions-and-proofs)) |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md); merged over the compact defaults |

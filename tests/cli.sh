@@ -387,6 +387,13 @@ bad "colour name"           'body => stat("1", [x], fill: "green")'; expect_out 
 bad "free colour"           'body => hrule(color: rgb("#00ff00"))'; expect_out "points to the palette" 'palette: (name: rgb'
 bad "palette needs strict"  'swiss.with(title: "T", tokens: (palette: (navy: rgb("#1d3a6e"))))'; expect_out "names the palette" 'the palette adds "navy"'
 bad "palette name clash"    'swiss.with(title: "T", tokens: (strict: false, palette: (accent: blue)))'
+bad "watermark"             'report.with(title: "T", watermark: 12)'; expect_out "says what a watermark is" "none, auto or a text"
+bad "todos-list"            'thesis.with(title: "T", todos-list: "yes")'
+bad "theorem-counter"       'summary.with(title: "T", theorem-counter: "per-kind")'
+bad "placeholder height"    'body => placeholder(height: 0mm)'
+bad "placeholder width"     'body => placeholder(width: "big")'
+bad "comment author"        'body => comment(author: 5)[x]'
+bad "theorem title"         'body => theorem(title: 5)[x]'
 bad "contact entry"            'letter.with(sender: (name: "X", contact: ((label: "Phone"),)))'
 
 echo "dossier"

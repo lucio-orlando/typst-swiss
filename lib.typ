@@ -32,4 +32,6 @@
 #import "src/templates/slides.typ": slides, statement, focus, full-image
 #import "src/templates/poster.typ": poster
 #import "src/templates/onepager.typ": onepager
+// Study blocks: theorem, definition, lemma, example, proof
+#import "src/study.typ": theorem, definition, lemma, example, proof
 #import "src/templates/worksheet.typ": worksheet, exercise, solution, blank, choice, lines, squares, points-overview

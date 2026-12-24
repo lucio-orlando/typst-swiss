@@ -309,6 +309,20 @@ A grey field with a hair rule, its size in the corner ("96 × 40 mm") and
 what goes there. The height is rounded up to whole units, so the text
 after it stays on the grid. Swap in the `image(..)` when you have it.
 
+### Write theorems, definitions and proofs
+<!-- search: theorem, definition, lemma, proof, example, maths notes, satz, beweis -->
+
+```typst
+#theorem(title: "Pythagoras")[$a^2 + b^2 = c^2$] <pyth>
+#proof[…]
+As @pyth shows, …
+```
+
+`theorem`, `definition`, `lemma` and `example` are numbered and can be
+referenced; `proof` ends with a small square. They share one counter,
+or count each on its own with `theorem-counter: "separate"`. [All of
+them](building-blocks.md#theorems-definitions-and-proofs).
+
 ### Cite sources and add a bibliography
 
 Export your sources as a `.bib` file (Zotero, Citavi, Mendeley …), put it
