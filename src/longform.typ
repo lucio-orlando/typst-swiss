@@ -243,7 +243,8 @@
   let n = query(<swiss-todo>).len()
   if n > 0 {
     panic(who + ": " + str(n) + if n == 1 { " todo is" } else { " todos are" } + " left, on "
-      + (if pages.len() == 1 { "page " } else { "pages " }) + pages.map(str).join(", ") + " of the PDF. Finish them, or build with draft: true to see them.")
+      + (if pages.len() == 1 { "page " } else { "pages " }) + pages.map(str).join(", ") + " of the PDF. Finish them, or "
+      + if cfg.at("status", default: none) == "final" { "set status: \"review\" to see them." } else { "build with draft: true to see them." })
   }
 }
 

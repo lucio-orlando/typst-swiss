@@ -9,6 +9,10 @@ look are marked **Look**.
 
 ## Unreleased
 
+- When todos stop a final document, the message says to set
+  `status: "review"` to see them, instead of `draft: true`, which a final
+  status does not allow.
+
 ## 0.6.0 — 2026-12-24
 
 The long-form features a report or thesis needs: preface and management

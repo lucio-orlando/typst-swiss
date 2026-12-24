@@ -135,6 +135,7 @@ expect_out "the error counts the todos" "3 todos are left, on pages 1, 2 of the 
 todo_doc ', status: "final"'
 run build todos --root /;                expect_fail "a final document stops at its todos"
 expect_out "the final error counts the todos" "3 todos are left"
+expect_out "the final error points to review" 'set status: "review"'
 todo_doc ', status: "review"'
 run build todos --root /;                expect_ok "build in review"
 check "review shows the todos" '! printf "%s" "$OUT" | grep -q "hidden"'
