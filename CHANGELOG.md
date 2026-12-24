@@ -17,6 +17,9 @@ look are marked **Look**.
 - `figure-numbering: "continuous" | "chapter"` in the report and the
   thesis: figures, tables and code numbered by chapter (2.1, A.1 in the
   appendix), in references and lists too.
+- `format-number(..)`: numbers with the separators of the region and
+  language (1’000.50 with `region: "ch"`), a real minus sign and a narrow
+  space before the unit.
 - `equation-numbering: "all" | "labelled" | none` in every template with
   content rules (all but the CV, the letter and the dossier). Each keeps
   its numbering as the default: `"all"`, in the slides `none`. With

@@ -129,3 +129,49 @@
   let local = numbered.slice(0, n).filter(f => chapter(f) == here).len()
   if here == none { str(local) } else { here + "." + str(local) }
 }
+
+// Separators by region and language: Switzerland 1’000.50, German and
+// Italian 1.000,50, French 1 000,50 (narrow spaces), English 1,000.50.
+#let _separators(t) = {
+  let region = if t.region == none { none } else { lower(t.region) }
+  if region == "ch" { ("\u{2019}", ".") }
+  else if t.lang == "fr" { ("\u{202F}", ",") }
+  else if t.lang in ("de", "it") { (".", ",") }
+  else { (",", ".") }
+}
+
+/// A number with the separators of the document's region and language:
+/// 1’000.50 in Switzerland (`tokens: (region: "ch")`), 1.000,50 in German,
+/// 1 000,50 in French, 1,000.50 in English; a real minus sign, a narrow
+/// space before the unit.
+///   #format-number(1234.5, decimals: 2, unit: "CHF")
+/// - decimals: auto (default: as given) | a whole number of decimal places
+/// - unit: none (default) | a unit after the number, e.g. "kg" or "%"
+#let format-number(value, decimals: auto, unit: none) = context {
+  let t = theme.get()
+  if type(value) not in (int, float, decimal) {
+    panic("format-number: the value must be a number, got " + repr(value))
+  }
+  if decimals != auto and (type(decimals) != int or decimals < 0) {
+    panic("format-number: decimals must be auto or a whole number from 0, got " + repr(decimals))
+  }
+  let (group, point) = _separators(t)
+  let v = if decimals == auto { value } else { calc.round(value, digits: decimals) }
+  let negative = v < 0
+  let s = str(calc.abs(v))
+  let (whole, frac) = if s.contains(".") { s.split(".") } else { (s, "") }
+  if decimals != auto {
+    frac = (frac + "0" * decimals).slice(0, decimals)
+  }
+  let digits = whole.clusters()
+  let parts = ()
+  while digits.len() > 3 {
+    parts.insert(0, digits.slice(-3).join())
+    digits = digits.slice(0, -3)
+  }
+  parts.insert(0, digits.join())
+  let out = (if negative { "\u{2212}" } else { "" }) + parts.join(group) + (if frac != "" { point + frac } else { "" })
+  if unit == none { out }
+  else if unit == "%" and t.lang == "en" { out + "%" }
+  else [#out#"\u{202F}"#unit]
+}

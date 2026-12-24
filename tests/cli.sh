@@ -208,6 +208,8 @@ bad "report figure-numbering"  'report.with(title: "T", figure-numbering: "secti
 bad "subfigures empty"         'swiss.with(title: "T"); #subfigures(caption: [x])'
 bad "subfigures columns"       'swiss.with(title: "T"); #subfigures(columns: (6,), subfigure[a], subfigure[b])'
 bad "subfigures too wide"      'swiss.with(title: "T"); #subfigures(columns: (8, 6), subfigure[a], subfigure[b])'
+bad "format-number value"      'swiss.with(title: "T"); #format-number("12")'
+bad "format-number decimals"   'swiss.with(title: "T"); #format-number(12, decimals: -1)'
 bad "thesis todos value"      'thesis.with(title: "T", todos: true)'
 bad "report footnotes"       'report.with(title: "T", footnotes: "Margin")'
 bad "report figures"         'report.with(title: "T", figure-placement: "top")'
