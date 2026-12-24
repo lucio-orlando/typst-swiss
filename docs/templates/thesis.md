@@ -14,9 +14,9 @@ final), a glossary, a list of symbols, an index, parts, mini-tocs,
 landscape pages and a binding offset, all optional; every list is left
 out while it is empty.
 
-| Title page | Chapter | Notes in the margin |
+| Title page | Chapter | Wide figure |
 |---|---|---|
-| ![thesis: title page](../thesis-1.png) | ![thesis: a chapter opening](../thesis-11.png) | ![thesis: notes in the margin column](../thesis-14.png) |
+| ![thesis: title page](../thesis-1.png) | ![thesis: a chapter opening](../thesis-11.png) | ![thesis: a figure across the margin column](../thesis-14.png) |
 
 - **Start one:** `swiss new thesis ~/Documents/thesis`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
@@ -72,7 +72,7 @@ out while it is empty.
 | `acknowledgements` | `none` | |
 | `declaration` | `auto` | standard text in the document language, own content or `none` |
 | `declaration-position` | `"back"` | `"back"` or `"front"` |
-| `ai-tools` | `()` | the AI tools you used, as a table before the declaration: `((name: "ChatGPT", purpose: "Language editing", sections: ("1", "5")),)`; `sections` is text or a list |
+| `ai-tools` | `()` | the AI tools you used, as a table before the declaration (without one: after the bibliography): `((name: "ChatGPT", purpose: "Language editing", sections: ("1", "5")),)`; `sections` is text or a list |
 
 ### Status and review
 

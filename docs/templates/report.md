@@ -18,7 +18,7 @@ is empty.
 
 | Title page | Chapter |
 |---|---|
-| ![report: title page](../report-1.png) | ![report: a chapter with notes in the margin column](../report-3.png) |
+| ![report: title page](../report-1.png) | ![report: chapters with their numbers in the margin column](../report-3.png) |
 
 - **Start one:** `swiss new report ~/Documents/report`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and
@@ -92,7 +92,7 @@ How they work together: [Status, draft and version](#status-draft-and-version).
 | `symbols` | `()` | `((symbol: $v$, unit: [m/s], meaning: [Speed]), ..)`, a table after the abbreviations; `unit` may be left out |
 | `mini-toc` | `false` | `true`: the sections of each numbered chapter, with their pages, under its heading; left out in a chapter without sections |
 | `index` | `false` | `true`: an index of the terms marked with `index("Grid")`, after the appendix ([how-to](../how-to.md#make-an-index)) |
-| `glossary` | `(:)` | `("Baseline grid": [..])` for `term("Baseline grid")` and a list after the abbreviations ([how-to](../how-to.md#define-terms-in-a-glossary)) |
+| `glossary` | `(:)` | `("Baseline grid": [..])` for `term("Baseline grid")` and a list after the abbreviations and symbols ([how-to](../how-to.md#define-terms-in-a-glossary)) |
 
 ### Chapters and headings
 
@@ -136,7 +136,7 @@ For the `report` and the `thesis` alike.
 ```typst
 Text#sidenote[A numbered note in the margin column.] continues.
 Text#margin-note[An unnumbered note, e.g. a definition.] continues.
-#todo[Check this number.]         // only visible with draft: true
+#todo[Check this number.]         // shown in a draft or in review (status, or draft: true)
 
 The #abbr("UI") of …              // first use: "User Interface (UI)", then "UI"
 On the #term("Baseline grid") …   // a glossary term, linked to its definition
@@ -187,7 +187,7 @@ around it. Sorting ignores case and accents: "Überlauf" comes after
 
 ### Status, draft and version
 
-Three settings say where a document stands, and each has one job:
+Four settings say where a document stands, and each has one job:
 
 | Setting | What it is | Default |
 |---|---|---|

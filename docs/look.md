@@ -86,12 +86,15 @@ to the tokens.
 
 ## See the grid
 
-```typst
-#set page(background: grid-overlay())   // before the #show line!
-#show: cv.with(…)
+Every template draws the 12 columns and the baseline grid when it is built
+with an input, and the file stays as it is (the **Grid** button of
+`swiss ui` does the same):
+
+```sh
+swiss watch --open --input swiss-grid=true
 ```
 
-In the free document `swiss` it is an option: `show-grid: true`.
+In the free document `swiss` it is also an option: `show-grid: true`.
 
 Without touching the file, every template draws the grid when it is
 compiled with an input, which is what the Grid button in `swiss ui` does:

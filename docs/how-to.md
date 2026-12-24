@@ -148,12 +148,14 @@ it follow at their next build. `swiss style` alone shows it.
 
 ### See the grid while I work
 
-Press **Grid** in `swiss ui`, or in the free document set `show-grid: true`.
-For any template:
+Press **Grid** in `swiss ui`, or build with an input; this works in every
+template and leaves the file as it is:
 
-```typst
-#set page(background: grid-overlay())   // before the #show line
+```sh
+swiss watch --open --input swiss-grid=true
 ```
+
+In the free document `swiss`, `show-grid: true` does the same.
 
 ## Header and footer
 
@@ -524,7 +526,7 @@ setting: [`report`](templates/report.md#settings),
 
 Each gets its own heading ("Preface", "Management summary", in the
 document language) and its own page before the contents. In the `thesis`
-they come first in the front matter, before the abstract.
+they open the front matter after the revision history, before the abstract.
 
 ### Keep a revision history
 <!-- search: version, versions, change log, document history, änderungsverzeichnis, revision table -->
@@ -646,7 +648,8 @@ front with `declaration-position: "front"`, write your own with
 ```
 
 A table of the tools, what you used them for and where, before the
-declaration (in the `report`: after the bibliography).
+declaration (in the `report`, and in a thesis without a declaration: after
+the bibliography).
 
 ### Group chapters into parts: Part I, Part II
 <!-- search: part, parts, teil, part i, book parts -->

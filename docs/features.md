@@ -18,7 +18,7 @@ it.
 - **[Report](templates/report.md)**: title page, contents, notes in the
   margin column, sources and appendix, and everything under
   [Long documents](#long-documents).
-- **[Thesis](templates/thesis.md)**: chapter openings, abstracts in two
+- **[Thesis](templates/thesis.md)**: chapter openings, abstracts in several
   languages, the declaration of originality, a PDF/A to hand in.
 - **[Exam summary](templates/summary.md)**: small, dense columns on one or
   two pages.

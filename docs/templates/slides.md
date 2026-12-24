@@ -10,9 +10,9 @@ content between two headings belongs to that slide. A footer with title,
 section and "n / N", and a thin progress bar in the accent colour. Own
 defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 
-| Title | Content | Statement | Section |
+| Title | Content | Table | Statement |
 |---|---|---|---|
-| ![title](../slides-1.png) | ![content](../slides-4.png) | ![statement](../slides-6.png) | ![section](../slides-7.png) |
+| ![title](../slides-1.png) | ![content](../slides-4.png) | ![table](../slides-6.png) | ![statement](../slides-7.png) |
 
 - **Start one:** `swiss new slides ~/Documents/talk`, then `swiss watch --open` in that folder.
 - **Settings:** all optional, listed under [Settings](#settings). Colour, type sizes and

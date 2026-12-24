@@ -26,8 +26,8 @@ quotes («…»).
 
 For every new document at once, set the language in your
 [house style](house-style.md): `swiss style --lang de --region ch`.
-`swiss apply` takes it from the data file's name (`data.de.yaml`) or
-`--lang`. A German version of a CV: [Make a German version of my
+`swiss apply` takes it from the data file's name (`data-de.yaml`,
+`data-fr.yaml`, `data-it.yaml`) or `--lang`. A German version of a CV: [Make a German version of my
 CV](how-to.md#make-a-german-version-of-my-cv).
 
 ## Dates

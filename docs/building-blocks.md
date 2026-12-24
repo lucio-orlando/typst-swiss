@@ -36,7 +36,7 @@ with its own inset, such as a callout, the row divides the box's width.
 | `logo`, `page-number`, `page-count`, `chapter`, `doc-title`, `today` | values for a [header or footer](header-footer.md#what-you-can-put-in-a-slot), or anywhere in the text |
 | `grid-overlay()` | column and baseline grid overlay: the lines are where body text sits |
 | `make-tokens(..)`, `merge(a, b)`, `scale-tokens(t, k)`, `defaults`, `theme` | tokens |
-| `format-date(t, datetime)` | localised date |
+| `context format-date(theme.get(), datetime(..))` | a date in the document language |
 
 ## Long-form helpers
 

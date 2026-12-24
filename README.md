@@ -93,11 +93,11 @@ language you set.
 
 | CV | Report | | Letter | Summary |
 |---|---|---|---|---|
-| ![CV: name, profile and experience on the grid](docs/cv-1.png) | ![report: title page](docs/report-1.png) | ![report: a chapter with notes in the margin column](docs/report-3.png) | ![letter for a right window envelope](docs/letter-1.png) | ![exam summary: dense columns on one page](docs/summary-1.png) |
+| ![CV: name, profile and experience on the grid](docs/cv-1.png) | ![report: title page](docs/report-1.png) | ![report: chapters with their numbers in the margin column](docs/report-3.png) | ![letter for a right window envelope](docs/letter-1.png) | ![exam summary: dense columns on one page](docs/summary-1.png) |
 
 | Thesis | | | Poster | One-pager | Worksheet |
 |---|---|---|---|---|---|
-| ![thesis: title page](docs/thesis-1.png) | ![thesis: a chapter opening](docs/thesis-11.png) | ![thesis: notes in the margin column](docs/thesis-14.png) | ![A1 poster](docs/poster-1.png) | ![one-pager: key figures beside the text](docs/onepager-1.png) | ![worksheet with exercises and answer space](docs/worksheet-1.png) |
+| ![thesis: title page](docs/thesis-1.png) | ![thesis: a chapter opening](docs/thesis-11.png) | ![thesis: a figure across the margin column](docs/thesis-14.png) | ![A1 poster](docs/poster-1.png) | ![one-pager: key figures beside the text](docs/onepager-1.png) | ![worksheet with exercises and answer space](docs/worksheet-1.png) |
 
 | Application dossier | | |
 |---|---|---|
@@ -105,7 +105,7 @@ language you set.
 
 | Slides | | | | Your own layout |
 |---|---|---|---|---|
-| ![slides: title slide](docs/slides-1.png) | ![slides: a content slide](docs/slides-4.png) | ![slides: a section slide](docs/slides-6.png) | ![slides: one statement in large type](docs/slides-7.png) | ![free layout: a blank page on the grid](docs/blank-1.png) |
+| ![slides: title slide](docs/slides-1.png) | ![slides: a content slide](docs/slides-4.png) | ![slides: a table slide](docs/slides-6.png) | ![slides: one statement in large type](docs/slides-7.png) | ![free layout: a blank page on the grid](docs/blank-1.png) |
 
 Every page here is a real PDF made from a short text file, all with
 fictional data. Open them in [`examples/`](examples).
@@ -265,7 +265,7 @@ swiss upgrade [file|dir]         move a document to the newest release, page by 
 swiss install [--no-bin]         link the repo as @local/swiss, install releases (+ CLI)
 swiss uninstall                  remove the links again
 swiss update                     git pull the library, install new releases
-swiss fonts [install|uninstall]  copy Inter into your font folder for plain typst, or remove it
+swiss fonts [install|uninstall|status]  copy Inter into your font folder for plain typst, or remove it; alone it shows whether plain typst finds Inter
 swiss doctor                     check typst, fonts, package and CLI (exit 1 on problems)
 swiss completions [zsh|bash]     tab completion for your shell
 swiss examples                   rebuild examples/ and the docs/ screenshots

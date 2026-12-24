@@ -69,7 +69,8 @@ Mix them in one slot: `right: [Page #page-number of #page-count]`.
 | letter | from page 2: recipient, date, page number | name and subject, from two pages on |
 | cv | none | name, role, page number, from two pages on |
 | dossier | the letter's follow-up pages, none in the CV | as in letter and cv |
-| summary, worksheet | none | title, page number |
+| summary | none | title, subtitle, page number |
+| worksheet | none | title, page number |
 | slides | none | title, section, slide number; not on title and section slides |
 | one-pager, poster | none | none: give the bottom row as `footer: [..]` or as slots |
 | free layout (`swiss`) | none; `header: auto` gives title and subtitle | title, author, page number, from two pages on |

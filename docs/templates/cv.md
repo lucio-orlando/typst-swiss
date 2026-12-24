@@ -42,7 +42,7 @@ the show form if content follows.
 **Two columns.** Put sections under `sidebar:` instead of `sections:` in
 `data.yaml` and they go into a narrow column, together with the photo and
 the contact details. Both columns stay on the page grid: the sidebar takes
-columns 1–4, the main part 5–12 with dates in its first two columns.
+columns 1–3 (column 4 stays empty), the main part 5–12 with dates in its first two columns.
 
 ```yaml
 sections:            # wide column
@@ -67,7 +67,7 @@ sidebar:             # narrow column
 | `photo` | `none` | `path("photo.jpg")`, `image(..)` or bytes; 4:5 aspect ratio, columns 1–3 |
 | `sidebar-side` | `"left"` | side of the narrow column when the data has `sidebar` sections: `"left"`, `"right"`, or `none` to list them after the others in one column |
 | `sidebar-columns` | `4` | width of the narrow column in grid columns, including the empty column before the main part (4–8) |
-| `label-columns` | `auto` | grid columns for dates and labels (auto: 2); 3 for long dates like "September 2021–today" |
+| `label-columns` | `auto` | grid columns for dates and labels (`auto`: 2, or 3 when the widest date does not fit in 2, like "September 2021–today"); or a number 1–4 |
 | `dates` | `"column"` | `"inline"` sets each date on the grey line under its title and label rows as one line, in one column, for upload forms (see below) |
 | `profile-size` | `"large"` | `"large"` or `"body"` for a longer profile |
 | `footer` | `auto` | name, role and page number, from two pages on; `none`, or [slots](../header-footer.md) such as `(left: [Text])` |

@@ -18,7 +18,7 @@ swiss upgrade [file|dir]         move a document to the newest release, page by 
 swiss install [--no-bin]         link the repo as @local/swiss, install releases (+ CLI)
 swiss uninstall                  remove the links again
 swiss update                     git pull the library, install new releases
-swiss fonts [install|uninstall]  copy Inter into your font folder for plain typst, or remove it
+swiss fonts [install|uninstall|status]  copy Inter into your font folder for plain typst, or remove it; alone it shows whether plain typst finds Inter
 swiss doctor                     check typst, fonts, package and CLI (exit 1 on problems)
 swiss completions [zsh|bash]     tab completion for your shell
 swiss examples                   rebuild examples/ and the docs/ screenshots
@@ -55,7 +55,7 @@ while a todo is left ([status](how-to.md#mark-it-as-a-draft-in-review-or-final))
 import to the current version, and checks everything before it writes: it
 refuses unknown templates (with a "did you mean"), non-empty folders, files
 in the way and folders inside the library repo. Typos in commands get a
-suggestion too, and every command checks for Typst 0.15 or newer.
+suggestion too, and every command that builds checks for Typst 0.15 or newer.
 
 ## `swiss style` — your house style
 
@@ -80,8 +80,8 @@ swiss style --remove             # delete it
 The logo goes wherever the template has a place for it (letterhead, title
 page, title slide) and into any header or footer slot as `logo`. Change the
 style later, and every document that uses it follows at the next build.
-`swiss new --no-style` starts one without it; `tokens: house + (size:
-(body: 10pt))` adds to it in one document.
+`swiss new --no-style` starts one without it; `tokens: merge(house,
+(size: (body: 10pt)))` adds to it in one document.
 
 The style is a small Typst package next to the library
 (`@local/house-style:1.0.0`, in the folder `swiss help style` shows), so
