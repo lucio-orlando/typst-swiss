@@ -7,6 +7,8 @@ its import line. To move a document to a newer release, run
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
+## Unreleased
+
 ## 0.4.0 — 2026-12-24
 
 A place to declare AI tools, no forgotten todos, code in the document's own
