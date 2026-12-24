@@ -9,6 +9,8 @@ look are marked **Look**.
 
 ## Unreleased
 
+- The grid overlay (`--input swiss-grid=true`) is mirrored on the
+  left-hand pages of a two-sided thesis, like the margins.
 - The thesis scaffold has no example todo any more, so a new thesis
   builds without a note about hidden todos.
 ## 0.5.0 — 2026-12-24

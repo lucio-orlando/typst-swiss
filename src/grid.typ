@@ -66,8 +66,12 @@
   let (pw, ph) = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
   let w = pw - m.left - m.right
   let col = (w - (t.columns - 1) * t.gutter) / t.columns
+  // Two-sided pages mirror the margins: on a left-hand (even) page the
+  // grid starts at the narrow margin.
+  let mirrored = type(page.margin) == dictionary and page.margin.at("inside", default: auto) != auto
+  let x0 = if mirrored and calc.even(here().page()) { m.right } else { m.left }
   for i in range(t.columns) {
-    place(dx: m.left + i * (col + t.gutter), dy: 0pt,
+    place(dx: x0 + i * (col + t.gutter), dy: 0pt,
       rect(width: col, height: ph, fill: color, stroke: none))
   }
   // The baseline grid: where body text sits, one line apart.
