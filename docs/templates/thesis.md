@@ -92,6 +92,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `two-sided` | `false` | chapters start on odd pages |
 | `footnotes` | `"margin"` | |
 | `figure-placement` | `auto` | floating |
+| `figure-numbering` | `"continuous"` | `"chapter"`: figures, tables and code numbered by chapter, 2.1, 2.2, and A.1 in the appendix; references and lists follow |
 | `draft` | `false` | |
 | `todos` | `"hide"` | outside the draft todos are hidden; `"error"` stops the build while any is left |
 | `header` | `auto` | title and chapter, not on chapter openings; `none`, or [slots](../header-footer.md) |

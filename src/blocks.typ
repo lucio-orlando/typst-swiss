@@ -59,3 +59,73 @@
   }
   if caption != none { figure(inner, kind: raw, caption: caption) } else { inner }
 }
+
+// ---- Figures --------------------------------------------------------------
+
+/// A source line under a figure or a table, small and grey:
+///   #figure(caption: [..])[#image("a.png") #source[Federal Statistical Office]]
+#let source(body) = context {
+  let t = theme.get()
+  block(above: u(t, 0.75), below: 0pt,
+    text(size: t.size.small, fill: t.gray, hyphenate: false)[#str-for(t, "source") #body])
+}
+
+/// One picture of a group of subfigures, numbered (a), (b), …; give it a
+/// label to refer to it ("Figure 2a"):
+///   subfigure(image("a.png"), caption: [Before], label: <fig-before>)
+#let subfigure(body, caption: none, label: none) = {
+  let f = figure(body, kind: "subfigure", supplement: none, numbering: "a", caption: caption, outlined: false)
+  if label == none { f } else [#f#label]
+}
+
+/// Subfigures side by side on the grid columns, under one numbered figure:
+///   #subfigures(caption: [Two views.], subfigure(..), subfigure(..)) <fig-views>
+/// - columns: auto (default: the columns split evenly) | grid columns per
+///   subfigure, e.g. (5, 3)
+#let subfigures(caption: none, columns: auto, ..cells) = {
+  let cells = cells.pos()
+  if cells.len() == 0 { panic("subfigures: give at least one subfigure(..)") }
+  if columns != auto and (type(columns) != array or columns.len() != cells.len() or columns.any(c => type(c) != int or c < 1)) {
+    panic("subfigures: columns must be auto or one whole number of grid columns per subfigure, got " + repr(columns))
+  }
+  let body = {
+    counter(figure.where(kind: "subfigure")).update(0)
+    context layout(size => {
+      let t = theme.get()
+      // the page grid: how many of its columns the text area holds
+      let col = span-width(t, 1, page.width - t.margin.left - t.margin.right)
+      let k = calc.floor((size.width + t.gutter) / (col + t.gutter) + 0.001)
+      let spans = if columns == auto { cells.map(_ => calc.max(1, calc.floor(k / cells.len()))) } else { columns }
+      let need = spans.sum() 
+      if need > k {
+        panic("subfigures: the subfigures need " + str(need) + " grid columns, the text area has " + str(k))
+      }
+      grid(
+        columns: spans.map(n => n * col + (n - 1) * t.gutter),
+        column-gutter: t.gutter,
+        align: start + top,
+        ..cells,
+      )
+    })
+  }
+  figure(body, kind: image, caption: caption)
+}
+
+// ---- Numbers --------------------------------------------------------------
+
+/// The chapter numbering for figures (`figure-numbering: "chapter"`):
+/// "2.1", or "A.1" in the appendix. Typst counts on through the document;
+/// the chapter and the number in it come from the figure's own place, so
+/// references and lists show the same number.
+#let chapter-number(kind) = n => {
+  let numbered = query(figure.where(kind: kind)).filter(f => f.numbering != none)
+  if n < 1 or n > numbered.len() { return str(n) }
+  let chapter(f) = {
+    let hs = query(heading.where(level: 1).before(f.location()))
+    if hs.len() == 0 or hs.last().numbering == none { return none }
+    numbering(hs.last().numbering, counter(heading).at(f.location()).first())
+  }
+  let here = chapter(numbered.at(n - 1))
+  let local = numbered.slice(0, n).filter(f => chapter(f) == here).len()
+  if here == none { str(local) } else { here + "." + str(local) }
+}

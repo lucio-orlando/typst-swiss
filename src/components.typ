@@ -288,10 +288,25 @@
   show figure.caption: it => block(above: u(t, 0.75), {
     set text(size: t.size.small, fill: t.gray, hyphenate: false)
     set par(leading: leading(t, "small"))
-    text(weight: "bold", fill: t.ink, it.supplement + " " + it.counter.display(it.numbering))
+    let number = if it.kind == "subfigure" { "(" + it.counter.display(it.numbering) + ")" } else {
+      it.supplement + " " + it.counter.display(it.numbering)
+    }
+    text(weight: "bold", fill: t.ink, number)
     [ ]
     it.body
   })
+  // Subfigures: centred by default in Typst, flush left here; a reference
+  // names the figure around them: "Figure 2a".
+  show figure.where(kind: "subfigure"): set figure(gap: 0pt)
+  show ref: it => {
+    let el = it.element
+    if el == none or el.func() != figure or el.kind != "subfigure" { return it }
+    let parents = query(figure.where(kind: image).before(el.location()))
+    if parents.len() == 0 { return it }
+    let p = parents.last()
+    let n = numbering(p.numbering, ..p.counter.at(p.location()))
+    link(el.location(), [#p.supplement~#n#numbering(el.numbering, ..el.counter.at(el.location()))])
+  }
   body
 }
 

@@ -42,3 +42,5 @@ template with content rules (all but the CV, the letter and the dossier).
 | Function | |
 |---|---|
 | `code(```py …```, line-numbers: true, highlight: (2, 3), filename: "a.py", caption: [..])` | a code block: grey line numbers, marked lines with an accent bar at the edge, a file name on top, a numbered "Listing" caption |
+| `source[..]` | a source line under a figure or a table, small and grey: `figure(caption: [..])[#image(..) #source[..]]` |
+| `subfigures(caption: [..], subfigure(.., caption: [..], label: <a>), ..)` | subfigures (a), (b) side by side on the grid columns, under one numbered figure; `columns: (5, 3)` for uneven widths; `@a` gives "Figure 2a" |

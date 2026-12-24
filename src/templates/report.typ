@@ -115,6 +115,8 @@
 /// - hang: number of columns for the hanging margin (default 4)
 /// - chapter-pagebreak: start every level-1 heading on a new page
 /// - figure-placement: none (in the flow) | auto | top | bottom
+/// - figure-numbering: "continuous" (default) | "chapter". Figures, tables
+///   and code counted through the document, or by chapter: 2.1, A.1
 /// - footnotes: "page" | "margin" (as sidenotes in the margin column)
 /// - two-sided: mirrored margins, margin column on the outside
 /// - draft: line numbers, visible todos, "Draft" in the footer
@@ -155,6 +157,7 @@
   hang: 4,
   chapter-pagebreak: false,
   figure-placement: none,
+  figure-numbering: "continuous",
   footnotes: "page",
   two-sided: false,
   draft: false,
@@ -178,6 +181,7 @@
   one-of("report", "equations-list", equations-list, (false, true))
   one-of("report", "footnotes", footnotes, ("page", "margin"))
   one-of("report", "figure-placement", figure-placement, (none, auto, top, bottom))
+  one-of("report", "figure-numbering", figure-numbering, ("continuous", "chapter"))
   set document(
     title: if type(title) == str { title } else { none },
     author: authors-plain.filter(a => type(a) == str),
@@ -205,6 +209,7 @@
     todos: todos,
     who: "report",
     figure-placement: figure-placement,
+    figure-numbering: figure-numbering,
     numbering: numbering,
     heading-style: "rule",
     citation-style: citation-style,

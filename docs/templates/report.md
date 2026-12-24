@@ -86,6 +86,7 @@ figures and tables, appendix.
 |---|---|---|
 | `hang` | `4` | width of the margin column in grid columns |
 | `figure-placement` | `none` | `none` (in the text flow), `auto`, `top` or `bottom` (floating) |
+| `figure-numbering` | `"continuous"` | `"chapter"`: figures, tables and code numbered by chapter, 2.1, 2.2, and A.1 in the appendix; references and lists follow |
 | `footnotes` | `"page"` | `"page"` or `"margin"` (footnotes become sidenotes) |
 | `two-sided` | `false` | mirrored margins for printing; margin column on the outside |
 | `draft` | `false` | line numbers, visible `todo`s, "Draft" in the footer |

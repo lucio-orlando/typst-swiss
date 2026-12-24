@@ -10,6 +10,7 @@
 #import "components.typ": hrule-with, type-size-with, md
 #import "band.typ": band, on-page, number, chapter
 #import "i18n.typ": str-for, format-date
+#import "blocks.typ": chapter-number
 
 // Active long-form layout, written by the templates on entry.
 //   hang: columns of the margin column (0 = none)
@@ -189,6 +190,8 @@
 /// Figure layout: caption in the margin column (or below when `wide`),
 /// floating if the figure has a placement.
 #let figure-layout(t, it, wide: false, chapter-pages: false) = {
+  // subfigures sit in the grid of their figure, captions under them
+  if it.kind == "subfigure" { return it }
   let inner = block(above: line-gap(t, 1), below: line-gap(t, 1), breakable: it.kind == table, {
     set align(start + top)
     if wide {
@@ -474,7 +477,8 @@
 // ---- Setup --------------------------------------------------------------------
 
 /// Apply the long-form rules. `cfg` keys: hang, two-sided, footnotes,
-/// draft, todos ("hide" | "error"), who (the template), figure-placement, numbering, heading-style ("rule" | "opening"),
+/// draft, todos ("hide" | "error"), who (the template), figure-placement,
+/// figure-numbering ("continuous" | "chapter"), numbering, heading-style ("rule" | "opening"),
 /// citation-style, abbreviations; optional chapter-pages (chapters open
 /// pages, so floats stay below their headings; default: opening style).
 #let longform(t, cfg, body) = {
@@ -499,6 +503,11 @@
   show figure: it => figure-layout(t, it,
     chapter-pages: cfg.at("chapter-pages", default: cfg.heading-style == "opening"))
   show figure.where(kind: table): set figure.caption(position: top)
+  // Figure numbers by chapter: 2.1, 2.2, then 3.1; A.1 in the appendix.
+  let by-chapter = cfg.at("figure-numbering", default: "continuous") == "chapter"
+  show figure.where(kind: image): set figure(numbering: chapter-number(image)) if by-chapter
+  show figure.where(kind: table): set figure(numbering: chapter-number(table)) if by-chapter
+  show figure.where(kind: raw): set figure(numbering: chapter-number(raw)) if by-chapter
 
   // Footnotes in the margin column
   show footnote: it => if cfg.footnotes == "margin" and cfg.hang > 0 {

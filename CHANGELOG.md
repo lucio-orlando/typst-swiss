@@ -9,6 +9,14 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `source[..]`: a source line under a figure or a table, small and grey
+  ("Source:", "Quelle:", "Source :", "Fonte:").
+- `subfigures(..)` and `subfigure(..)`: pictures side by side on the
+  grid columns under one numbered figure, each with its (a), (b) caption
+  and a label of its own ("Figure 2a").
+- `figure-numbering: "continuous" | "chapter"` in the report and the
+  thesis: figures, tables and code numbered by chapter (2.1, A.1 in the
+  appendix), in references and lists too.
 - `equation-numbering: "all" | "labelled" | none` in every template with
   content rules (all but the CV, the letter and the dossier). Each keeps
   its numbering as the default: `"all"`, in the slides `none`. With

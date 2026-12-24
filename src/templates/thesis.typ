@@ -193,6 +193,8 @@
 ///   (chapters still start on a new page, with a rule heading like the report)
 /// - footnotes: "margin" (default) | "page"
 /// - figure-placement: auto (default, floating) | none | top | bottom
+/// - figure-numbering: "continuous" (default) | "chapter". Figures, tables
+///   and code counted through the document, or by chapter: 2.1, A.1
 /// - draft: line numbers, todos, "Draft" footer
 /// - todos: "hide" (default) | "error". Outside the draft todos are hidden;
 ///   "error" stops the build while any is left
@@ -241,6 +243,7 @@
   chapter-style: "opening",
   footnotes: "margin",
   figure-placement: auto,
+  figure-numbering: "continuous",
   draft: false,
   todos: "hide",
   header: auto,
@@ -259,6 +262,7 @@
   one-of("thesis", "equations-list", equations-list, (false, true))
   one-of("thesis", "footnotes", footnotes, ("margin", "page"))
   one-of("thesis", "figure-placement", figure-placement, (auto, none, top, bottom))
+  one-of("thesis", "figure-numbering", figure-numbering, ("continuous", "chapter"))
   set document(
     title: if type(title) == str { title } else { none },
     author: _as-array(authors).map(_name).filter(a => type(a) == str),
@@ -283,6 +287,7 @@
     todos: todos,
     who: "thesis",
     figure-placement: figure-placement,
+    figure-numbering: figure-numbering,
     numbering: numbering,
     heading-style: if chapter-style == "opening" { "opening" } else { "rule" },
     citation-style: citation-style,
