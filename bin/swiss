@@ -1271,6 +1271,36 @@ no_pdf_link() {
   [ ! -L "$1" ] || die "$1 is a link to another file — delete it; swiss writes the PDF only as a file of its own."
 }
 
+# After a build: todos that draft: false hides, how many and on which
+# pages. Only when a .typ file next to the source mentions todo[.
+todo_report() { # todo_report <source> [typst args of the build]
+  local src="$1" dir pages n uniq
+  shift
+  dir="$(dirname "$src")"
+  [ -n "$(find "$dir" -maxdepth 2 -name '*.typ' -exec grep -l 'todo\[' {} + 2>/dev/null)" ] || return 0
+  local qargs=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --input|--root) [ $# -ge 2 ] && qargs+=("$1" "$2") && shift ;;
+      --input=*|--root=*) qargs+=("$1") ;;
+    esac
+    shift
+  done
+  pages="$(typst eval --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} ${qargs[@]+"${qargs[@]}"} \
+    'query(<swiss-todo>).filter(m => not m.value.shown).map(m => str(m.value.page)).join(" ", default: "")' \
+    --in "$src" 2>/dev/null | tr -d '"')" || return 0
+  [ -n "$pages" ] || return 0
+  n="$(printf '%s\n' $pages | wc -l | tr -d ' ')"
+  uniq="$(printf '%s\n' $pages | sort -n -u | paste -sd, - | sed 's/,/, /g')"
+  if [ "$n" = 1 ]; then
+    warn "1 todo is hidden (draft: false), on page $uniq of the PDF."
+  else
+    case "$uniq" in *,*) uniq="pages $uniq" ;; *) uniq="page $uniq" ;; esac
+    warn "$n todos are hidden (draft: false), on $uniq of the PDF."
+  fi
+  printf "      draft: true shows them; todos: \"error\" stops the build while any is left.\n" >&2
+}
+
 compile_like() {
   local mode="$1"; shift
   case "${1:-}" in -h|--help) usage "$mode"; return ;; esac
@@ -1284,6 +1314,7 @@ compile_like() {
       typst compile --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} "$SRC" "$@" || return 1
       # The output: the first argument when it is not an option, else main.pdf.
       if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then info "$1"; else info "${SRC%.typ}.pdf"; fi
+      todo_report "$SRC" "$@"
       # A dossier built to its default name: size and readability.
       if [ ${#DARGS[@]} -gt 0 ] && [ $# -eq 0 ]; then dossier_report "$SRC" "$(abs_path "${SRC%.typ}.pdf")"; fi
       ;;

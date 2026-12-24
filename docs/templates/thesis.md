@@ -91,6 +91,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `footnotes` | `"margin"` | |
 | `figure-placement` | `auto` | floating |
 | `draft` | `false` | |
+| `todos` | `"hide"` | outside the draft todos are hidden; `"error"` stops the build while any is left |
 | `header` | `auto` | title and chapter, not on chapter openings; `none`, or [slots](../header-footer.md) |
 | `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |

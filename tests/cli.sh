@@ -113,6 +113,19 @@ run build nothere.typ;                   expect_fail "missing file fails"
 run build "with space";                  expect_ok "build folder with a space"
 run png cv --pages 1;                    expect_ok "png";                check "png written" '[ -f cv/main-1.png ]'
 run open cv extra;                       expect_fail "open rejects extra arguments"
+# Todos that draft: false hides: build counts them, todos: "error" stops it.
+mkdir -p "$TMP/docs/todos"
+todo_doc() { printf '#import "%s/lib.typ": *\n#show: report.with(title: "T", toc: false, title-page: false%s)\nA #todo[x]\n#pagebreak()\nB #todo[y] #todo[z]\n' "$REPO" "$1" > "$TMP/docs/todos/main.typ"; }
+todo_doc ""
+run build todos --root /;                expect_ok "build with hidden todos"
+expect_out "build counts hidden todos" "3 todos are hidden"; expect_out "build names their pages" "pages 1, 2 of the PDF"
+todo_doc ", draft: true"
+run build todos --root /;                expect_ok "build in draft"
+check "no todo note in the draft" '! printf "%s" "$OUT" | grep -q "hidden"'
+todo_doc ', todos: "error"'
+run build todos --root /;                expect_fail "todos: error stops the build"
+expect_out "the error counts the todos" "3 todos are left, on pages 1, 2 of the PDF"
+run build cv;                            check "no todo note without todos" '! printf "%s" "$OUT" | grep -q "todo"'
 
 echo "edit"
 run edit notes.txt;            expect_fail "edit refuses other file types"
@@ -182,6 +195,8 @@ bad "thesis declaration"     'thesis.with(title: "T", declaration: [x], declarat
 bad "thesis ai-tools no name" 'thesis.with(title: "T", ai-tools: ((purpose: "Editing"),))'
 bad "report ai-tools field"   'report.with(title: "T", ai-tools: ((name: "X", use: "Editing"),))'
 bad "report ai-tools string"  'report.with(title: "T", ai-tools: "ChatGPT")'
+bad "report todos value"      'report.with(title: "T", todos: "warn")'
+bad "thesis todos value"      'thesis.with(title: "T", todos: true)'
 bad "report footnotes"       'report.with(title: "T", footnotes: "Margin")'
 bad "report figures"         'report.with(title: "T", figure-placement: "top")'
 bad "slides section fill"    'slides.with(title: "T", section-fill: "red")'

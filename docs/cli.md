@@ -46,6 +46,10 @@ Useful ones:
 - `swiss build main.typ solutions.pdf --input solutions=true` — the
   solution sheet of a `worksheet`.
 
+After a build, `swiss build` notes the `todo`s a report or thesis hides
+because it is not a draft: `note: 3 todos are hidden (draft: false), on
+pages 4, 9 of the PDF.`
+
 `swiss new` copies the scaffold from [`scaffolds/`](../scaffolds), pins the
 import to the current version, and checks everything before it writes: it
 refuses unknown templates (with a "did you mean"), non-empty folders, files

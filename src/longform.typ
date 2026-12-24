@@ -132,13 +132,29 @@
 #let margin-note(body) = context _margin-place(theme.get(), body)
 
 /// A to-do note: shown in the margin in draft mode, invisible otherwise.
+/// Every todo leaves a marker, so a hidden one is not forgotten: `swiss
+/// build` reports them, and `todos: "error"` stops the build.
 #let todo(body) = context {
   let t = theme.get()
-  if layout.get().draft {
+  let shown = layout.get().draft
+  if shown {
     _margin-place(t, block(
       fill: t.accent, inset: u(t, 0.5), width: 100%,
       text(fill: white, weight: "bold", body),
     ))
+  }
+  [#metadata((page: here().page(), shown: shown))<swiss-todo>]
+}
+
+// `todos: "error"` outside the draft: stop when any todo is left, with
+// their pages.
+#let _todo-check(who, cfg) = context {
+  if cfg.at("todos", default: "hide") != "error" or cfg.draft { return }
+  let pages = query(<swiss-todo>).map(m => m.location().page()).dedup()
+  let n = query(<swiss-todo>).len()
+  if n > 0 {
+    panic(who + ": " + str(n) + if n == 1 { " todo is" } else { " todos are" } + " left, on "
+      + (if pages.len() == 1 { "page " } else { "pages " }) + pages.map(str).join(", ") + " of the PDF. Finish them, or build with draft: true to see them.")
   }
 }
 
@@ -441,7 +457,7 @@
 // ---- Setup --------------------------------------------------------------------
 
 /// Apply the long-form rules. `cfg` keys: hang, two-sided, footnotes,
-/// draft, figure-placement, numbering, heading-style ("rule" | "opening"),
+/// draft, todos ("hide" | "error"), who (the template), figure-placement, numbering, heading-style ("rule" | "opening"),
 /// citation-style, abbreviations; optional chapter-pages (chapters open
 /// pages, so floats stay below their headings; default: opening style).
 #let longform(t, cfg, body) = {
@@ -500,4 +516,5 @@
     it
   }
   body
+  _todo-check(cfg.at("who", default: "report"), cfg)
 }

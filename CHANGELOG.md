@@ -9,6 +9,10 @@ look are marked **Look**.
 
 ## Unreleased
 
+- No forgotten todos: outside the draft, `todo[..]` is still hidden, and
+  `swiss build` now says how many are left and on which pages of the PDF.
+  `todos: "error"` in the report and the thesis stops the build while any
+  is left. Pages look the same as before.
 - `ai-tools` in the thesis and the report: the AI tools you used, as a
   list of `(name:, purpose:, sections:)`, printed as a table under its own
   heading ("AI tools", "KI-Hilfsmittel", "Outils d'IA", "Strumenti di

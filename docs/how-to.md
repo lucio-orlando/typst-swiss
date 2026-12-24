@@ -548,6 +548,10 @@ start on a right-hand page.
 
 The draft has line numbers and "Draft" in the footer.
 
+Without `draft: true` the todos are hidden, but not forgotten: `swiss
+build` says how many are left and on which pages of the PDF. For the
+final version, `todos: "error"` stops the build while any is left.
+
 ### Add the declaration of originality
 
 The `thesis` has one at the end, in the document language. Put it at the

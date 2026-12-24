@@ -113,6 +113,8 @@
 /// - footnotes: "page" | "margin" (as sidenotes in the margin column)
 /// - two-sided: mirrored margins, margin column on the outside
 /// - draft: line numbers, visible todos, "Draft" in the footer
+/// - todos: "hide" (default) | "error". Outside the draft todos are hidden;
+///   "error" stops the build while any is left
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` + a list
 /// - header: auto (title, chapter) | none | (left:, middle:, right:, first:)
 ///   slots | content; from the second page unless first: true
@@ -147,6 +149,7 @@
   footnotes: "page",
   two-sided: false,
   draft: false,
+  todos: "hide",
   abbreviations: (:),
   header: auto,
   footer: auto,
@@ -159,6 +162,7 @@
   let authors-plain = if type(authors) == array {
     authors.map(a => if type(a) == dictionary { a.name } else { a })
   } else { (authors,) }
+  one-of("report", "todos", todos, ("hide", "error"))
   one-of("report", "footnotes", footnotes, ("page", "margin"))
   one-of("report", "figure-placement", figure-placement, (none, auto, top, bottom))
   set document(
@@ -185,6 +189,8 @@
     two-sided: two-sided,
     footnotes: footnotes,
     draft: draft,
+    todos: todos,
+    who: "report",
     figure-placement: figure-placement,
     numbering: numbering,
     heading-style: "rule",

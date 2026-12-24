@@ -189,6 +189,8 @@
 /// - footnotes: "margin" (default) | "page"
 /// - figure-placement: auto (default, floating) | none | top | bottom
 /// - draft: line numbers, todos, "Draft" footer
+/// - todos: "hide" (default) | "error". Outside the draft todos are hidden;
+///   "error" stops the build while any is left
 /// - header: auto (title, chapter; not on chapter openings) | none |
 ///   (left:, middle:, right:, first:) slots | content
 /// - footer: auto (draft note, page number) | none | slots | content
@@ -231,6 +233,7 @@
   footnotes: "margin",
   figure-placement: auto,
   draft: false,
+  todos: "hide",
   header: auto,
   footer: auto,
   tokens: (:),
@@ -240,6 +243,7 @@
   let t = resolve(tokens, accent: accent, logo: logo)
   let logo = t.logo
   one-of("thesis", "declaration-position", declaration-position, ("back", "front"))
+  one-of("thesis", "todos", todos, ("hide", "error"))
   one-of("thesis", "footnotes", footnotes, ("margin", "page"))
   one-of("thesis", "figure-placement", figure-placement, (auto, none, top, bottom))
   set document(
@@ -263,6 +267,8 @@
     two-sided: two-sided,
     footnotes: footnotes,
     draft: draft,
+    todos: todos,
+    who: "thesis",
     figure-placement: figure-placement,
     numbering: numbering,
     heading-style: if chapter-style == "opening" { "opening" } else { "rule" },

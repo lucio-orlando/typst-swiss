@@ -87,6 +87,7 @@ figures and tables, appendix.
 | `footnotes` | `"page"` | `"page"` or `"margin"` (footnotes become sidenotes) |
 | `two-sided` | `false` | mirrored margins for printing; margin column on the outside |
 | `draft` | `false` | line numbers, visible `todo`s, "Draft" in the footer |
+| `todos` | `"hide"` | outside the draft todos are hidden; `"error"` stops the build while any is left |
 | `header` | `auto` | title and chapter, from page 2; `none`, or [slots](../header-footer.md) such as `(left: logo)` |
 | `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |
