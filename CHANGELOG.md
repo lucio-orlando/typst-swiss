@@ -9,6 +9,11 @@ look are marked **Look**.
 
 ## Unreleased
 
+- Ready for Typst Universe: `universe/build.py` builds `@preview/swiss`
+  with the CV as its starter template, a thumbnail, a README whose
+  examples compile, and the template files under MIT-0; a test starts a
+  project from it with `typst init`.
+
 ## 0.3.0 — 2026-12-24
 
 One name per setting across the templates, one look for openings,

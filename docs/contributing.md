@@ -28,6 +28,7 @@ typst-swiss/
 ├── bin/swiss_png.py      page comparison (swiss upgrade, visual tests)
 ├── ui/                   swiss ui page: index.html, app.js, style.css
 ├── site/                 the documentation site: build.py, page.html, style.css, site.js
+├── universe/             the package for Typst Universe: build.py and its README
 ├── tests/                CLI, option, editor, ui, visual and baseline tests
 └── .github/workflows/    CI: shellcheck, tests, example builds
 ```
@@ -95,6 +96,26 @@ comes next. A release freezes it.
 
 Users get the release with `swiss update`; their documents stay on the
 version in their import line until they change it.
+
+### On Typst Universe
+
+The same release goes to [Typst Universe](https://typst.app/universe) as
+`@preview/swiss`, with the CV as its starter template. Build it from the
+release commit (step 1, before step 3 changes the version):
+
+```sh
+python3 universe/build.py --out ~/typst-packages   # a clone of typst/packages
+```
+
+It writes `packages/preview/swiss/X.Y.Z/`: the library, the CV with the
+example data as `template/`, its thumbnail, `universe/README.md` with the
+version filled in, and the licences (MIT, the template MIT-0). Fonts are
+not allowed in a package, so the README says where to get Inter. The
+build stops when something breaks a Universe rule it can see, and
+`tests/universe_test.py` starts a project with `typst init` and compiles
+every example in that README. Commit the folder in the clone and open a
+pull request to `typst/packages`; a published version can no longer be
+changed.
 
 ## Tests
 
