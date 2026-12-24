@@ -9,6 +9,8 @@ look are marked **Look**.
 
 ## Unreleased
 
+- The thesis scaffold has no example todo any more, so a new thesis
+  builds without a note about hidden todos.
 ## 0.5.0 — 2026-12-24
 
 Blocks for technical and editorial documents, all built from the existing

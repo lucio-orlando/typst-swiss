@@ -3,8 +3,7 @@
 = Introduction
 
 Text with a citation @example2024, a footnote#footnote[Footnotes appear in
-the margin column.] and an abbreviation: #abbr("UI").#todo[Only visible in
-draft mode.]
+the margin column.] and an abbreviation: #abbr("UI").
 
 == Research question
 
