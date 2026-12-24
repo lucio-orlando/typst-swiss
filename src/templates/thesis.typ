@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, ai-tools-table, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -170,6 +170,9 @@
 /// - acknowledgements: content
 /// - declaration: auto (standard text) | content | none
 /// - declaration-position: "back" | "front"
+/// - ai-tools: AI tools used, a list of (name:, purpose:, sections:), as a
+///   table with its own heading, before the declaration (which says that AI
+///   use is declared in the thesis)
 /// - toc: table of contents (default true)
 /// - toc-depth: heading levels in the table of contents (default 3)
 /// - figures-list, tables-list: lists of figures / tables (default false)
@@ -212,6 +215,7 @@
   acknowledgements: none,
   declaration: auto,
   declaration-position: "back",
+  ai-tools: (),
   toc: true,
   toc-depth: 3,
   figures-list: false,
@@ -294,6 +298,7 @@
       md(acknowledgements)
     }
     if declaration != none and declaration-position == "front" {
+      ai-tools-table(t, ai-tools, who: "thesis")
       _declaration(t, declaration, authors, place)
     }
     if toc { outline(title: str-for(t, "contents"), depth: toc-depth) }
@@ -323,9 +328,11 @@
     if bibliography != none {
       if type(bibliography) == content { bibliography } else { std.bibliography(bibliography) }
     }
+    if declaration == none { ai-tools-table(t, ai-tools, who: "thesis") }
     // No divider page: appendix chapters A, B, … open directly.
     if appendix != none { (_appendix-fn)(appendix, title: none, pagebreak: false) }
     if declaration != none and declaration-position == "back" {
+      ai-tools-table(t, ai-tools, who: "thesis")
       _declaration(t, declaration, authors, place)
     }
   }

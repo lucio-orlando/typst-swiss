@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": str-for, format-date
-#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, appendix as _appendix-fn
+#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, ai-tools-table, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Title page -----------------------------------------------------------
@@ -104,6 +104,8 @@
 /// - numbering: heading numbering pattern, default "1.1"
 /// - bibliography: none | path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "ieee"
+/// - ai-tools: AI tools used, a list of (name:, purpose:, sections:), as a
+///   table with its own heading after the bibliography
 /// - appendix: content placed after the bibliography with A.1 numbering
 /// - hang: number of columns for the hanging margin (default 4)
 /// - chapter-pagebreak: start every level-1 heading on a new page
@@ -137,6 +139,7 @@
   numbering: "1.1",
   bibliography: none,
   citation-style: "ieee",
+  ai-tools: (),
   appendix: none,
   hang: 4,
   chapter-pagebreak: false,
@@ -214,6 +217,7 @@
   if bibliography != none {
     if type(bibliography) == content { bibliography } else { std.bibliography(bibliography) }
   }
+  ai-tools-table(t, ai-tools, who: "report")
   if appendix != none {
     // `appendix` is the argument here; call the module's function.
     (_appendix-fn)(appendix)

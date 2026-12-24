@@ -75,6 +75,7 @@ figures and tables, appendix.
 |---|---|---|
 | `bibliography` | `none` | `path("refs.bib")` (BibTeX or Hayagriva YAML) or `bibliography(..)` |
 | `citation-style` | `"ieee"` | any Typst style (`"apa"`, `"chicago-author-date"`, `"mla"`, `"harvard-cite-them-right"`, …) or `path("style.csl")` |
+| `ai-tools` | `()` | the AI tools you used, as a table after the bibliography: `((name: "ChatGPT", purpose: "Outline", sections: "1–3"),)`; `sections` is text or a list |
 | `appendix` | `none` | content after the bibliography, numbered A, A.1, … |
 
 ### Page layout

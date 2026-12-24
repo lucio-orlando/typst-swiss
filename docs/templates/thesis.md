@@ -64,6 +64,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `acknowledgements` | `none` | |
 | `declaration` | `auto` | standard text in the document language, own content or `none` |
 | `declaration-position` | `"back"` | `"back"` or `"front"` |
+| `ai-tools` | `()` | the AI tools you used, as a table before the declaration: `((name: "ChatGPT", purpose: "Language editing", sections: ("1", "5")),)`; `sections` is text or a list |
 
 ### Contents and lists
 

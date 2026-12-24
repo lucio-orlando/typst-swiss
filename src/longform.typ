@@ -6,7 +6,7 @@
 // Heading numbers, captions, sidenotes and running heads use that column.
 
 #import "tokens.typ": theme, u, pitch, leading, line-gap
-#import "grid.typ": span-row-with, hang-relative, hang-width
+#import "grid.typ": span-row-with, span-width, hang-relative, hang-width
 #import "components.typ": hrule-with, type-size-with, md
 #import "band.typ": band, on-page, number, chapter
 #import "i18n.typ": str-for, format-date
@@ -374,6 +374,51 @@
     block(below: line-gap(t, 0), {
       grid(columns: (6em, 1fr), column-gutter: t.gutter, text(weight: "bold", key), md(table.at(key)))
     })
+  }
+}
+
+// ---- AI tools -----------------------------------------------------------------
+
+#let _ai-fields = ("name", "purpose", "sections")
+
+// A field as content: markup strings, numbers, or a list joined with commas.
+#let _ai-field(value) = if value == none { none } else if type(value) == array {
+  value.map(md).join(", ")
+} else { md(value) }
+
+/// The AI tools used for a document, as a table under its own heading:
+/// tool in two grid columns, purpose in four, the sections in the rest.
+/// `tools`: (name:, purpose:, sections:) or a list of them; () or none
+/// prints nothing. `who` names the template in error messages.
+#let ai-tools-table(t, tools, who: "report") = {
+  if tools == none or tools == () { return none }
+  if type(tools) == dictionary { tools = (tools,) }
+  let example = "(name: \"ChatGPT\", purpose: \"Language editing\", sections: \"2, 3\")"
+  if type(tools) != array {
+    panic(who + ": ai-tools must be a list of " + example + ", got " + repr(type(tools)))
+  }
+  for (i, tool) in tools.enumerate() {
+    let n = str(i + 1)
+    if type(tool) != dictionary or "name" not in tool {
+      panic(who + ": ai-tools entry " + n + " needs at least a name: " + example)
+    }
+    for key in tool.keys() {
+      if key not in _ai-fields {
+        panic(who + ": ai-tools entry " + n + " has no field " + repr(key) + "; use name, purpose and sections")
+      }
+    }
+  }
+  heading(numbering: none, outlined: true, str-for(t, "ai-tools"))
+  context {
+    // Columns on the grid: whole grid columns measured on the page, the
+    // last one up to the text edge.
+    let total = page.width - t.margin.left - t.margin.right
+    let cols(n) = span-width(t, n, total) + t.gutter
+    table(
+      columns: (cols(2), cols(4), 1fr),
+      table.header(str-for(t, "ai-tool"), str-for(t, "ai-purpose"), str-for(t, "ai-sections")),
+      ..tools.map(tool => _ai-fields.map(k => _ai-field(tool.at(k, default: none)))).flatten(),
+    )
   }
 }
 

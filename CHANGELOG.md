@@ -9,6 +9,12 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `ai-tools` in the thesis and the report: the AI tools you used, as a
+  list of `(name:, purpose:, sections:)`, printed as a table under its own
+  heading ("AI tools", "KI-Hilfsmittel", "Outils d'IA", "Strumenti di
+  IA"), on the grid. In the thesis it stands before the declaration, which
+  already says that AI use is declared in the thesis; in the report after
+  the bibliography.
 - The old setting names are gone, as 0.3.0 announced (its table lists the
   new ones): a document that still uses one stops with `unexpected
   argument: aside`, and `swiss upgrade` leaves it on its version until you
