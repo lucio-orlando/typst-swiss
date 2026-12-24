@@ -147,7 +147,7 @@ const label = (name) => LABELS[name] || (name[0].toUpperCase() + name.slice(1)).
 
 const GROUP_ORDER = [["content", "Content"], ["look", "Look"], ["design", "Design"], ["layout", "Page & layout"], ["structure", "Structure"], ["advanced", "Advanced"]];
 const LOOK = new Set(["language", "accent", "head-fill", "heading-style", "section-fill", "sidebar-fill", "column-rule", "profile-size",
-  "answer-style", "fold-marks", "progress", "page-numbers", "show-grid", "logo", "chapter-style"]);
+  "answer-style", "fold-marks", "progress", "page-numbers", "show-grid", "logo", "chapter-style", "watermark"]);
 const LAYOUT = new Set(["paper", "landscape", "columns", "aspect", "sidebar", "sidebar-columns", "sidebar-gap", "label-columns", "hang",
   "two-sided", "sidebar-side", "window", "figure-placement", "head", "chapter-pagebreak", "column-break",
   "declaration-position", "footnotes", "title-page", "header", "footer", "return-address"]);

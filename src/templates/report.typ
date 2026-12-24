@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, check-flags, as-list
 #import "../i18n.typ": str-for, format-date
-#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn, check-hang
+#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, watermark-text, todos-outline, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn, check-hang
 #import "../band.typ": slots, logo-image
 
 // ---- Title page -----------------------------------------------------------
@@ -136,6 +136,11 @@
 /// - todos: auto (default) | "hide" | "error". Outside the draft todos are
 ///   hidden; "error" stops the build while any is left; auto: "error" for a
 ///   final document
+/// - todos-list: false (default) | true. In draft mode, a list of the todos
+///   with their pages, linked, after the other lists
+/// - watermark: none (default) | auto | content. A word in the tint grey
+///   behind the text of every page, flush left on the grid; auto shows the
+///   status ("Draft", "Review") while the document is in draft
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` + a list
 /// - glossary: (:) (default). (Term: [definition], ..) for `term("Term")`, which
 ///   links to the glossary after the lists
@@ -189,6 +194,8 @@
   status: none,
   draft: auto,
   todos: auto,
+  todos-list: false,
+  watermark: none,
   abbreviations: (:),
   glossary: (:),
   symbols: (),
@@ -217,6 +224,7 @@
     authors.map(a => if type(a) == dictionary { a.name } else { a })
   } else { (authors,) }
   let (status, draft, todos) = review-state("report", status, draft, todos)
+  one-of("report", "todos-list", todos-list, (false, true))
   check-entries("report", "abbreviations", abbreviations)
   check-entries("report", "glossary", glossary)
   one-of("report", "index", index, (false, true))
@@ -248,6 +256,7 @@
     draft: draft,
     todos: todos,
     status: status,
+    watermark: watermark-text(t, "report", watermark, draft, status),
     who: "report",
     figure-placement: figure-placement,
     figure-numbering: figure-numbering,
@@ -300,11 +309,12 @@
     }
   }
   if equations-list { context equations-outline(t) }
+  if todos-list { context todos-outline(t) }
   abbreviation-list(t, abbreviations)
   let symbol-list = symbols-table(t, symbols, who: "report")
   symbol-list
   glossary-list(t, glossary)
-  if toc or figures-list or tables-list or code-list or equations-list or abbreviations.len() > 0 or symbol-list != none or glossary.len() > 0 { pagebreak(weak: true) }
+  if toc or figures-list or tables-list or code-list or equations-list or (todos-list and draft) or abbreviations.len() > 0 or symbol-list != none or glossary.len() > 0 { pagebreak(weak: true) }
 
   // ---- Main matter
   body

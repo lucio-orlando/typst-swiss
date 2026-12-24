@@ -298,6 +298,17 @@ Text#sidenote[In the margin column, next to this line.] continues.
 `sidenote` and `margin-note` work in `report` and `thesis`. To turn all
 footnotes into margin notes: `footnotes: "margin"`.
 
+### Leave room for a picture that is missing
+<!-- search: placeholder, missing image, picture later, platzhalter, empty figure -->
+
+```typst
+#figure(placeholder(width: 60%, height: 40mm)[Floor plan], caption: [The lab])
+```
+
+A grey field with a hair rule, its size in the corner ("96 × 40 mm") and
+what goes there. The height is rounded up to whole units, so the text
+after it stays on the grid. Swap in the `image(..)` when you have it.
+
 ### Cite sources and add a bibliography
 
 Export your sources as a `.bib` file (Zotero, Citavi, Mendeley …), put it
@@ -567,6 +578,31 @@ document is not final. It decides the rest:
 when you need to; `draft: true` with `status: "final"` stops the build,
 as the two contradict each other. [Status, draft and version in
 detail](templates/report.md#status-draft-and-version).
+
+### Review a draft: comments, changes and a watermark
+<!-- search: review, comment, reviewer, track changes, added, removed, strikethrough, watermark, wasserzeichen, kommentar, list of todos -->
+
+```typst
+#show: report.with(…, status: "review", watermark: auto, todos-list: true)
+
+The grid has #removed[ten] #added[twelve] columns.
+#comment(author: "MM")[Is this still true?]
+```
+
+In draft mode:
+
+- `comment` stands in the margin column, the author in bold.
+- `added` text is underlined in the accent colour, `removed` text grey
+  and struck through.
+- `watermark: auto` sets the status ("In review") behind the text of
+  every page, in the lightest grey and flush left, so the text stays
+  readable. Any word works too: `watermark: "Confidential"`, also in a
+  final document.
+- `todos-list: true` lists the todos with their pages, linked, after the
+  other lists.
+
+Set `status: "final"` and only the added text is left: comments, removed
+text, the todo list and the automatic watermark are gone.
 
 ### Explain abbreviations
 <!-- search: abbreviation, acronym, abkürzung, abbr, list of abbreviations -->

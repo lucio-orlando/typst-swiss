@@ -245,6 +245,40 @@
   block(rows.join())
 }
 
+/// A stand-in for a picture that is not there yet: a tint field with a
+/// hair rule, its size in the top left corner, and what goes there:
+///   #figure(placeholder(height: 40mm)[Floor plan], caption: [..])
+/// - width: 100% (default) | a length or a share of the column
+/// - height: 40mm (default) | a length; rounded up to whole units, so the
+///   text after it stays on the baseline grid
+/// - text: none (default) | content, the picture that goes there
+#let placeholder(width: 100%, height: 40mm, ..what) = context {
+  let t = theme.get()
+  let body = what.pos().at(0, default: none)
+  if what.pos().len() > 1 or what.named().len() > 0 {
+    panic("placeholder: give width, height and one text for what goes there, got " + repr(what))
+  }
+  if type(width) not in (length, ratio, relative) {
+    panic("placeholder: width must be a length or a share, e.g. 100% or 60mm, got " + repr(width))
+  }
+  if type(height) != length or height <= 0pt {
+    panic("placeholder: height must be a length above 0, e.g. 40mm, got " + repr(height))
+  }
+  let h = calc.ceil(height.to-absolute() / t.unit) * t.unit
+  layout(size => {
+    let w = if type(width) == length { width.to-absolute() } else { width * size.width }
+    let mm(x) = str(calc.round(x / 1mm))
+    block(width: w, height: h, fill: t.tint, stroke: t.stroke.hair + t.rule, inset: u(t, 0.5),
+      breakable: false, above: 0pt, below: 0pt, align(start + top, {
+        set text(size: t.size.small, fill: t.gray, hyphenate: false)
+        set par(leading: leading(t, "small"))
+        set par.line(numbering: none)
+        [#mm(w) × #mm(h) mm]
+        if body != none { linebreak(); body }
+      }))
+  })
+}
+
 /// A checklist with square boxes: open ones drawn in ink, done ones filled
 /// with the accent colour, like the marker.
 ///   #checklist([Book the room], ([Send the invitation], true))

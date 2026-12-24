@@ -243,7 +243,93 @@
       text(fill: white, weight: "bold", body),
     ))
   }
-  [#metadata((page: here().page(), shown: shown))<swiss-todo>]
+  [#metadata((page: here().page(), shown: shown, body: body))<swiss-todo>]
+}
+
+/// A review comment in the margin column, only in draft mode:
+///   #comment(author: "MM")[Is this still true?]
+/// The author stands in bold before the text. Outside the draft nothing
+/// is left of it. Without a margin column it becomes a footnote.
+#let comment(author: none, body) = context {
+  if author != none and type(author) not in (str, content) {
+    panic("comment: author must be a name, e.g. author: \"MM\", got " + repr(author))
+  }
+  if layout.get().draft {
+    let t = theme.get()
+    _margin-place(t, [#if author != none { text(weight: "bold", fill: t.accent, md(author)) + h(0.5em) }#body])
+  }
+}
+
+/// Text added in this revision. In draft mode it is underlined in the
+/// accent colour; outside the draft it is plain text.
+#let added(body) = {
+  // for swiss count: what is added counts, though it is set in a context
+  [#metadata(body)<swiss-added>]
+  context {
+    let t = theme.get()
+    if layout.get().draft { underline(stroke: t.stroke.regular + t.accent, evade: true, body) } else { body }
+  }
+}
+
+/// Text taken out in this revision. In draft mode it is grey and struck
+/// through with a hair line; outside the draft it is gone.
+#let removed(body) = context {
+  let t = theme.get()
+  if layout.get().draft { strike(stroke: t.stroke.hair + t.gray, text(fill: t.gray, body)) }
+}
+
+/// The list of todos for the front matter, in draft mode: each todo with
+/// its page, linked. None outside the draft or while there are none.
+#let todos-outline(t) = {
+  let found = query(<swiss-todo>)
+  if not layout.get().draft or found.len() == 0 { return none }
+  heading(numbering: none, outlined: false, str-for(t, "todos"))
+  for m in found {
+    let loc = m.location()
+    let style = loc.page-numbering()
+    let page = numbering(if style == none { "1" } else { style }, ..counter(page).at(loc))
+    block(above: line-gap(t, 0), below: 0pt, link(loc, grid(
+      columns: (1fr, 3em),
+      column-gutter: t.gutter,
+      m.value.body,
+      align(end, text(number-width: "tabular", page)),
+    )))
+  }
+}
+
+/// The page background with a watermark: `text` in bold, display size and
+/// the tint grey, upright and flush left on column 1, every 12 units down
+/// the page, each line on the baseline grid. The text is set over it.
+#let watermark-layer(t, mark) = context {
+  let m = t.margin
+  let (pw, ph) = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
+  // Two-sided pages mirror the margins: a left-hand page starts at the
+  // narrow one (as the grid overlay).
+  let mirrored = type(page.margin) == dictionary and page.margin.at("inside", default: auto) != auto
+  let x0 = if mirrored and calc.even(here().page()) { m.right } else { m.left }
+  let size = t.size.display
+  let line = text(size: size, weight: "bold", fill: t.tint, hyphenate: false,
+    top-edge: "cap-height", bottom-edge: "baseline", mark)
+  // The first baseline of the page, then every 12 units down to the bottom margin.
+  let y = m.top + t.cap * t.size.body + u(t, 11)
+  while y <= ph - m.bottom {
+    place(dx: x0, dy: y - t.cap * size, box(width: pw - x0 - m.right, line))
+    y += u(t, 12)
+  }
+}
+
+/// What the `watermark` setting draws: none, the status while the
+/// document is in draft (auto), or the given text.
+#let watermark-text(t, who, watermark, draft, status) = {
+  if watermark == none { return none }
+  if watermark == auto {
+    if not draft { return none }
+    return status-label(t, if status in ("draft", "review") { status } else { "draft" })
+  }
+  if type(watermark) not in (str, content) {
+    panic(who + ": watermark must be none, auto or a text, e.g. watermark: \"Confidential\", got " + repr(watermark))
+  }
+  md(watermark)
 }
 
 // `todos: "error"` outside the draft: stop when any todo is left, with
@@ -819,6 +905,8 @@
     status: cfg.at("status", default: none),
   )
   layout.update(l)
+  let mark = cfg.at("watermark", default: none)
+  set page(background: watermark-layer(t, mark)) if mark != none
   _entries.update((abbreviations: cfg.abbreviations, glossary: cfg.at("glossary", default: (:))))
   // In two-sided mode heading numbers would land in the right margin on
   // odd pages; set them inline instead.

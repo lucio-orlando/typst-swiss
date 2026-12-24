@@ -57,6 +57,8 @@ it.
 - **[Long documents in several files](how-to.md#split-a-long-document-into-several-files)**.
 - **[Building blocks](building-blocks.md)**: key figures, callouts, things
   side by side, for your own layouts.
+- **[Placeholders](how-to.md#leave-room-for-a-picture-that-is-missing)**
+  for pictures that are still missing, with their size.
 
 ## Long documents
 
@@ -71,6 +73,9 @@ out while it is empty.
 - **[Status](how-to.md#mark-it-as-a-draft-in-review-or-final)**: draft, in
   review or final on the title page. A draft gets line numbers and visible
   to-dos; a final document stops the build while a to-do is left.
+- **[Review](how-to.md#review-a-draft-comments-changes-and-a-watermark)**:
+  comments in the margin, added and removed text, a watermark and the list
+  of to-dos, all gone in the final document.
 - **[Abbreviations](how-to.md#explain-abbreviations)**: written out the
   first time, listed at the front, each linked to its entry.
 - **[Glossary](how-to.md#define-terms-in-a-glossary)**: terms with

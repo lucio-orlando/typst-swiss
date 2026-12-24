@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link, check-flags, as-list
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn, check-hang
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, watermark-text, todos-outline, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn, check-hang
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -222,6 +222,11 @@
 /// - todos: auto (default) | "hide" | "error". Outside the draft todos are
 ///   hidden; "error" stops the build while any is left; auto: "error" for a
 ///   final thesis
+/// - todos-list: false (default) | true. In draft mode, a list of the todos
+///   with their pages, linked, after the other lists
+/// - watermark: none (default) | auto | content. A word in the tint grey
+///   behind the text of every page, flush left on the grid; auto shows the
+///   status ("Draft", "Review") while the document is in draft
 /// - header: auto (title, chapter; not on chapter openings) | none |
 ///   (left:, middle:, right:, first:) slots | content
 /// - footer: auto (draft note, page number) | none | slots | content
@@ -280,6 +285,8 @@
   status: none,
   draft: auto,
   todos: auto,
+  todos-list: false,
+  watermark: none,
   header: auto,
   footer: auto,
   equation-numbering: "all",
@@ -300,6 +307,7 @@
   let logo = t.logo
   one-of("thesis", "declaration-position", declaration-position, ("back", "front"))
   let (status, draft, todos) = review-state("thesis", status, draft, todos)
+  one-of("thesis", "todos-list", todos-list, (false, true))
   check-entries("thesis", "abbreviations", abbreviations)
   check-entries("thesis", "glossary", glossary)
   one-of("thesis", "index", index, (false, true))
@@ -331,6 +339,7 @@
     draft: draft,
     todos: todos,
     status: status,
+    watermark: watermark-text(t, "thesis", watermark, draft, status),
     who: "thesis",
     figure-placement: figure-placement,
     figure-numbering: figure-numbering,
@@ -398,6 +407,8 @@
       }
       let equations = if equations-list { equations-outline(t) }
       if equations != none { lists.push(equations) }
+      let todo-list = if todos-list { todos-outline(t) }
+      if todo-list != none { lists.push(todo-list) }
       if abbreviations.len() > 0 { lists.push(abbreviation-list(t, abbreviations)) }
       let symbol-list = symbols-table(t, symbols, who: "thesis")
       if symbol-list != none { lists.push(symbol-list) }

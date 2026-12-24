@@ -76,6 +76,8 @@ After the title page, each on a page of its own, before the contents.
 | `status` | `none` | the stage: `"draft"`, `"review"` or `"final"`, on the title page; `draft` and `todos` follow it ([below](#status-draft-and-version)) |
 | `draft` | `auto` | line numbers, visible `todo`s and the status in the footer; `auto`: on while the status is `"draft"` or `"review"` |
 | `todos` | `auto` | outside the draft todos are hidden; `"error"` stops the build while any is left; `auto`: `"error"` for a final document |
+| `todos-list` | `false` | in draft mode, a list of the todos with their pages, linked, after the other lists ([review a draft](../how-to.md#review-a-draft-comments-changes-and-a-watermark)) |
+| `watermark` | `none` | a word in the tint grey behind the text of every page, flush left on the grid; `auto`: the status ("Draft", "In review") while in draft, or any text, e.g. `"Confidential"` |
 | `version` | `auto` | on the title page: the version of the last `revision-history` entry, or e.g. `"1.2"`; `none` leaves it out |
 
 How they work together: [Status, draft and version](#status-draft-and-version).
@@ -200,3 +202,15 @@ Set the status and the rest follows: a document in review gets line
 numbers for the comments, a final one stops the build while a todo is
 left. `draft: true` alone still works as before; together with
 `status: "final"` it stops the build, as the two contradict each other.
+
+In draft mode the review aids show; outside it they leave nothing on the
+page:
+
+| In the text | In draft mode | Outside the draft |
+|---|---|---|
+| `todo[..]` | an accent field in the margin column | hidden, counted by `swiss build` |
+| `comment(author: "MM")[..]` | the author in bold, then the text, in the margin column | gone |
+| `added[..]` | underlined in the accent colour | plain text |
+| `removed[..]` | grey, struck through with a hair line | gone |
+| `todos-list: true` | a list of the todos with their pages | left out |
+| `watermark: auto` | the status behind the text | none |

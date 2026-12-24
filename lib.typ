@@ -18,12 +18,12 @@
 #import "src/band.typ": logo, page-number, page-count, chapter, doc-title, today
 
 // Blocks: code, terminals, quotes, timelines, …
-#import "src/blocks.typ": code, source, subfigure, subfigures, format-number, quote-block, timeline, steps, checklist, terminal, file-tree, diff, api-endpoint, qr-code
+#import "src/blocks.typ": code, source, subfigure, subfigures, format-number, quote-block, timeline, steps, checklist, terminal, file-tree, diff, api-endpoint, qr-code, placeholder
 
 // Templates
 #import "src/templates/swiss.typ": swiss
 #import "src/templates/cv.typ": cv, cv-section, cv-entry
-#import "src/longform.typ": sidenote, margin-note, todo, wide, abbr, term, index, part, landscape-page, appendix
+#import "src/longform.typ": sidenote, margin-note, todo, comment, added, removed, wide, abbr, term, index, part, landscape-page, appendix
 #import "src/templates/report.typ": report
 #import "src/templates/letter.typ": letter
 #import "src/templates/dossier.typ": dossier

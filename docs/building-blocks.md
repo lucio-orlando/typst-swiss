@@ -49,6 +49,8 @@ For the [`report`](templates/report.md) and the
 | `sidenote[..]` | numbered note in the margin column, next to its line; a footnote without a margin column |
 | `margin-note[..]` | unnumbered note in the margin column |
 | `todo[..]` | a to-do in the margin, shown in a draft or in review; counted otherwise |
+| `comment(author: "MM")[..]` | a review comment in the margin column, the author in bold; only in draft mode |
+| `added[..]`, `removed[..]` | changes: in draft mode added text underlined in the accent colour, removed text grey and struck through; outside the draft only the added text is left |
 | `wide[..]` | content across the margin column too |
 | `abbr("UI")` | an abbreviation from `abbreviations:`, written out the first time, linked to the list |
 | `term("Grid")`, `term("Grid")[grids]` | a glossary term from `glossary:`, linked to its definition |
@@ -67,6 +69,7 @@ template with content rules (all but the CV, the letter and the dossier).
 | Function | |
 |---|---|
 | `code(```py …```, line-numbers: true, highlight: (2, 3), filename: "a.py", caption: [..])` | a code block: grey line numbers, marked lines with an accent bar at the edge, a file name on top, a numbered "Listing" caption |
+| `placeholder(width: 60%, height: 40mm)[..]` | a stand-in for a missing picture: a tint field with a hair rule and its size ("96 × 40 mm"); the height is rounded up to whole units |
 | `source[..]` | a source line under a figure or a table, small and grey: `figure(caption: [..])[#image(..) #source[..]]` |
 | `subfigures(caption: [..], subfigure(.., caption: [..], label: <a>), ..)` | subfigures (a), (b) side by side on the grid columns, under one numbered figure; `columns: (5, 3)` for uneven widths; `@a` gives "Figure 2a" |
 | `format-number(1234.5, decimals: 2, unit: "CHF")` | a number with the separators of the region and language: 1’234.50 with `region: "ch"`, 1.234,50 in German, 1 234,50 in French, 1,234.50 in English; a real minus sign, a narrow space before the unit |

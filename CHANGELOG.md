@@ -9,6 +9,18 @@ look are marked **Look**.
 
 ## Unreleased
 
+- Review aids for the report and the thesis, shown in draft mode only:
+  `comment(author: ..)[..]` in the margin column; `added[..]` underlined
+  in the accent colour and `removed[..]` grey and struck through, of which
+  only the added text is left outside the draft; `todos-list: true`, the
+  todos with their pages, linked, after the other lists.
+- New setting `watermark` (report, thesis): a word in the tint grey behind
+  the text of every page, bold and upright, flush left on column 1 and on
+  the baseline grid. `auto` shows the status while the document is in
+  draft; any text, e.g. `"Confidential"`, shows always.
+- `placeholder(width:, height:)[..]`: a stand-in for a missing picture, a
+  tint field with a hair rule, its size and what goes there; the height is
+  rounded up to whole units.
 - `callout(fill:)`, `stat(fill:)`, `hrule(color:)` and `type-size(fill:)`
   take a colour name of the tokens: `"accent"`, `"ink"`, `"gray"`, `"rule"`
   or `"tint"`; the token colours as values (`t.accent`) still work, and
