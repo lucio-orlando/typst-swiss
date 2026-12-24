@@ -45,7 +45,7 @@
 // all of them (the text column of a report or thesis, on either side of a
 // spread); none otherwise.
 #let _page-columns(t, x0, w) = {
-  let total = page.width - t.margin.left - t.margin.right
+  let total = page-width() - t.margin.left - t.margin.right
   let col = (total - (t.columns - 1) * t.gutter) / t.columns
   let step = col + t.gutter
   let eps = 0.5pt

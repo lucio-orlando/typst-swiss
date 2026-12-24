@@ -23,7 +23,7 @@
 // Templates
 #import "src/templates/swiss.typ": swiss
 #import "src/templates/cv.typ": cv, cv-section, cv-entry
-#import "src/longform.typ": sidenote, margin-note, todo, wide, abbr, term, index, part, appendix
+#import "src/longform.typ": sidenote, margin-note, todo, wide, abbr, term, index, part, landscape-page, appendix
 #import "src/templates/report.typ": report
 #import "src/templates/letter.typ": letter
 #import "src/templates/dossier.typ": dossier

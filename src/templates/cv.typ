@@ -9,7 +9,7 @@
 // sections) and a wide one (name, profile, sections).
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
-#import "../grid.typ": span-row-with, span-width
+#import "../grid.typ": span-row-with, span-width, page-width
 #import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, hrule-with, label-row-with, type-size-with, md, auto-link
 #import "../band.typ": slots, page-band, number
 
@@ -264,7 +264,7 @@
 #let _header(t, data, photo, split) = {
   let name = data.at("name", default: "")
   let role = data.at("role", default: none)
-  let total = page.width - t.margin.left - t.margin.right
+  let total = page-width() - t.margin.left - t.margin.right
   hrule-with(t, strength: "heavy", color: t.accent)
   v(u(t, 2))
   let p = _photo(t, photo)
@@ -411,7 +411,7 @@
 
   context {
   let split = if dates == "inline" { 0 } else if label-columns != auto { label-columns } else {
-    let total = page.width - t.margin.left - t.margin.right
+    let total = page-width() - t.margin.left - t.margin.right
     let widest = calc.max(0pt, ..date-texts.map(d => measure(text(number-width: "tabular", md(d))).width))
     if widest > span-width(t, 2, total) { 3 } else { 2 }
   }

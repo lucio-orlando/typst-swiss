@@ -4,7 +4,7 @@
 // envelope window: column 7 for a right window, column 1 for a left one.
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
-#import "../grid.typ": span-row-with, span-width
+#import "../grid.typ": span-row-with, span-width, page-width
 #import "../components.typ": base, hrule-with, type-size-with, md, auto-link
 #import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": str-for, format-date
@@ -160,7 +160,7 @@
   // ---- First page: absolutely positioned parts
   context {
     let m = t.margin
-    let total = page.width - m.left - m.right
+    let total = page-width() - m.left - m.right
     // Left edge of grid column c (span-width of 0 columns is -gutter).
     let col-x(c) = if c > 1 { span-width(t, c - 1, total) + t.gutter } else { 0pt }
 
@@ -207,7 +207,7 @@
 
   // ---- Body in columns 1–9 for a comfortable line length
   context {
-    let total = page.width - t.margin.left - t.margin.right
+    let total = page-width() - t.margin.left - t.margin.right
     block(width: span-width(t, 9, total), {
       body
       if closing != none {

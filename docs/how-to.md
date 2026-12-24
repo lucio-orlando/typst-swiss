@@ -368,6 +368,19 @@ Each part opens a page of its own, in the style of a chapter opening, with
 "Part I" above its title; in a two-sided document on the right, the page
 behind it left blank. The contents list the parts with their chapters.
 
+### Turn a page for a wide table
+
+```typst
+#landscape-page[
+  #figure(table(columns: 12, ..), caption: [All sites, all months.])
+]
+```
+
+The page is turned to landscape and keeps everything else: margins, the
+margin column with sidenotes and captions, running heads, page numbers and,
+in a two-sided document, its side of the spread. The 12 columns span the
+long edge. The text goes on, after it, on the next page.
+
 ### Make an index
 
 ```typst

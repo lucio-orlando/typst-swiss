@@ -9,6 +9,12 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `landscape-page[..]` turns a page for a wide table or figure. It keeps
+  the margins, the margin column, sidenotes, running heads and the side
+  of the spread; grid rows, tables and the grid overlay use the long edge.
+- **Look** (swiss): with `landscape: true`, label and grid rows in a text
+  column start on the page columns; they were worked out from the short
+  edge of the paper.
 - **Look** (report, thesis): with `hang: 0` a sidenote is a plain
   footnote, with one number; it showed two and counted twice.
 - `part[Title]` in the report and the thesis groups the chapters after

@@ -5,7 +5,7 @@
 // Everything between two headings is the content of one slide.
 
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
-#import "../grid.typ": span-row-with, preview-grid
+#import "../grid.typ": span-row-with, preview-grid, page-width
 #import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": format-date, str-for
@@ -90,7 +90,7 @@
   let n = here().page()
   let total = counter(page).final().first()
   if total > 1 and not query(_plain).any(m => m.location().page() == n) {
-    place(bottom + left, rect(width: page.width * n / total, height: 1.5mm, fill: t.accent, stroke: none))
+    place(bottom + left, rect(width: page-width() * n / total, height: 1.5mm, fill: t.accent, stroke: none))
   }
 }
 

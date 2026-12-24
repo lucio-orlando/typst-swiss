@@ -72,7 +72,7 @@
 /// Returns (side: "left" | "right", hang: width incl. gutter,
 /// x: absolute x of the column, width: column width).
 #let geometry(t, l) = {
-  let pw = page.width
+  let pw = page-width()
   let h = if l.hang > 0 { hang-width(t, l.hang, pw) } else { 0pt }
   let w = h - t.gutter
   // Typst puts odd physical pages on the right of a spread.
@@ -118,6 +118,13 @@
   if rest < 0.001 or rest > 0.999 { 0pt } else { (1 - rest) * t.unit }
 }
 
+/// A page turned to landscape for what is too wide for the text column,
+/// e.g. `#landscape-page[#figure(table(..))]`. It keeps the margins,
+/// the margin column, sidenotes and running heads of the document, and in
+/// a two-sided document its side of the spread; the 12 columns span the
+/// longer edge. The text before it goes on, after it, on the next page.
+#let landscape-page(body) = page(flipped: true, body)
+
 // ---- Margin notes ---------------------------------------------------------
 
 // Every margin note records its natural position and height. A note's
@@ -157,7 +164,7 @@
     .filter(v => v.page == pos.page)
   let bottom = _stack(earlier, gap)
   let y = if bottom == none { natural } else { calc.max(natural, bottom + gap) }
-  let limit = page.height - t.margin.bottom - height
+  let limit = page-height() - t.margin.bottom - height
   if y > limit { y = limit }
   box(width: 0pt, place(top + left, dx: g.x - pos.x, dy: y - pos.y, styled))
   [#metadata((page: pos.page, y: natural, h: height))<swiss-note>]
@@ -696,7 +703,7 @@
   context {
     // Columns on the grid: whole grid columns measured on the page, the
     // last one up to the text edge.
-    let total = page.width - t.margin.left - t.margin.right
+    let total = page-width() - t.margin.left - t.margin.right
     let cols(n) = span-width(t, n, total) + t.gutter
     table(
       columns: spans.map(cols) + (1fr,),

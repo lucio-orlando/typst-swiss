@@ -117,6 +117,7 @@ The #abbr("UI") of …              // first use: "User Interface (UI)", then "U
 On the #term("Baseline grid") …   // a glossary term, linked to its definition
 #index("Grid")                    // an entry of the index (index: true)
 #part[Foundations]                // Part I, on a page of its own
+#landscape-page[#figure(table(..))]  // a page turned for a wide table
 
 #wide(figure(image("wide.png"), caption: [Uses the margin column too.]))
 #figure(placement: bottom, ..)    // float a single figure

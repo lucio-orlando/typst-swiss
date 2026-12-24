@@ -11,7 +11,7 @@
 // counts as the input `swiss-pages`; with plain typst, give `pages: n`.
 
 #import "../tokens.typ": resolve, u, leading, line-gap
-#import "../grid.typ": span-row-with, span-width
+#import "../grid.typ": span-row-with, span-width, page-width, page-height
 #import "../components.typ": base, hrule-with, label-row-with, type-size-with, md
 #import "../i18n.typ": str-for
 #import "../band.typ": band, slots, page-band, number
@@ -100,8 +100,8 @@
 // footer would be, on a white field so it reads over the scan.
 #let _number-stamp(t) = context {
   let mb = t.margin.bottom
-  place(top + left, dx: t.margin.left, dy: page.height - mb + 0.3 * mb + u(t, 0.5) + t.stroke.hair,
-    block(width: page.width - t.margin.left - t.margin.right,
+  place(top + left, dx: t.margin.left, dy: page-height() - mb + 0.3 * mb + u(t, 0.5) + t.stroke.hair,
+    block(width: page-width() - t.margin.left - t.margin.right,
       band(t, slots(auto, (right: box(fill: white, outset: 1mm, number(t)), first: true), who: "dossier"),
         spans: (left: 6, right: 2), rule: none)))
 }
@@ -150,7 +150,7 @@
   v(1fr)
   hrule-with(t, strength: "hair", below: u(t, 1))
   context {
-    let total = page.width - t.margin.left - t.margin.right
+    let total = page-width() - t.margin.left - t.margin.right
     span-row-with(t, (_title-columns, {
       set text(hyphenate: false)
       set par(leading: leading(t, "body"))

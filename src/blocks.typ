@@ -5,7 +5,7 @@
 // colour and bold for emphasis, grey for what is secondary.
 
 #import "tokens.typ": theme, u, pitch, leading, line-gap
-#import "grid.typ": span-width
+#import "grid.typ": span-width, page-width
 #import "components.typ": one-of, md, label-row-with
 #import "i18n.typ": str-for
 
@@ -93,7 +93,7 @@
     context layout(size => {
       let t = theme.get()
       // the page grid: how many of its columns the text area holds
-      let col = span-width(t, 1, page.width - t.margin.left - t.margin.right)
+      let col = span-width(t, 1, page-width() - t.margin.left - t.margin.right)
       let k = calc.floor((size.width + t.gutter) / (col + t.gutter) + 0.001)
       let spans = if columns == auto { cells.map(_ => calc.max(1, calc.floor(k / cells.len()))) } else { columns }
       let need = spans.sum() 
@@ -179,7 +179,7 @@
 // ---- Text blocks ----------------------------------------------------------
 
 // The width of one page-grid column plus its gutter.
-#let _column(t) = span-width(t, 1, page.width - t.margin.left - t.margin.right) + t.gutter
+#let _column(t) = span-width(t, 1, page-width() - t.margin.left - t.margin.right) + t.gutter
 
 /// A quotation set off from the text, indented by whole grid columns:
 ///   #quote-block(source: [Max Bill])[Good form is …]
