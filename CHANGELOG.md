@@ -9,6 +9,10 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `swiss count`: words, characters with and without spaces, and reading
+  time, and it says what it counted: the main text of a report or thesis,
+  the data of a CV, else the text after the `#show:` line; never code,
+  equations, todos, comments or removed text.
 - Review aids for the report and the thesis, shown in draft mode only:
   `comment(author: ..)[..]` in the margin column; `added[..]` underlined
   in the accent colour and `removed[..]` grey and struck through, of which

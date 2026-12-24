@@ -11,6 +11,7 @@ swiss build [file|dir] [args]    compile to PDF (default: main.typ)
 swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
 swiss png [file|dir] [args]      export every page as PNG
 swiss open [file|dir]            open the PDF (builds it first if it is missing or old)
+swiss count [file|dir]           words, characters and reading time, and what was counted
 swiss list                       available templates
 swiss style [--accent ..]        your colour, logo and language for every new document
 swiss upgrade [file|dir]         move a document to the newest release, page by page
@@ -50,6 +51,13 @@ After a build, `swiss build` notes the `todo`s a report or thesis hides
 because it is not a draft: `note: 3 todos are hidden (draft: false), on
 pages 4, 9 of the PDF.` A document with `status: "final"` does not build
 while a todo is left ([status](how-to.md#mark-it-as-a-draft-in-review-or-final)).
+
+`swiss count` gives the words, the characters with and without spaces
+and the reading time (at 230 words a minute), and says what it counted:
+the main text of a report or thesis, the data of a CV, else the text after
+the `#show:` line. Headings, lists, tables, captions and footnotes count;
+code, equations, todos, comments and `removed` text do not.
+[How-to](how-to.md#count-the-words).
 
 `swiss new` copies the scaffold from [`scaffolds/`](../scaffolds), pins the
 import to the current version, and checks everything before it writes: it

@@ -262,8 +262,60 @@
 #let author-meta(value) = if type(value) == str { value } else if type(value) == array { value.filter(v => type(v) == str) } else { () }
 
 /// Common set rules: page, text, paragraphs, links, lists, emphasis.
+// ---- Counting text (swiss count) ---------------------------------------------
+
+// The text of `it` as a string: text, spaces, headings, lists, tables,
+// captions, footnotes and links. Left out: code, equations, pictures, and
+// what only shows in a context (todos, comments, sidenotes); text marked
+// with `added` counts.
+#let _space = [ ].func()
+#let plain-text(it) = {
+  if type(it) == str { return it }
+  if type(it) != content { return "" }
+  let f = it.func()
+  if f == raw or f == math.equation or f == image { return "" }
+  if f == metadata {
+    return if it.at("label", default: none) == <swiss-added> { plain-text(it.value) } else { "" }
+  }
+  if f in (_space, linebreak, parbreak) { return " " }
+  if f == smartquote { return if it.double { "\"" } else { "'" } }
+  let out = ""
+  for key in ("text", "term", "description", "body", "child", "caption") {
+    if key in it.fields() {
+      let v = it.at(key)
+      out += if key == "caption" and type(v) == content and v.func() == figure.caption { plain-text(v.body) } else { plain-text(v) }
+      // a block of its own: a space so its words do not run into the next
+      if key in ("term", "description", "caption") { out += " " }
+    }
+  }
+  if "children" in it.fields() {
+    for c in it.children {
+      out += plain-text(c)
+      // cells, items and grid children: one word never runs into the next
+      if c.func() not in (text, _space, smartquote, strong, emph, link) { out += " " }
+    }
+  }
+  out
+}
+
+/// What `swiss count` reports for `body`: words, characters with and
+/// without spaces. `scope` says what was counted ("main": the main text of
+/// a report or thesis, "text": everything after the #show line).
+#let text-count(body, scope) = {
+  let s = plain-text(body).replace(regex("\\s+"), " ").trim()
+  let words = s.split(" ").filter(w => w.match(regex("[\\p{L}\\p{N}]")) != none)
+  (scope: scope, words: words.len(), chars: s.clusters().len(),
+    letters: s.replace(" ", "").clusters().len())
+}
+
+/// The count of `body` as metadata, when `swiss count` asks for it.
+#let count-mark(body, scope) = if sys.inputs.at("swiss-count", default: none) == "true" {
+  [#metadata(text-count(body, scope))<swiss-count>]
+}
+
 #let base(t, body) = {
   theme.update(t)
+  count-mark(body, "text")
   set page(paper: t.paper, margin: t.margin)
   // Grid overlay for previews only (swiss ui); PDFs are unchanged.
   set page(foreground: preview-grid(t)) if sys.inputs.at("swiss-grid", default: "") == "true"

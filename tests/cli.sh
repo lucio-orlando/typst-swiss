@@ -157,6 +157,20 @@ todo_doc ', status: "final", todos: "hide"'
 run build todos --root /;                expect_ok "final with todos: hide builds"
 run build cv;                            check "no todo note without todos" '! printf "%s" "$OUT" | grep -q "todo"'
 
+# swiss count: the main text of a report, without code, todos and removed text.
+mkdir -p "$TMP/docs/count"
+printf '#import "%s/lib.typ": *\n#show: report.with(title: "Not counted", abstract: [Not counted either])\n= One two\nThree four five. #todo[not] #removed[gone] #added[six]\n```\ncode not counted\n```\n- seven\n' "$REPO" > "$TMP/docs/count/main.typ"
+run count "$TMP/docs/count" --root /;   expect_ok "count a report"
+expect_out "count gives the words" "7 words"; expect_out "count says what it counts" "the main text"
+expect_out "count gives the reading time" "about 1 min to read"
+printf '#import "%s/lib.typ": *\n#show: swiss.with(title: "T")\nOne two, three.\n' "$REPO" > "$TMP/docs/count/main.typ"
+run count "$TMP/docs/count" --root /;   expect_out "count a free document" "3 words · 15 characters (13 without spaces)"
+printf 'Just text.\n' > "$TMP/docs/count/main.typ"
+run count "$TMP/docs/count";             expect_fail "count needs a template"; expect_out "and says so" "uses no swiss template"
+printf '#let x = \n' > "$TMP/docs/count/main.typ"
+run count "$TMP/docs/count";             expect_fail "count of a broken document fails"; expect_out "and says so" "does not build"
+run count cv;                            expect_ok "count a CV"; expect_out "counts the CV data" "the text of the CV's data"
+
 # chapter-pagebreak: every chapter on a new page.
 printf '#import "%s/lib.typ": *\n#show: report.with(title: "T", title-page: false, toc: false, chapter-pagebreak: true)\n= A\nText\n= B\nText\n' "$REPO" > "$TMP/chapters.typ"
 OUT="$(typst eval --root / --font-path "$REPO/fonts" 'query(heading).map(h => h.location().page())' --in "$TMP/chapters.typ" 2>&1)"; CODE=$?

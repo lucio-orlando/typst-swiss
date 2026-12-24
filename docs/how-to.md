@@ -604,6 +604,23 @@ In draft mode:
 Set `status: "final"` and only the added text is left: comments, removed
 text, the todo list and the automatic watermark are gone.
 
+### Count the words
+<!-- search: word count, words, characters, reading time, wörter zählen, zeichen, length -->
+
+```sh
+swiss count
+```
+
+```text
+main.typ: the main text, from the first chapter to the last
+  8412 words · 54107 characters (46031 without spaces) · about 37 min to read at 230 words a minute
+```
+
+It says what it counted: in a report or thesis the main text (not the
+title page, front matter, bibliography or appendix), in the other
+templates the text after the `#show:` line, in a CV its data. Code,
+equations, todos, comments and removed text never count.
+
 ### Explain abbreviations
 <!-- search: abbreviation, acronym, abkürzung, abbr, list of abbreviations -->
 

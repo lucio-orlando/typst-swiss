@@ -258,6 +258,7 @@ swiss build [file|dir] [args]    compile to PDF (default: main.typ)
 swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
 swiss png [file|dir] [args]      export every page as PNG
 swiss open [file|dir]            open the PDF (builds it first if it is missing or old)
+swiss count [file|dir]           words, characters and reading time
 swiss list                       available templates
 swiss style [--accent ..]        your colour, logo and language for every new document
 swiss upgrade [file|dir]         move a document to the newest release, page by page

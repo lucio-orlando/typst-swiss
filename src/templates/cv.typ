@@ -10,7 +10,7 @@
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, span-width, page-width
-#import "../components.typ": old-name, one-of, base, hrule-with, label-row-with, type-size-with, md, auto-link, pairs-of
+#import "../components.typ": old-name, one-of, base, hrule-with, label-row-with, type-size-with, md, auto-link, pairs-of, count-mark
 #import "../band.typ": slots, page-band, number
 
 #import "../i18n.typ": str-for
@@ -386,6 +386,10 @@
     ), who: "cv", keep: "right")),
   )
   show: base.with(t)
+  // swiss count: the CV's text is its data, every text in it
+  let words-of(v) = if type(v) == str { v } else if type(v) == array { v.map(words-of).join(" ") }
+    else if type(v) == dictionary { v.values().map(words-of).join(" ") } else if type(v) in (int, float) { str(v) } else { "" }
+  count-mark(words-of(data), "data")
   // No hyphenation: a split word ("environ-ment") is lost to the keyword
   // search of application tracking systems.
   set text(hyphenate: false)

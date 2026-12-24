@@ -59,6 +59,8 @@ it.
   side by side, for your own layouts.
 - **[Placeholders](how-to.md#leave-room-for-a-picture-that-is-missing)**
   for pictures that are still missing, with their size.
+- **[Word count](how-to.md#count-the-words)**: `swiss count` gives words,
+  characters and reading time, and says what it counted.
 
 ## Long documents
 

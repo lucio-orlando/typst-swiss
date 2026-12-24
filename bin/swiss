@@ -24,7 +24,7 @@ VERSION="$(toml_value version)"
 MIN_TYPST="$(toml_value compiler)"
 MIN_TYPST="${MIN_TYPST:-0.15.0}"
 
-COMMANDS="install uninstall update upgrade fonts new apply style edit ui build watch png open list examples doctor completions version help"
+COMMANDS="install uninstall update upgrade fonts new apply style edit ui build watch png open count list examples doctor completions version help"
 TYPST_FLAGS="--open --pages --ppi --input --pdf-standard --format --root --diagnostic-format"
 
 # ---- Output helpers ---------------------------------------------------------
@@ -272,6 +272,17 @@ ${B}swiss open${N} [file.typ | dir]
   Open the PDF in the default viewer (builds it first if it is missing or old).
 EOF
     ;;
+    count) cat <<EOF
+${B}swiss count${N} [file.typ | dir] [--input key=value]
+  Words, characters and reading time of the document's text. In a report
+  or thesis that is the main text, from the first chapter to the last
+  (front matter, bibliography and appendix not counted); in the other
+  templates everything after the #show: line. It counts text, headings,
+  lists, tables, captions and footnotes, and says so; not code, equations,
+  pictures, todos, comments, removed text, or what a template sets from
+  its settings or data (the CV's data.yaml).
+EOF
+    ;;
     completions) cat <<EOF
 ${B}swiss completions${N} [zsh | bash]
   Print the tab-completion script. Add one line to your shell profile:
@@ -316,6 +327,7 @@ ${B}Usage${N}
   swiss watch [file|dir] [args]    recompile on every change (--open shows the PDF)
   swiss png [file|dir] [args]      export every page as PNG
   swiss open [file|dir]            open the PDF
+  swiss count [file|dir]           words, characters and reading time
   swiss list                       available templates
   swiss style [--accent ..]        your colour, logo and language for every new document
 
@@ -1421,6 +1433,42 @@ cmd_open() {
   esac
 }
 
+# Words a minute for the reading time: a usual figure for reading on paper.
+WPM=230
+cmd_count() {
+  case "${1:-}" in -h|--help) usage count; return ;; esac
+  need_typst
+  pick_source "$@"
+  shift "$NSHIFT"
+  dossier_args "$SRC"
+  local out
+  # The templates count their own text when asked (--input swiss-count):
+  # the main text of a report or thesis, else the body.
+  out="$(typst eval --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} --input swiss-count=true "$@" \
+    '{ let m = query(<swiss-count>).map(x => x.value); let main = m.filter(v => v.scope in ("main", "data")); let v = (main + m).at(0, default: none); if v == none { "none" } else { (v.scope, v.words, v.chars, v.letters).map(str).join(" ") } }' \
+    --in "$SRC" 2>&1)" || { printf '%s\n' "$out" >&2; die "$SRC does not build — fix it first (swiss build shows the error)."; }
+  out="$(printf '%s' "$out" | tail -n 1 | tr -d '"')"
+  [ "$out" != none ] || die "$SRC uses no swiss template, so there is nothing to count."
+  local scope words chars letters minutes what
+  read -r scope words chars letters <<< "$out"
+  minutes=$(( (words + WPM - 1) / WPM ))
+  case "$scope" in
+    main) what="the main text, from the first chapter to the last" ;;
+    data) what="the text of the CV's data (data.yaml)" ;;
+    *)    what="the text after the #show: line" ;;
+  esac
+  say "${B}$SRC${N}: $what"
+  say "  $words words · $chars characters ($letters without spaces) · about $minutes min to read at $WPM words a minute"
+  [ "$scope" = data ] || say "  Counted: text, headings, lists, tables, captions and footnotes."
+  if [ "$scope" = data ]; then
+    say "  Not counted: the labels the template adds (Profile, Experience)."
+  elif [ "$scope" = main ]; then
+    say "  Not counted: title page, front matter, bibliography, appendix, code, equations, todos, comments and removed text."
+  else
+    say "  Not counted: code, equations, todos, comments, removed text, and what the template sets from its settings or data."
+  fi
+}
+
 cmd_edit() {
   case "${1:-}" in -h|--help) usage edit; return ;; esac
   [ $# -le 1 ] || die "swiss edit takes one file or folder."
@@ -1638,6 +1686,7 @@ _swiss() {
     'watch:recompile on every change'
     'png:export pages as PNG'
     'open:open the PDF'
+    'count:words, characters and reading time'
     'list:available templates'
     'install:link the package and CLI'
     'uninstall:remove the links'
@@ -1666,7 +1715,7 @@ _swiss() {
       fi ;;
     build|b|watch|w|png)
       if [[ $PREFIX == -* ]]; then compadd -a flags; else _files -g '*.typ'; fi ;;
-    open) _files -g '*.typ' ;;
+    open|count) _files -g '*.typ' ;;
     upgrade)
       if [[ $words[CURRENT-1] == --to ]]; then compadd ${(s: :)"$(swiss __versions 2>/dev/null)"}
       elif [[ $PREFIX == -* ]]; then compadd -- --to --dev --check --open
@@ -1725,7 +1774,7 @@ _swiss() {
       else
         _swiss_paths
       fi ;;
-    build|b|watch|w|png|open)
+    build|b|watch|w|png|open|count)
       case "\$cur" in
         -*) COMPREPLY=( \$(compgen -W "$TYPST_FLAGS" -- "\$cur") ) ;;
         *)  _swiss_paths '!*.typ' ;;
@@ -1792,6 +1841,7 @@ main() {
     watch|w)        compile_like watch "$@" ;;
     png)            compile_like png "$@" ;;
     open)           cmd_open "$@" ;;
+    count)          cmd_count "$@" ;;
     list|ls)        cmd_list "$@" ;;
     examples)       cmd_examples "$@" ;;
     doctor)         cmd_doctor "$@" ;;

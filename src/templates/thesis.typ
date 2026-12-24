@@ -6,7 +6,7 @@
 
 #import "../tokens.typ": resolve, u, leading, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link, check-flags, as-list
+#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link, check-flags, as-list, count-mark
 #import "../i18n.typ": strings, str-for, format-date
 #import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, watermark-text, todos-outline, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn, check-hang
 #import "../band.typ": slots, logo-image
@@ -429,6 +429,7 @@
     pagebreak(weak: true, to: odd)
     break-end
     counter(page).update(1)
+    count-mark(body, "main")
     body
 
     // ---- Back matter
