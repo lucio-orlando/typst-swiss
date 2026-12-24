@@ -7,6 +7,8 @@ its import line. To move a document to a newer release, run
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
+## Unreleased
+
 ## 0.3.0 — 2026-12-24
 
 One name per setting across the templates, one look for openings,
