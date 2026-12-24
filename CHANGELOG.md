@@ -9,6 +9,9 @@ look are marked **Look**.
 
 ## Unreleased
 
+- **Look** (report, thesis): in two-sided documents and with `hang: 0`, an
+  unnumbered heading (Contents, Abstract, References, …) starts on the
+  text edge; it stood one gutter to the right of it.
 - `revision-history` in the report and the thesis: the versions with
   date, author and change, as a table on the grid after the title page.
   `version: auto`, the new default, shows the last version from it on the

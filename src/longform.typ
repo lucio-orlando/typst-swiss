@@ -250,8 +250,13 @@
 #let heading-layout(t, it, style: "rule", inline: false, two-sided: false) = {
   let num = if it.numbering != none { counter(heading).display(it.numbering) }
   set text(hyphenate: false)
+  // Inline, an unnumbered heading keeps its empty number cell (it holds
+  // the line on the baseline grid) but not the gutter after it, which
+  // would move the title off the text edge.
   let pair(n, title) = if inline {
-    if n == none { title } else { grid(columns: (auto, 1fr), column-gutter: t.gutter, n, title) }
+    if n == none { title } else {
+      grid(columns: (auto, 1fr), column-gutter: if num == none { 0pt } else { t.gutter }, n, title)
+    }
   } else {
     side-row(t, n, title)
   }
