@@ -175,7 +175,8 @@
 ///   use is declared in the thesis)
 /// - toc: table of contents (default true)
 /// - toc-depth: heading levels in the table of contents (default 3)
-/// - figures-list, tables-list: lists of figures / tables (default false)
+/// - figures-list, tables-list: lists of figures / tables (default false;
+///   left out while the document has none)
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` and a list
 /// - bibliography: path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "apa"
@@ -309,14 +310,21 @@
     }
     if toc { outline(title: str-for(t, "contents"), depth: toc-depth) }
     // Short lists share one page: the first opens it, the others run on.
-    let lists = ()
-    if figures-list { lists.push(outline(title: str-for(t, "figures"), target: figure.where(kind: image))) }
-    if tables-list { lists.push(outline(title: str-for(t, "tables"), target: figure.where(kind: table))) }
-    if abbreviations.len() > 0 { lists.push(abbreviation-list(t, abbreviations)) }
-    for (i, list) in lists.enumerate() {
-      if i == 0 { list } else {
-        show heading.where(level: 1): it => heading-layout(t, it, style: "rule", inline: two-sided or hang == 0)
-        list
+    // A list of figures or tables only when there is something to list.
+    context {
+      let lists = ()
+      if figures-list and query(figure.where(kind: image)).len() > 0 {
+        lists.push(outline(title: str-for(t, "figures"), target: figure.where(kind: image)))
+      }
+      if tables-list and query(figure.where(kind: table)).len() > 0 {
+        lists.push(outline(title: str-for(t, "tables"), target: figure.where(kind: table)))
+      }
+      if abbreviations.len() > 0 { lists.push(abbreviation-list(t, abbreviations)) }
+      for (i, list) in lists.enumerate() {
+        if i == 0 { list } else {
+          show heading.where(level: 1): it => heading-layout(t, it, style: "rule", inline: two-sided or hang == 0)
+          list
+        }
       }
     }
     break-start

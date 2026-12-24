@@ -9,6 +9,9 @@ look are marked **Look**.
 
 ## Unreleased
 
+- **Look** (report, thesis): `figures-list` and `tables-list` leave a list
+  out while the document has no figures or tables, instead of printing its
+  title over nothing. In the thesis the next list opens the page.
 - **Look**: code is highlighted with the document's own colours instead of
   Typst's: comments grey, keywords and headings bold, strings, numbers and
   constants in the accent colour, everything else black; never italic. It

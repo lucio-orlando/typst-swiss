@@ -100,7 +100,8 @@
 /// - title-page: bool
 /// - toc: table of contents (default true)
 /// - toc-depth: heading levels in the table of contents (default 2)
-/// - figures-list, tables-list: bool (list of figures / tables)
+/// - figures-list, tables-list: bool (list of figures / tables; left out
+///   while the document has none)
 /// - numbering: heading numbering pattern, default "1.1"
 /// - bibliography: none | path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "ieee"
@@ -207,11 +208,16 @@
   if toc {
     outline(title: str-for(t, "contents"), depth: toc-depth)
   }
+  // A list of figures or tables only when there is something to list.
   if figures-list {
-    outline(title: str-for(t, "figures"), target: figure.where(kind: image))
+    context if query(figure.where(kind: image)).len() > 0 {
+      outline(title: str-for(t, "figures"), target: figure.where(kind: image))
+    }
   }
   if tables-list {
-    outline(title: str-for(t, "tables"), target: figure.where(kind: table))
+    context if query(figure.where(kind: table)).len() > 0 {
+      outline(title: str-for(t, "tables"), target: figure.where(kind: table))
+    }
   }
   if abbreviations.len() > 0 { abbreviation-list(t, abbreviations) }
   if toc or figures-list or tables-list or abbreviations.len() > 0 { pagebreak(weak: true) }
