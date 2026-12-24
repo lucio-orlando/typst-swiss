@@ -1,6 +1,6 @@
 // screenshots: 1,5,7
 // Example: thesis. In your own projects use
-//   #import "@local/swiss:0.4.0": *
+//   #import "@local/swiss:0.5.0": *
 #import "../../lib.typ": *
 
 #show: thesis.with(

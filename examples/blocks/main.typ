@@ -1,5 +1,5 @@
 // Example: every content block in one document. In your own projects use
-//   #import "@local/swiss:0.4.0": *
+//   #import "@local/swiss:0.5.0": *
 // screenshots: 1,2,3
 #import "../../lib.typ": *
 

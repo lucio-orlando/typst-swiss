@@ -1,13 +1,20 @@
 # Changelog
 
-Every release is a git tag (`v0.4.0`) and, after `swiss install`, a frozen
-package `@local/swiss:0.4.0`: a document keeps the look of the release in
+Every release is a git tag (`v0.5.0`) and, after `swiss install`, a frozen
+package `@local/swiss:0.5.0`: a document keeps the look of the release in
 its import line. To move a document to a newer release, run
 `swiss upgrade` in its folder: it changes that line and shows which pages
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
-## Unreleased
+## 0.5.0 — 2026-12-24
+
+Blocks for technical and editorial documents, all built from the existing
+parts: code with line numbers and marked lines, callout types, equation
+and figure numbering, subfigures and sources, numbers in the Swiss
+format, and quotes, timelines, steps, checklists, terminals, file trees,
+diffs, API endpoints and QR codes. Every change is a new option: existing
+documents look the same.
 
 - Content blocks, built from the existing parts: `quote-block` (indented
   by grid columns, large or bold, never italic), `timeline` and `steps`

@@ -1,5 +1,5 @@
 // swiss:worksheet — exercises with points; solutions via --input solutions=true
-#import "@local/swiss:0.4.0": *
+#import "@local/swiss:0.5.0": *
 
 // Student version:  swiss build
 // Solution sheet:   swiss build main.typ solutions.pdf --input solutions=true
