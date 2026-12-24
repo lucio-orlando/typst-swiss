@@ -391,6 +391,18 @@
   )
 }
 
+/// The sections of the chapter whose heading comes just before: the
+/// level-2 headings up to the next chapter, as entries of the contents,
+/// an empty line before the text. None in a chapter without sections.
+#let mini-toc(t) = context {
+  let here = here()
+  let next = query(heading.where(level: 1).after(here)).filter(h => h.location() != here)
+  let target = heading.where(level: 2).after(here)
+  if next.len() > 0 { target = target.before(next.first().location()) }
+  if query(target).filter(h => h.outlined).len() == 0 { return }
+  block(below: line-gap(t, 1), outline(title: none, target: target))
+}
+
 // ---- Running heads ----------------------------------------------------------
 
 /// True on pages left empty by `pagebreak(to: "odd")` before a chapter

@@ -9,6 +9,8 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `mini-toc: true` in the report and the thesis: the sections of each
+  numbered chapter, with their pages, under its heading.
 - `chapter-pagebreak: true` in the report starts every chapter on a new
   page again; the long-form heading layout had swallowed it.
 - **Look** (thesis): chapter openings and section rules keep their

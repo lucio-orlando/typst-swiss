@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -199,6 +199,8 @@
 ///   table after the abbreviations
 /// - index: false (default) | true. An index of the terms marked with
 ///   `index("Term")`, with page numbers, at the end
+/// - mini-toc: false (default) | true. The sections of a chapter, with pages,
+///   below its opening
 /// - bibliography: path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "apa"
 /// - appendix: content after the bibliography, numbered A, B, …
@@ -262,6 +264,7 @@
   glossary: (:),
   symbols: (),
   index: false,
+  mini-toc: false,
   bibliography: none,
   citation-style: "apa",
   appendix: none,
@@ -290,6 +293,7 @@
   check-entries("thesis", "abbreviations", abbreviations)
   check-entries("thesis", "glossary", glossary)
   one-of("thesis", "index", index, (false, true))
+  one-of("thesis", "mini-toc", mini-toc, (false, true))
   one-of("thesis", "code-list", code-list, (false, true))
   one-of("thesis", "equations-list", equations-list, (false, true))
   one-of("thesis", "footnotes", footnotes, ("margin", "page"))
@@ -332,6 +336,7 @@
   show heading.where(level: 1): it => {
     if chapter-style == "compact" { break-to(if two-sided { "odd" }) }
     it
+    if mini-toc and it.numbering != none and it.outlined { _mini-toc(t) }
   }
 
   let odd = if two-sided { "odd" }

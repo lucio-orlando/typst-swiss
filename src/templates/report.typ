@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": str-for, format-date
-#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
+#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Title page -----------------------------------------------------------
@@ -141,6 +141,8 @@
 ///   table after the abbreviations
 /// - index: false (default) | true. An index of the terms marked with
 ///   `index("Term")`, with page numbers, at the end
+/// - mini-toc: false (default) | true. The sections of a chapter, with pages,
+///   below its heading
 /// - header: auto (title, chapter) | none | (left:, middle:, right:, first:)
 ///   slots | content; from the second page unless first: true
 /// - footer: auto (draft note, page number) | none | slots | content
@@ -188,6 +190,7 @@
   glossary: (:),
   symbols: (),
   index: false,
+  mini-toc: false,
   header: auto,
   footer: auto,
   equation-numbering: "all",
@@ -205,6 +208,7 @@
   check-entries("report", "abbreviations", abbreviations)
   check-entries("report", "glossary", glossary)
   one-of("report", "index", index, (false, true))
+  one-of("report", "mini-toc", mini-toc, (false, true))
   one-of("report", "code-list", code-list, (false, true))
   one-of("report", "equations-list", equations-list, (false, true))
   one-of("report", "footnotes", footnotes, ("page", "margin"))
@@ -245,6 +249,7 @@
   show heading.where(level: 1): it => {
     if chapter-pagebreak { pagebreak(weak: true) }
     it
+    if mini-toc and it.numbering != none and it.outlined { _mini-toc(t) }
   }
 
   // ---- Front matter

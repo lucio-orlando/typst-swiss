@@ -81,6 +81,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `symbols` | `()` | see `report` |
 | `glossary` | `(:)` | see `report` |
 | `index` | `false` | see `report`; after the appendix, before the declaration |
+| `mini-toc` | `false` | see `report`; under the chapter opening |
 
 ### Sources and appendix
 

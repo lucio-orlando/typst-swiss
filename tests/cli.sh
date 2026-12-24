@@ -239,6 +239,7 @@ bad "report figure-numbering"  'report.with(title: "T", figure-numbering: "secti
 bad "revision-history string"  'report.with(title: "T", revision-history: "1.0")'
 bad "status value"             'report.with(title: "T", status: "done")'
 bad "glossary list"            'report.with(title: "T", glossary: ("Grid",))'
+bad "mini-toc setting"         'thesis.with(title: "T", mini-toc: 2)'
 bad "index setting"            'report.with(title: "T", index: "yes")'
 bad "index term type"          'report.with(title: "T", index: true); #index(3)'
 bad "index without term"       'thesis.with(title: "T", index: true); #index()'
