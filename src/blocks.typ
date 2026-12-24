@@ -6,7 +6,7 @@
 
 #import "tokens.typ": theme, u, pitch, leading, line-gap
 #import "grid.typ": span-width
-#import "components.typ": one-of, md
+#import "components.typ": one-of, md, label-row-with
 #import "i18n.typ": str-for
 
 // ---- Code -----------------------------------------------------------------
@@ -174,4 +174,221 @@
   if unit == none { out }
   else if unit == "%" and t.lang == "en" { out + "%" }
   else [#out#"\u{202F}"#unit]
+}
+
+// ---- Text blocks ----------------------------------------------------------
+
+// The width of one page-grid column plus its gutter.
+#let _column(t) = span-width(t, 1, page.width - t.margin.left - t.margin.right) + t.gutter
+
+/// A quotation set off from the text, indented by whole grid columns:
+///   #quote-block(source: [Max Bill])[Good form is …]
+/// - style: "large" (default) | "bold". The quotation in the large size, or
+///   bold in the body size; never italic
+/// - indent: 1 (default) | grid columns to indent by, from 0
+/// - source: none (default) | who said it, small and grey underneath
+#let quote-block(body, source: none, style: "large", indent: 1) = context {
+  let t = theme.get()
+  one-of("quote-block", "style", style, ("large", "bold"))
+  if type(indent) != int or indent < 0 {
+    panic("quote-block: indent must be a whole number of grid columns from 0, got " + repr(indent))
+  }
+  let key = if style == "large" { "large" } else { "body" }
+  pad(left: indent * _column(t), block(width: 100%, {
+    block(below: 0pt, {
+      set text(size: t.size.at(key), weight: if style == "bold" { "bold" } else { "regular" }, hyphenate: false)
+      set par(leading: leading(t, key))
+      body
+    })
+    if source != none {
+      block(above: line-gap(t, 0, key: "small") + u(t, 0.25), below: 0pt,
+        text(size: t.size.small, fill: t.gray, md(source)))
+    }
+  }))
+}
+
+// Pairs as (label, content): validated with the block's name in the message.
+#let _pairs(who, items) = {
+  for item in items {
+    if type(item) != array or item.len() != 2 {
+      panic(who + ": give each entry as (label, content), e.g. (\"2024\", [Founded]), got " + repr(item))
+    }
+  }
+  items
+}
+
+/// Events in order on label rows, the dates bold in the accent colour:
+///   #timeline(("2019", [Founded in Zurich]), ("2024", [The second office]))
+/// - split: 3 (default) | grid columns for the dates
+#let timeline(..entries, split: 3) = context {
+  let t = theme.get()
+  // one block, so the text around it keeps the spacing of a block; the
+  // rows follow one another on the baseline grid
+  block(for (date, body) in _pairs("timeline", entries.pos()) {
+    label-row-with(t, md(date), md(body), split: split, label-style: "accent", gap: line-gap(t, 0))
+  })
+}
+
+/// Numbered steps on label rows, the numbers bold in the accent colour:
+///   #steps([Install Typst], ([Set up], [Run `swiss new report`.]))
+/// An entry is content, or (title, content) for a bold title above it.
+/// - split: 1 (default) | grid columns for the numbers
+#let steps(..items, split: 1) = context {
+  let t = theme.get()
+  let rows = ()
+  for (i, item) in items.pos().enumerate() {
+    let body = if type(item) == array {
+      if item.len() != 2 { panic("steps: give a step as content or as (title, content), got " + repr(item)) }
+      [#text(weight: "bold", md(item.at(0)))\ #md(item.at(1))]
+    } else { md(item) }
+    rows.push(label-row-with(t, str(i + 1), body, split: split, label-style: "accent", gap: line-gap(t, 0)))
+  }
+  block(rows.join())
+}
+
+/// A checklist with square boxes: open ones drawn in ink, done ones filled
+/// with the accent colour, like the marker.
+///   #checklist([Book the room], ([Send the invitation], true))
+/// An entry is content (open), or (content, true) when it is done.
+#let checklist(..items) = context {
+  let t = theme.get()
+  let s = t.size.body * t.cap
+  let cells = ()
+  for item in items.pos() {
+    let (body, done) = if type(item) == array {
+      if item.len() != 2 or type(item.at(1)) != bool {
+        panic("checklist: give an entry as content, or as (content, true) when it is done, got " + repr(item))
+      }
+      item
+    } else { (item, false) }
+    let square = if done { box(width: s, height: s, fill: t.accent) } else {
+      box(width: s, height: s, stroke: t.stroke.regular + t.ink)
+    }
+    cells.push(square)
+    cells.push(md(body))
+  }
+  grid(columns: (s, 1fr), column-gutter: 0.6em, row-gutter: leading(t, "body"), ..cells)
+}
+
+// ---- Mono blocks ----------------------------------------------------------
+// Anything typed into a computer: a raw block, so it takes the tint, the
+// mono font and the spacing of code; each line is styled by its role.
+
+#let _mono(who, body) = {
+  if type(body) == content and body.func() == raw { return body.text }
+  if type(body) == str { return body }
+  panic(who + ": pass the text as a string or a raw block, got " + repr(type(body)))
+}
+
+/// A terminal session: the prompt grey, the commands bold, the output as
+/// it is.
+///   #terminal("$ swiss new report\nCreated report/main.typ")
+/// - prompt: "$" (default) | the prompt that starts a command line
+#let terminal(body, prompt: "$") = context {
+  let t = theme.get()
+  let lines = _mono("terminal", body)
+  show raw.line: it => {
+    if it.text.starts-with(prompt + " ") or it.text == prompt {
+      text(fill: t.gray, prompt)
+      text(weight: "bold", it.text.slice(prompt.len()))
+    } else { it.text }
+  }
+  raw(lines, block: true)
+}
+
+/// A file tree from indented lines (two spaces a level); a name ending
+/// in / is a folder and is set bold. The tree lines are grey.
+///   #file-tree("report/\n  main.typ\n  figures/\n    chart.svg")
+#let file-tree(body) = context {
+  let t = theme.get()
+  let rows = _mono("file-tree", body).split("\n").filter(l => l.trim() != "")
+  let levels = rows.map(l => calc.quo(l.len() - l.trim(at: start).len(), 2))
+  let names = rows.map(l => l.trim())
+  let out = ()
+  for (i, name) in names.enumerate() {
+    let level = levels.at(i)
+    if i > 0 and level > levels.at(i - 1) + 1 {
+      panic("file-tree: \"" + name + "\" is indented more than one level below the line above")
+    }
+    // the last entry of its folder: no later line on the same level
+    // before the folder ends
+    let last(at) = {
+      let j = i + 1
+      while j < names.len() and levels.at(j) > at { j += 1 }
+      j >= names.len() or levels.at(j) < at
+    }
+    let prefix = ""
+    for l in range(1, level) {
+      // a level above: is the folder at that level still open?
+      let j = i + 1
+      let open = false
+      while j < names.len() and levels.at(j) >= l {
+        if levels.at(j) == l { open = true; break }
+        j += 1
+      }
+      prefix += if open { "│   " } else { "    " }
+    }
+    if level > 0 { prefix += if last(level) { "└── " } else { "├── " } }
+    out.push(prefix + name)
+  }
+  show raw.line: it => {
+    let name = it.text.trim(regex("^[│├└─ ]+"), at: start)
+    text(fill: t.gray, it.text.slice(0, it.text.len() - name.len()))
+    if name.ends-with("/") { text(weight: "bold", name) } else { name }
+  }
+  raw(out.join("\n"), block: true)
+}
+
+/// A diff: added lines (+) bold, removed lines (−) grey, the rest as it
+/// is. No red and green: weight and grey carry the change.
+///   #diff("- old line\n+ new line\n  unchanged")
+#let diff(body) = context {
+  let t = theme.get()
+  show raw.line: it => {
+    let s = it.text
+    if s.starts-with("+") { text(weight: "bold", s) }
+    else if s.starts-with("-") { text(fill: t.gray, "\u{2212}" + s.slice(1)) }
+    else if s.starts-with("@@") { text(fill: t.gray, s) }
+    else { s }
+  }
+  raw(_mono("diff", body), block: true)
+}
+
+/// An API endpoint: the method bold and the path in mono on the tint, an
+/// optional description and parameters underneath.
+///   #api-endpoint("GET", "/v1/users/{id}", [One user.], params: (("id", [The user id]),))
+/// - params: () (default) | (name, description) pairs, the names in mono
+#let api-endpoint(method, path, description, params: ()) = context {
+  let t = theme.get()
+  if type(method) != str or type(path) != str {
+    panic("api-endpoint: give the method and the path as strings, e.g. api-endpoint(\"GET\", \"/v1/users\", [..])")
+  }
+  let mono(body) = text(font: t.mono, size: t.size.small * 1.05, top-edge: "cap-height", bottom-edge: "baseline", body)
+  block(width: 100%, fill: t.tint, inset: (x: u(t, 1), y: u(t, 1)), {
+    set par(leading: leading(t, "body"), spacing: line-gap(t, 0.5))
+    mono[#text(weight: "bold", upper(method))#h(1em)#path]
+    if description != none { parbreak(); md(description) }
+    let rows = _pairs("api-endpoint", params)
+    if rows.len() > 0 {
+      parbreak()
+      grid(columns: (auto, 1fr), column-gutter: t.gutter, row-gutter: leading(t, "body"),
+        ..rows.map(((name, text)) => (mono(name), md(text))).flatten())
+    }
+  })
+}
+
+// ---- QR code --------------------------------------------------------------
+
+/// A QR code in ink, as wide as whole grid columns:
+///   #qr-code("https://example.com")
+/// - width: 2 (default) | grid columns, or a length
+#let qr-code(data, width: 2) = context {
+  // imported here: only documents with a QR code need the package
+  import "@preview/tiaoma:0.4.0"
+  let t = theme.get()
+  if type(data) != str { panic("qr-code: give the data as a string, got " + repr(type(data))) }
+  let w = if type(width) == int and width > 0 { width * _column(t) - t.gutter }
+    else if type(width) == length { width }
+    else { panic("qr-code: width must be a number of grid columns or a length, got " + repr(width)) }
+  tiaoma.qrcode(data, fill: t.ink, width: w)
 }

@@ -18,7 +18,7 @@
 #import "src/band.typ": logo, page-number, page-count, chapter, doc-title, today
 
 // Blocks: code, terminals, quotes, timelines, …
-#import "src/blocks.typ": code, source, subfigure, subfigures, format-number
+#import "src/blocks.typ": code, source, subfigure, subfigures, format-number, quote-block, timeline, steps, checklist, terminal, file-tree, diff, api-endpoint, qr-code
 
 // Templates
 #import "src/templates/swiss.typ": swiss

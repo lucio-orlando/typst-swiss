@@ -45,3 +45,13 @@ template with content rules (all but the CV, the letter and the dossier).
 | `source[..]` | a source line under a figure or a table, small and grey: `figure(caption: [..])[#image(..) #source[..]]` |
 | `subfigures(caption: [..], subfigure(.., caption: [..], label: <a>), ..)` | subfigures (a), (b) side by side on the grid columns, under one numbered figure; `columns: (5, 3)` for uneven widths; `@a` gives "Figure 2a" |
 | `format-number(1234.5, decimals: 2, unit: "CHF")` | a number with the separators of the region and language: 1’234.50 with `region: "ch"`, 1.234,50 in German, 1 234,50 in French, 1,234.50 in English; a real minus sign, a narrow space before the unit |
+| `quote-block(source: [..])[..]` | a quotation indented by whole grid columns (`indent: 1`), large or bold (`style: "large" \| "bold"`), the source small and grey; never italic |
+| `timeline(("2024", [..]), ..)` | events on label rows, the dates bold in the accent colour |
+| `steps([..], ([title], [..]), ..)` | numbered steps on label rows, the numbers bold in the accent colour |
+| `checklist([open], ([done], true), ..)` | square boxes: open ones drawn in ink, done ones filled with the accent |
+| `terminal("$ command\noutput", prompt: "$")` | a terminal session in mono on the tint: the prompt grey, the commands bold |
+| `file-tree("dir/\n  file")` | a file tree from indented lines (two spaces a level); folders end in `/` and are set bold, the tree lines grey |
+| `diff("- old\n+ new")` | added lines bold, removed lines grey with a real minus sign; no red and green |
+| `api-endpoint("GET", "/v1/users/{id}", [..], params: (("id", [..]),))` | an endpoint on the tint: the method bold, the path and parameter names in mono |
+| `qr-code("https://..", width: 2)` | a QR code in ink, as wide as whole grid columns; needs the [tiaoma](https://typst.app/universe/package/tiaoma) package, which Typst downloads on the first build that uses it |
+

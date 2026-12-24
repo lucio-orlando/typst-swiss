@@ -9,6 +9,11 @@ look are marked **Look**.
 
 ## Unreleased
 
+- Content blocks, built from the existing parts: `quote-block` (indented
+  by grid columns, large or bold, never italic), `timeline` and `steps`
+  (label rows, accent numbers), `checklist` (square boxes), `terminal`,
+  `file-tree`, `diff` (added bold, removed grey) and `api-endpoint` (mono
+  on the tint), `qr-code` (in ink, via the tiaoma package).
 - `source[..]`: a source line under a figure or a table, small and grey
   ("Source:", "Quelle:", "Source :", "Fonte:").
 - `subfigures(..)` and `subfigure(..)`: pictures side by side on the

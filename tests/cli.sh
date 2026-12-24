@@ -10,6 +10,13 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/swiss-test.XXXXXX")"
 TMP="$(cd -P "$TMP" && pwd)"
 trap 'rm -rf "$TMP"' EXIT
 
+# Packages from Typst Universe (tiaoma for qr-code) come from the real
+# cache, so a test run downloads them once, not on every run.
+if [ -z "${TYPST_PACKAGE_CACHE_PATH:-}" ]; then
+  if [ "$(uname)" = Darwin ]; then TYPST_PACKAGE_CACHE_PATH="$HOME/Library/Caches/typst/packages"
+  else TYPST_PACKAGE_CACHE_PATH="${XDG_CACHE_HOME:-$HOME/.cache}/typst/packages"; fi
+  export TYPST_PACKAGE_CACHE_PATH
+fi
 export HOME="$TMP/home"
 export TYPST_PACKAGE_PATH="$TMP/packages"
 export PATH="$HOME/.local/bin:$PATH"
@@ -210,6 +217,15 @@ bad "subfigures columns"       'swiss.with(title: "T"); #subfigures(columns: (6,
 bad "subfigures too wide"      'swiss.with(title: "T"); #subfigures(columns: (8, 6), subfigure[a], subfigure[b])'
 bad "format-number value"      'swiss.with(title: "T"); #format-number("12")'
 bad "format-number decimals"   'swiss.with(title: "T"); #format-number(12, decimals: -1)'
+bad "quote-block style"        'swiss.with(title: "T"); #quote-block(style: "italic")[x]'
+bad "quote-block indent"       'swiss.with(title: "T"); #quote-block(indent: 1.5)[x]'
+bad "timeline entry"           'swiss.with(title: "T"); #timeline([2024])'
+bad "steps entry"              'swiss.with(title: "T"); #steps(([a], [b], [c]))'
+bad "checklist entry"          'swiss.with(title: "T"); #checklist(([a], "yes"))'
+bad "terminal body"            'swiss.with(title: "T"); #terminal(42)'
+bad "file-tree indent"         'swiss.with(title: "T"); #file-tree("a/\n      b")'
+bad "api-endpoint method"      'swiss.with(title: "T"); #api-endpoint(none, "/x", [x])'
+bad "qr-code width"            'swiss.with(title: "T"); #qr-code("x", width: "big")'
 bad "thesis todos value"      'thesis.with(title: "T", todos: true)'
 bad "report footnotes"       'report.with(title: "T", footnotes: "Margin")'
 bad "report figures"         'report.with(title: "T", figure-placement: "top")'
