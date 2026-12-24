@@ -25,6 +25,25 @@ look are marked **Look**.
   - a PDF that cannot be written shows as an error;
   - an upload never overwrites another one;
   - an odd request gets an error answer instead of a dropped connection.
+- `swiss` is harder to misuse:
+  - `swiss upgrade` leaves documents in subfolders with a `main.typ` of
+    their own alone, refuses a mistyped path instead of upgrading the
+    document in the current folder, and puts the files back after any
+    error, not only after Ctrl-C;
+  - `swiss build`, `png` and `watch` refuse any output file that is a link,
+    not only `main.pdf`;
+  - `swiss open` rebuilds when a chapter, the data or a picture is newer
+    than the PDF;
+  - a mistyped folder says so, instead of "main.typ not found";
+  - `swiss new` refuses a path into the repo through a missing folder;
+  - `swiss style` refuses values with a line break, stops when it cannot
+    add a key to a hand-edited file, needs typst and takes an editor with
+    spaces in its path;
+  - `swiss doctor` shows accents with a `b` in them whole;
+  - `swiss ui --port` takes 1 to 65535; a bad `SWISS_MAX_MB` gives a note;
+  - the todo note after a build names `status: "review"`;
+  - bash completion keeps file names with spaces whole;
+  - `swiss update` works in git worktrees.
 
 ## 0.6.0 — 2026-12-24
 

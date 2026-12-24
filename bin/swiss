@@ -80,18 +80,39 @@ typst_version() { typst --version 2>/dev/null | awk '{print $2}'; }
 need_typst() {
   command -v typst >/dev/null 2>&1 || die "typst not found — install it first (e.g. brew install typst)."
   local v; v="$(typst_version)"
+  [ -n "$v" ] || die "could not read the version of $(command -v typst) — reinstall typst."
   version_ge "$v" "$MIN_TYPST" || die "typst $v is too old — $NAME needs $MIN_TYPST or newer (brew upgrade typst)."
 }
 
+# find_python [module]: prints python3 if it is 3.9 or newer (and has the
+# module), else returns 1.
+find_python() {
+  local py
+  py="$(command -v python3 2>/dev/null)" || return 1
+  "$py" -c "import sys${1:+, $1}; sys.exit(sys.version_info < (3, 9))" 2>/dev/null || return 1
+  printf '%s\n' "$py"
+}
+
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+
 # Absolute, symlink-free path of a file or folder that may not exist yet.
+# The . and .. of the missing part are resolved here: folders that do not
+# exist cannot be links, so this is exact.
 abs_path() {
-  local p="$1" rest=""
+  local p="$1" rest="" base up=0
   case "$p" in /*) ;; *) p="$PWD/$p" ;; esac
   while [ ! -d "$p" ]; do
-    rest="/$(basename "$p")$rest"
-    p="$(dirname "$p")"
+    base="$(basename "$p")"; p="$(dirname "$p")"
+    case "$base" in
+      .) ;;
+      ..) up=$((up + 1)) ;;
+      *) if [ "$up" -gt 0 ]; then up=$((up - 1)); else rest="/$base$rest"; fi ;;
+    esac
   done
-  printf '%s%s\n' "$(cd -P "$p" && pwd)" "$rest"
+  while [ "$up" -gt 0 ]; do p="$p/.."; up=$((up - 1)); done
+  p="$(cd -P "$p" && pwd)"
+  [ "$p" != / ] || [ -z "$rest" ] || p=""  # no //x at the root
+  printf '%s%s\n' "$p" "$rest"
 }
 
 expand_tilde() {
@@ -445,6 +466,8 @@ cmd_install() {
     if [ -e "$link" ] && [ ! -L "$link" ]; then
       warn "$link exists and is not a symlink — left untouched."
     else
+      local old; old="$(link_target "$link")"
+      [ -z "$old" ] || [ "$old" = "$REPO/bin/swiss" ] || warn "relinking $link (was: $old)"
       ln -sfn "$REPO/bin/swiss" "$link"
       info "cli      $link"
     fi
@@ -487,7 +510,7 @@ cmd_uninstall() {
 cmd_update() {
   no_args update "$@"
   command -v git >/dev/null 2>&1 || die "git not found."
-  [ -d "$REPO/.git" ] || die "$REPO is not a git checkout — update it by hand."
+  [ -e "$REPO/.git" ] || die "$REPO is not a git checkout — update it by hand."
   local before new="" v
   before=" $(installed_releases | tr '\n' ' ')"
   git -C "$REPO" pull --ff-only --tags
@@ -551,14 +574,19 @@ style_import() { printf '#import "@local/%s:%s": house' "$STYLE_NAME" "$STYLE_VE
 style_get() { sed -n "s/^  $1: \(.*\),\$/\1/p" "$(style_file)" | head -n1; }
 
 # style_set <key> <value>: replace the key's line, or add it before ")".
+# Stops (and puts the style back) when the file has neither, e.g. after a
+# hand edit put the dictionary on one line.
 style_set() {
   local f; f="$(style_file)"
-  awk -v k="$1" -v v="$2" '
-    BEGIN { done = 0 }
+  if ! awk -v k="$1" -v v="$2" '
     $0 ~ "^  " k ": " { print "  " k ": " v ","; done = 1; next }
-    $0 == ")" && !done { print "  " k ": " v ","; done = 1 }
+    !done && $0 ~ /^[ \t]*\)[ \t]*$/ { print "  " k ": " v ","; done = 1 }
     { print }
-  ' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+    END { exit !done }' "$f" > "$f.tmp"; then
+    rm -f "$f.tmp"; style_undo
+    die "could not set $1 in $f: keep one key per line and the closing ) on a line of its own (swiss style --edit)."
+  fi
+  mv "$f.tmp" "$f"
 }
 style_unset() {
   local f; f="$(style_file)"
@@ -587,14 +615,15 @@ EOF
 # Check the style with the development version of the library; prints the
 # error and returns 1 when a template refuses it.
 style_check() {
-  [ -e "$(package_dir)" ] || return 0
+  [ -e "$(package_dir)" ] || { warn "the library is not installed (swiss install), so the style is not checked."; return 0; }
   local tmp out
   tmp="$(mktemp -d)"
   printf '#import "@local/%s:%s": *\n%s\n#show: report.with(title: "Check", tokens: house, toc: false, header: (left: logo))\n= Check\n' \
     "$NAME" "$VERSION" "$(style_import)" > "$tmp/check.typ"
   if ! out="$(typst compile --root "$tmp" --font-path "$FONTS" "$tmp/check.typ" "$tmp/check.pdf" 2>&1)"; then
     rm -rf "$tmp"
-    grep -m1 'error' <<<"$out" | sed 's/^error: *//; s/^panicked with: *//' >&2
+    { grep -m1 'error' <<<"$out" || printf '%s\n' "$out" | head -n 5; } \
+      | sed 's/^error: *//; s/^panicked with: *//' >&2
     return 1
   fi
   rm -rf "$tmp"
@@ -649,27 +678,30 @@ cmd_style() {
   # Check the values before touching anything.
   if [ -n "$accent" ]; then
     accent="${accent#\#}"
-    grep -Eq '^[0-9a-fA-F]{6}$' <<<"$accent" || die "--accent: write the colour as six hex digits, like \"#007a5e\"."
-    accent="$(printf '%s' "$accent" | tr '[:upper:]' '[:lower:]')"
+    is_one_line "$accent" && grep -Eq '^[0-9a-fA-F]{6}$' <<<"$accent" \
+      || die "--accent: write the colour as six hex digits, like \"#007a5e\"."
+    accent="$(lower "$accent")"
   fi
   if [ -n "$logo" ]; then
     logo="$(expand_tilde "$logo")"
     [ -f "$logo" ] || die "--logo: no file at $logo"
-    case "$(printf '%s' "${logo##*.}" | tr '[:upper:]' '[:lower:]')" in
+    case "$(lower "${logo##*.}")" in
       svg|png|jpg|jpeg|gif|webp) ;;
       *) die "--logo: use an SVG, PNG or JPG file (SVG stays sharp at every size)." ;;
     esac
   fi
   case "$lang" in ""|en|de|fr|it) ;; *) die "--lang: use en, de, fr or it." ;; esac
   if [ -n "$region" ] && [ "$region" != none ]; then
-    grep -Eq '^[a-zA-Z]{2}$' <<<"$region" || die "--region: use a two-letter country code like ch, or none."
-    region="$(printf '%s' "$region" | tr '[:upper:]' '[:lower:]')"
+    is_one_line "$region" && grep -Eq '^[a-zA-Z]{2}$' <<<"$region" \
+      || die "--region: use a two-letter country code like ch, or none."
+    region="$(lower "$region")"
   fi
 
   if [ -z "$accent$logo$lang$region" ] && [ "$nologo" = 0 ] && [ "$edit" = 0 ]; then
     style_show
     return
   fi
+  need_typst  # every change is checked with the templates
 
   # A copy of the style as it was: any failure below puts it back.
   local backup=""
@@ -686,7 +718,7 @@ cmd_style() {
 
   [ -z "$accent" ] || style_set accent "rgb(\"#$accent\")"
   if [ -n "$logo" ]; then
-    local ext; ext="$(printf '%s' "${logo##*.}" | tr '[:upper:]' '[:lower:]')"
+    local ext; ext="$(lower "${logo##*.}")"
     rm -f "$(style_dir)"/logo.*
     cp -- "$logo" "$(style_dir)/logo.$ext" || { style_undo; die "--logo: could not copy $logo — nothing changed."; }
     style_set logo "path(\"logo.$ext\")"
@@ -697,11 +729,11 @@ cmd_style() {
   elif [ -n "$region" ]; then style_set region "\"$region\""; fi
 
   if [ "$edit" = 1 ]; then
-    # The editor may come with arguments, e.g. EDITOR="code --wait".
-    local -a editor
-    read -r -a editor <<< "${VISUAL:-${EDITOR:-nano}}"
-    [ ${#editor[@]} -gt 0 ] || editor=(nano)
-    "${editor[@]}" "$(style_file)" || { style_undo; die "the editor (${editor[0]}) stopped with an error — nothing changed."; }
+    # The editor may come with arguments and quotes, e.g. EDITOR="code --wait":
+    # the shell reads it, as git does.
+    local editor="${VISUAL:-${EDITOR:-nano}}"
+    sh -c "$editor \"\$1\"" sh "$(style_file)" \
+      || { style_undo; die "the editor ($editor) stopped with an error — nothing changed."; }
   fi
 
   if ! style_check; then
@@ -818,7 +850,7 @@ cmd_new() {
 # ---- Move a document to another version ----------------------------------------
 # Versions a document can import: the releases and the development version.
 installed_versions() {
-  { installed_releases; [ -e "$(package_dir)" ] && printf '%s\n' "$VERSION"; } | version_sort | uniq | tr '\n' ' ' | sed 's/ $//'
+  { installed_releases; if [ -e "$(package_dir)" ]; then printf '%s\n' "$VERSION"; fi; } | version_sort | uniq | tr '\n' ' ' | sed 's/ $//'
 }
 # The CHANGELOG entries that start with **Look**, of the versions after
 # <low> up to <high>, as "version<TAB>templates<TAB>text": "**Look**
@@ -875,7 +907,12 @@ cmd_upgrade() {
     shift
   done
   need_typst
-  if [ -n "$arg" ]; then pick_source "$arg"; else pick_source; fi
+  if [ -n "$arg" ]; then
+    pick_source "$arg"
+    [ "$NSHIFT" = 1 ] || die "$arg is not a .typ file or a folder."
+  else
+    pick_source
+  fi
   local dir name src
   dir="$(cd -P "$(dirname "$SRC")" && pwd)"; name="$(basename "$SRC")"; src="$dir/$name"
 
@@ -896,7 +933,7 @@ cmd_upgrade() {
     explicit=0; to="$(latest_release)"; to="${to:-$VERSION}"
   fi
   to="${to#v}"
-  grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "$to" || die "--to: a version looks like 0.2.0."
+  is_one_line "$to" && grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "$to" || die "--to: a version looks like 0.2.0."
   [ -e "$root/$to" ] || die "@local/$NAME:$to is not installed (installed: $(installed_versions)). swiss update fetches new releases."
   if [ "$from" = "$to" ]; then info "$name is on $to already."; return 0; fi
   if [ "$explicit" = 0 ] && version_ge "$from" "$to"; then
@@ -918,10 +955,11 @@ cmd_upgrade() {
   fi
 
   # Every .typ file of the document that imports the library (a thesis has
-  # chapters), outside hidden folders; the originals are kept until the end.
-  # Links are left alone: they may point to files of other documents.
+  # chapters), outside hidden folders and outside subfolders with a
+  # main.typ of their own (other documents); the originals are kept until
+  # the end. Links are left alone: they may point to files of other documents.
   local files=() f
-  while IFS= read -r f; do files+=("${f#./}"); done < <(cd "$dir" && find . -mindepth 1 -name '.*' -prune -o -type f -name '*.typ' -print | sort | while IFS= read -r f; do grep -l "@local/$NAME:" "$f" 2>/dev/null || true; done)
+  while IFS= read -r f; do files+=("${f#./}"); done < <(cd "$dir" && find . -mindepth 1 \( -name '.*' -o -type d -exec test -e {}/main.typ \; \) -prune -o -type f -name '*.typ' -print | sort | while IFS= read -r f; do grep -l "@local/$NAME:" "$f" 2>/dev/null || true; done)
   if [ ${#files[@]} -eq 0 ]; then
     rm -rf "$tmp"; die "no file to change: $name is a link — upgrade the document it points to."
   fi
@@ -930,8 +968,9 @@ cmd_upgrade() {
     cp -p "$dir/$f" "$tmp/orig/$f"
   done
   restore() { local g; for g in "${files[@]}"; do cat "$tmp/orig/$g" > "$dir/$g"; rm -f "$dir/$g.swiss-tmp"; done; }
-  # Interrupted (Ctrl-C) before the end: the files as they were.
-  trap 'restore; rm -rf "$tmp"; exit 130' INT TERM
+  # Stopped before the end (Ctrl-C, any error): the files as they were.
+  trap 'restore; rm -rf "$tmp"' EXIT
+  trap 'exit 130' INT TERM
   for f in "${files[@]}"; do
     if ! sed "/#import/s#@local/$NAME:[0-9][0-9.]*#@local/$NAME:$to#g" "$tmp/orig/$f" > "$dir/$f.swiss-tmp"; then
       rm -f "$dir/$f.swiss-tmp"; restore; rm -rf "$tmp"; die "could not rewrite $f — nothing changed."
@@ -940,7 +979,7 @@ cmd_upgrade() {
   done
 
   if ! out="$(render_pages "$src" "$tmp/after")"; then
-    restore; trap - INT TERM
+    restore; trap - INT TERM EXIT
     printf '%s\n' "$out" | sed -n '1,12p' >&2
     rm -rf "$tmp"
     die "$name does not build on $to (see above) — nothing changed. What changed between the versions: $REPO/CHANGELOG.md"
@@ -951,8 +990,8 @@ cmd_upgrade() {
   na="$(page_count "$tmp/after")"; nb=0
   [ "$before" = 0 ] || nb="$(page_count "$tmp/before")"
   pages=$(( na > nb ? na : nb ))
-  local cmp_dir="$tmp/compare" py=""
-  command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null && py=python3
+  local cmp_dir="$tmp/compare" py
+  py="$(find_python || true)"
   if [ "$before" = 1 ]; then
     mkdir -p "$cmp_dir"
     for ((n = 1; n <= pages; n++)); do
@@ -972,7 +1011,7 @@ cmd_upgrade() {
   fi
 
   if [ "$check" = 1 ]; then restore; fi
-  trap - INT TERM
+  trap - INT TERM EXIT
   local rel=""; [ ${#files[@]} -le 1 ] || rel=" (${#files[@]} files)"
   if [ "$check" = 1 ]; then
     info "$name on $to instead of $from$rel — only a check, nothing changed"
@@ -1109,17 +1148,20 @@ can_read_pdf_text() {
 # After a dossier build: what a job portal will say about the file.
 DOSSIER_MAX_MB="${SWISS_MAX_MB:-5}"
 dossier_report() { # dossier_report <source> <pdf>
-  local pdf="$2" dir size f big
+  local pdf="$2" dir size f big bytes max="$DOSSIER_MAX_MB"
+  case "$max" in
+    ''|*[!0-9]*) warn "SWISS_MAX_MB must be a whole number of MB (got '$max') — using 5."; max=5 ;;
+  esac
   dir="$(abs_path "$(dirname "$1")")"
   size="$(wc -c < "$pdf" | tr -d ' ')"
-  if [ "$size" -gt $((DOSSIER_MAX_MB * 1024 * 1024)) ]; then
-    warn "$(basename "$pdf") is $((size / 1024 / 1024)) MB; many job portals accept only $DOSSIER_MAX_MB MB."
+  if [ "$size" -gt $((max * 1024 * 1024)) ]; then
+    warn "$(basename "$pdf") is $((size / 1024 / 1024)) MB; many job portals accept only $max MB."
     big="$(find "$dir" -maxdepth 4 -name '.*' -prune -o -type f -iname '*.pdf' -print \
       | while IFS= read -r f; do
           [ "$f" = "$pdf" ] || printf '%s\t%s\n' "$(wc -c < "$f" | tr -d ' ')" "$f"
         done | sort -rn | head -n 3)"
-    while IFS="$(printf '\t')" read -r size f; do
-      if [ -n "$f" ]; then say "         ${G}$((size / 1024)) KB${N}  ${f#"$dir"/}"; fi
+    while IFS=$'\t' read -r bytes f; do
+      if [ -n "$f" ]; then say "         ${G}$((bytes / 1024)) KB${N}  ${f#"$dir"/}"; fi
     done <<< "$big"
     say "         ${G}scan documents at 150–200 dpi in greyscale, or compress them before adding them${N}"
   fi
@@ -1259,16 +1301,31 @@ pick_source() {
     case "$1" in
       -*) ;;
       *.typ) SRC="$1"; NSHIFT=1 ;;
-      *) if [ -d "$1" ]; then SRC="${1%/}/main.typ"; NSHIFT=1; fi ;;
+      *)
+        if [ -d "$1" ]; then SRC="${1%/}/main.typ"; NSHIFT=1
+        else
+          # not a folder: an output file, which always has an extension
+          case "$(basename "$1")" in
+            *.*) ;;
+            *) die "no folder or .typ file '$1' (an output file needs an extension, e.g. out.pdf)." ;;
+          esac
+        fi ;;
     esac
   fi
   [ -f "$SRC" ] || die "$SRC not found (run inside a document folder or pass a file)."
 }
 
-# Typst writes the PDF through a link that is in its place, into whatever
+# Typst writes an output through a link that is in its place, into whatever
 # file the link points to: refuse instead.
-no_pdf_link() {
-  [ ! -L "$1" ] || die "$1 is a link to another file — delete it; swiss writes the PDF only as a file of its own."
+no_output_link() {
+  [ ! -L "$1" ] || die "$1 is a link to another file — delete it; swiss writes its output only as a file of its own."
+}
+
+# pdf_is_stale <source> <pdf>: the PDF is missing, or a file of the
+# document (chapters, data, pictures) is newer.
+pdf_is_stale() {
+  [ ! -f "$2" ] || [ -n "$(find "$(dirname "$1")" -mindepth 1 -maxdepth 3 -name '.*' -prune \
+    -o -type f ! -name '*.pdf' -newer "$2" -print | head -n 1)" ]
 }
 
 # After a build: todos that draft: false hides, how many and on which
@@ -1298,7 +1355,7 @@ todo_report() { # todo_report <source> [typst args of the build]
     case "$uniq" in *,*) uniq="pages $uniq" ;; *) uniq="page $uniq" ;; esac
     warn "$n todos are hidden (draft: false), on $uniq of the PDF."
   fi
-  printf "      draft: true shows them; todos: \"error\" stops the build while any is left.\n" >&2
+  printf '      status: "review" (or draft: true) shows them; todos: "error" stops the build while any is left.\n' >&2
 }
 
 compile_like() {
@@ -1307,7 +1364,10 @@ compile_like() {
   need_typst
   pick_source "$@"
   shift "$NSHIFT"
-  [ "$mode" = png ] || no_pdf_link "${SRC%.typ}.pdf"
+  if [ "$mode" != png ]; then
+    # the output: the first argument when it is not an option, else main.pdf
+    if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then no_output_link "$1"; else no_output_link "${SRC%.typ}.pdf"; fi
+  fi
   dossier_args "$SRC"
   case "$mode" in
     build)
@@ -1324,6 +1384,12 @@ compile_like() {
     png)
       local out="${SRC%.typ}-{p}.png"
       if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then out="$1"; shift; fi
+      case "$out" in
+        *'{p}'*)
+          local pre="${out%%\{p\}*}" post="${out#*\{p\}}" g
+          for g in "$pre"*"$post"; do no_output_link "$g"; done ;;
+        *) no_output_link "$out" ;;
+      esac
       typst compile --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} --format png "$SRC" "$out" "$@" && info "${out/\{p\}/*}"
       ;;
   esac
@@ -1335,8 +1401,8 @@ cmd_open() {
   shift "$NSHIFT"
   [ $# -eq 0 ] || die "swiss open takes only a file or a folder."
   local pdf="${SRC%.typ}.pdf"
-  no_pdf_link "$pdf"
-  if [ ! -f "$pdf" ] || [ "$SRC" -nt "$pdf" ]; then
+  no_output_link "$pdf"
+  if pdf_is_stale "$SRC" "$pdf"; then
     need_typst
     dossier_args "$SRC"
     typst compile --font-path "$FONTS" ${DARGS[@]+"${DARGS[@]}"} "$SRC"
@@ -1362,10 +1428,7 @@ cmd_edit() {
   esac
   [ -f "$file" ] || [ -d "$(dirname "$file")" ] || die "folder $(dirname "$file") does not exist."
   local py
-  py="$(command -v python3 || true)"
-  [ -n "$py" ] || die "python3 not found — swiss edit needs Python 3.9 or newer."
-  "$py" -c 'import sys, curses; sys.exit(sys.version_info < (3, 9))' 2>/dev/null \
-    || die "swiss edit needs Python 3.9 or newer with curses ($py)."
+  py="$(find_python curses)" || die "swiss edit needs python3, version 3.9 or newer, with curses."
   [ -t 0 ] && [ -t 1 ] || die "swiss edit needs a terminal."
   exec "$py" "$REPO/bin/swiss_edit.py" --repo "$REPO" --fonts "$FONTS" "$file"
 }
@@ -1375,13 +1438,8 @@ cmd_ui() {
   while [ $# -gt 0 ]; do
     case "$1" in
       -h|--help) usage ui; return ;;
-      --port)
-        [ $# -ge 2 ] || die "--port needs a number."
-        case "$2" in ''|*[!0-9]*) die "--port needs a number, not '$2'." ;; esac
-        port="$2"; shift ;;
-      --port=*)
-        port="${1#--port=}"
-        case "$port" in ''|*[!0-9]*) die "--port needs a number, not '$port'." ;; esac ;;
+      --port) [ $# -ge 2 ] || die "--port needs a number from 1 to 65535."; port="$2"; shift ;;
+      --port=*) port="${1#--port=}" ;;
       --no-open) open=0 ;;
       -*) die "unknown option '$1' for swiss ui (see: swiss help ui)" ;;
       *)
@@ -1390,6 +1448,11 @@ cmd_ui() {
     esac
     shift
   done
+  if [ -n "$port" ]; then
+    case "$port" in ''|*[!0-9]*) die "--port needs a number from 1 to 65535, not '$port'." ;; esac
+    [ ${#port} -le 5 ] && [ "$port" -ge 1 ] && [ "$port" -le 65535 ] \
+      || die "--port needs a number from 1 to 65535, not '$port'."
+  fi
   target="$(expand_tilde "${target:-.}")"
   if [ -e "$target" ] && [ ! -d "$target" ]; then
     case "$target" in *.typ) ;; *) die "swiss ui opens a folder or a .typ file (got '$target')." ;; esac
@@ -1400,10 +1463,7 @@ cmd_ui() {
   fi
   need_typst
   local py
-  py="$(command -v python3 || true)"
-  [ -n "$py" ] || die "python3 not found — swiss ui needs Python 3.9 or newer."
-  "$py" -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null \
-    || die "swiss ui needs Python 3.9 or newer ($py)."
+  py="$(find_python)" || die "swiss ui needs python3, version 3.9 or newer."
   local -a args=(--repo "$REPO" --fonts "$FONTS" --swiss "$REPO/bin/swiss")
   if [ -n "$port" ]; then args+=(--port "$port"); fi
   if [ "$open" = 0 ]; then args+=(--no-open); fi
@@ -1530,7 +1590,7 @@ cmd_doctor() {
   if [ -n "$rels" ]; then ok releases "${rels% } (new documents use $(latest_release))"; fi
   if [ -n "$missing" ]; then bad releases "not installed:$missing — run swiss install"; fi
 
-  if has_style; then ok style "@local/$STYLE_NAME:$STYLE_VERSION ($(style_get accent | tr -d 'rgb()"')$(style_get logo | sed 's/^path("\(.*\)")$/, \1/'))"
+  if has_style; then ok style "@local/$STYLE_NAME:$STYLE_VERSION ($(style_get accent | sed 's/^rgb("\(.*\)")$/\1/')$(style_get logo | sed 's/^path("\(.*\)")$/, \1/'))"
   else row style "$G" "none (optional: swiss style)"; fi
 
   cli="$(command -v swiss 2>/dev/null || true)"
@@ -1538,8 +1598,8 @@ cmd_doctor() {
   elif [ "$(resolve_dir "$cli")/swiss" = "$REPO/bin/swiss" ]; then ok cli "$cli"
   else bad cli "$cli belongs to another checkout"; fi
 
-  local py; py="$(command -v python3 2>/dev/null || true)"
-  if [ -n "$py" ] && "$py" -c 'import sys, curses; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
+  local py
+  if py="$(find_python curses)"; then
     ok editor "swiss edit ($("$py" --version 2>&1))"
   else
     row editor "$G" "swiss edit needs python3 3.9+ with curses (optional)"
@@ -1638,6 +1698,14 @@ EOF
     ;;
     bash) cat <<EOF
 # swiss tab completion for bash:  eval "\$(swiss completions bash)"
+# _swiss_paths [<compgen -X pattern> ...]: the folders and the files that
+# match; '' for every file. One per line, so names with spaces stay whole.
+_swiss_paths() {
+  local IFS=\$'\\n' x
+  if [ "\${1-x}" = "" ]; then COMPREPLY=( \$(compgen -f -- "\$cur") ); return; fi
+  COMPREPLY=( \$(compgen -d -- "\$cur") )
+  for x in "\$@"; do COMPREPLY+=( \$(compgen -f -X "\$x" -- "\$cur") ); done
+}
 _swiss() {
   local cur="\${COMP_WORDS[COMP_CWORD]}" cmd="\${COMP_WORDS[1]:-}"
   COMPREPLY=()
@@ -1651,35 +1719,35 @@ _swiss() {
       elif [ "\$COMP_CWORD" -eq 2 ]; then
         COMPREPLY=( \$(compgen -W "\$(swiss __templates 2>/dev/null | cut -d: -f1)" -- "\$cur") )
       else
-        COMPREPLY=( \$(compgen -d -- "\$cur") )
+        _swiss_paths
       fi ;;
     build|b|watch|w|png|open)
       case "\$cur" in
         -*) COMPREPLY=( \$(compgen -W "$TYPST_FLAGS" -- "\$cur") ) ;;
-        *)  COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
+        *)  _swiss_paths '!*.typ' ;;
       esac ;;
     upgrade)
       case "\${COMP_WORDS[COMP_CWORD-1]}" in
         --to) COMPREPLY=( \$(compgen -W "\$(swiss __versions 2>/dev/null)" -- "\$cur") ) ;;
-        *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--to --dev --check --open" -- "\$cur") ) ;; *) COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -d -- "\$cur") ) ;; esac ;;
+        *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--to --dev --check --open" -- "\$cur") ) ;; *) _swiss_paths '!*.typ' ;; esac ;;
       esac ;;
-    edit|e) COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -f -X '!*.yaml' -- "\$cur") \$(compgen -f -X '!*.yml' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
+    edit|e) _swiss_paths '!*.typ' '!*.yaml' '!*.yml' ;;
     ui)
       case "\$cur" in
         -*) COMPREPLY=( \$(compgen -W "--port --no-open" -- "\$cur") ) ;;
-        *)  COMPREPLY=( \$(compgen -f -X '!*.typ' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
+        *)  _swiss_paths '!*.typ' ;;
       esac ;;
     install) COMPREPLY=( \$(compgen -W "--no-bin" -- "\$cur") ) ;;
     fonts) COMPREPLY=( \$(compgen -W "install uninstall status" -- "\$cur") ) ;;
     apply)
       case "\${COMP_WORDS[COMP_CWORD-1]}" in
-        --cv) COMPREPLY=( \$(compgen -f -X '!*.y*ml' -- "\$cur") \$(compgen -d -- "\$cur") ) ;;
+        --cv) _swiss_paths '!*.y*ml' ;;
         --lang) COMPREPLY=( \$(compgen -W "en de fr it" -- "\$cur") ) ;;
-        *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--cv --position --lang --dev --no-style" -- "\$cur") ) ;; *) COMPREPLY=( \$(compgen -d -- "\$cur") ) ;; esac ;;
+        *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--cv --position --lang --dev --no-style" -- "\$cur") ) ;; *) _swiss_paths ;; esac ;;
       esac ;;
     style)
       case "\${COMP_WORDS[COMP_CWORD-1]}" in
-        --logo) COMPREPLY=( \$(compgen -f -- "\$cur") ) ;;
+        --logo) _swiss_paths '' ;;
         --lang) COMPREPLY=( \$(compgen -W "en de fr it" -- "\$cur") ) ;;
         --region) COMPREPLY=( \$(compgen -W "ch de at fr it none" -- "\$cur") ) ;;
         *) COMPREPLY=( \$(compgen -W "--accent --logo --no-logo --lang --region --edit --remove" -- "\$cur") ) ;;

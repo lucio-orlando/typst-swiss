@@ -101,6 +101,13 @@ check "nothing created for rejected template" '[ ! -e "$TMP/docs/y" ]'
 run new cv "$TMP/docs/cv";       expect_fail "non-empty folder is refused"
 run new cv "$REPO/scratch-test"; expect_fail "folder inside the repo is refused"
 check "no folder left inside the repo" '[ ! -e "$REPO/scratch-test" ]'
+rm -rf "$REPO/scratch-test"
+# .. after a folder that does not exist yet still leads into the repo
+UP="$(python3 -c 'import os, sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$REPO" "$TMP/docs")"
+(cd "$TMP/docs" && "$SWISS" new letter "nonexist/../$UP/inner/deep" >/dev/null 2>&1); CODE=$?
+expect_fail "a path through a missing folder into the repo is refused"
+check "and leaves no folder behind" '[ ! -e "$REPO/inner" ] && [ ! -e "$TMP/docs/nonexist" ]'
+rm -rf "$REPO/inner" "$TMP/docs/nonexist"
 touch "$TMP/docs/afile"
 run new cv "$TMP/docs/afile";    expect_fail "file in the way is refused"
 run new cv;                      expect_fail "missing folder without a terminal fails"
@@ -120,6 +127,13 @@ run build nothere.typ;                   expect_fail "missing file fails"
 run build "with space";                  expect_ok "build folder with a space"
 run png cv --pages 1;                    expect_ok "png";                check "png written" '[ -f cv/main-1.png ]'
 run open cv extra;                       expect_fail "open rejects extra arguments"
+run build cvv;                           expect_fail "a mistyped folder fails"; expect_out "and says so" "no folder or .typ file 'cvv'"
+# open rebuilds when a file of the document is newer than the PDF
+mkdir -p "$TMP/stub"; printf '#!/bin/sh\nexit 0\n' > "$TMP/stub/open"; cp "$TMP/stub/open" "$TMP/stub/xdg-open"
+chmod +x "$TMP/stub/open" "$TMP/stub/xdg-open"
+touch -t 202001010000 cv/main.pdf
+OUT="$(PATH="$TMP/stub:$PATH" "$SWISS" open cv 2>&1 < /dev/null)"; CODE=$?
+expect_ok "open with an old PDF"; check "rebuilds it after a data change" '[ cv/main.pdf -nt cv/data.yaml ]'
 # Todos that draft: false hides: build counts them, todos: "error" stops it.
 mkdir -p "$TMP/docs/todos"
 todo_doc() { printf '#import "%s/lib.typ": *\n#show: report.with(title: "T", toc: false, title-page: false%s)\nA #todo[x]\n#pagebreak()\nB #todo[y] #todo[z]\n' "$REPO" "$1" > "$TMP/docs/todos/main.typ"; }
@@ -171,6 +185,7 @@ touch "$TMP/notes.txt"
 run ui "$TMP/notes.txt";        expect_fail "ui refuses other file types"
 run ui a b;                     expect_fail "ui takes one target"
 run ui --port abc;              expect_fail "ui rejects a bad port"
+run ui --port 99999;            expect_fail "ui rejects a port above 65535"; expect_out "with a message" "1 to 65535"
 run ui --bogus;                 expect_fail "ui rejects unknown options"
 run ui nowhere/main.typ;        expect_fail "ui refuses a missing file"
 "$SWISS" ui "$TMP/docs/cv" --no-open > "$TMP/ui.log" 2>&1 < /dev/null &
@@ -381,6 +396,8 @@ check "no warnings for a small dossier with text" '! printf "%s" "$OUT" | grep -
 OUT="$(SWISS_MAX_MB=0 "$SWISS" build "$D" 2>&1)"; CODE=$?
 expect_out "dossier warns about the file size" "many job portals accept only 0 MB"
 expect_out "and names the largest document" "documents/diploma.pdf"
+OUT="$(SWISS_MAX_MB=5.5 "$SWISS" build "$D" 2>&1)"; CODE=$?
+expect_ok "a bad SWISS_MAX_MB does not fail the build"; expect_out "and is named" "SWISS_MAX_MB must be a whole number"
 printf '#set page(margin: 0pt)\n#image("photo.svg", width: 100%%)\n' > "$D/scan.typ"
 typst compile "$D/scan.typ" "$D/documents/scan.pdf" 2>/dev/null; rm -f "$D/scan.typ"
 OUT="$("$SWISS" build "$D" 2>&1)"; CODE=$?
@@ -402,6 +419,7 @@ run style;                                    expect_ok "style without one";   e
 run style --accent red;                       expect_fail "style rejects a colour name"
 run style --logo "$TMP/nope.svg";             expect_fail "style rejects a missing logo"
 run style --lang es;                          expect_fail "style rejects an unknown language"
+run style --region "$(printf 'ch\nzz')";       expect_fail "style rejects a value with a line break"
 check "nothing made by failed calls" '[ ! -e "$HS" ]'
 run style --accent "#007A5E" --logo "$REPO/examples/poster/logo.svg" --lang de --region ch
 expect_ok "style made";                       expect_out "style shows the accent" '#007a5e'
@@ -415,13 +433,20 @@ run build "$TMP/styled/blank";                expect_ok "styled blank builds"
 run new report "$TMP/styled/plain" --no-style
 check "--no-style leaves it out" '! grep -q house "$TMP/styled/plain/main.typ"'
 cp "$HS/lib.typ" "$TMP/style-before.typ"
-printf '#let house = (accnet: red)\n' > "$HS/lib.typ"
+printf '#let house = (\n  accnet: red,\n)\n' > "$HS/lib.typ"
 run style --lang fr;                          expect_fail "style refuses what the templates refuse"
 expect_out "and says why" 'did you mean "accent"'
 cp "$TMP/style-before.typ" "$HS/lib.typ"
 run style --no-logo --region none;            expect_ok "style drops logo and region"
 check "logo and region gone" '[ ! -e "$HS/logo.svg" ] && ! grep -q "region\|logo" "$HS/lib.typ"'
 run doctor;                                   expect_out "doctor shows the style" "house-style"
+run style --accent "#00bbcc";                 run doctor; expect_out "doctor shows the accent whole" "#00bbcc"
+cp "$HS/lib.typ" "$TMP/style-before.typ"
+printf '#let house = (accent: rgb("#007a5e"))\n' > "$HS/lib.typ"
+run style --lang it;                          expect_fail "style stops when it cannot add a key"
+expect_out "and says how the file must look" "closing ) on a line of its own"
+check "and puts the file back" 'grep -q "^#let house = (accent" "$HS/lib.typ"'
+cp "$TMP/style-before.typ" "$HS/lib.typ"
 cd "$TMP" || exit 1
 run apply "Lang AG" --cv "$REPO/examples/cv"; expect_ok "apply with a house style"
 check "apply takes the house style's language" 'grep -q "lang: \"de\"" "$TMP/application-lang-ag/main.typ"'
@@ -446,6 +471,14 @@ check "and does not copy it" '[ ! -e "$H/application-photo-ag/secret.txt" ]'
 run new letter "$H/linked"; echo keep > "$H/victim.txt"; ln -s ../victim.txt "$H/linked/main.pdf"
 run build "$H/linked";  expect_fail "build refuses a main.pdf that is a link"
 check "and leaves its target alone" '[ "$(cat "$H/victim.txt")" = keep ]'
+ln -s ../victim.txt "$H/linked/out.pdf"
+run build "$H/linked/main.typ" "$H/linked/out.pdf"; expect_fail "build refuses any output that is a link"
+ln -s ../victim.txt "$H/linked/main-1.png"
+run png "$H/linked";    expect_fail "png refuses a page file that is a link"
+check "and the target stays" '[ "$(cat "$H/victim.txt")" = keep ]'
+rm "$H/linked/out.pdf" "$H/linked/main-1.png"
+(cd "$H/linked" && "$SWISS" upgrade "$H/nothere" --to "$VERSION" >/dev/null 2>&1); CODE=$?
+expect_fail "upgrade of a mistyped path fails"
 run upgrade "$H/linked" --to '1.0#x'; expect_fail "upgrade refuses a malformed version"
 check "and the document is untouched" 'grep -q "@local/swiss:$VERSION" "$H/linked/main.typ"'
 rm "$H/linked/main.pdf"
@@ -530,8 +563,11 @@ check "--check leaves the file as it was" 'grep -q "@local/swiss:1.0.0" "$LT"'
 # shellcheck disable=SC2034
 CMPD="$(printf '%s\n' "$OUT" | sed -n 's/^  compare: \([^ ]*\).*/\1/p')"
 check "writes a comparison image" '[ -f "$CMPD/page-1.png" ] || ! command -v python3 >/dev/null'
+mkdir -p "$TMP/rel/letter/other"; cp "$LT" "$TMP/rel/letter/other/main.typ"
 run_l upgrade "$TMP/rel/letter" --dev;         expect_ok "upgrade --dev"; expect_out "says what it did" "now imports @local/swiss:1.1.0"
 check "the import line moved" 'grep -q "@local/swiss:1.1.0" "$LT"'
+check "a document in a subfolder keeps its version" 'grep -q "@local/swiss:1.0.0" "$TMP/rel/letter/other/main.typ"'
+rm -rf "$TMP/rel/letter/other"
 run_l build "$TMP/rel/letter";                 expect_ok "the upgraded letter builds"
 run_l upgrade "$TMP/rel/letter" --to v1.0.0;   expect_ok "upgrade back with --to"; expect_out "names the undone look" "Look changes undone"
 check "back on the release" 'grep -q "@local/swiss:1.0.0" "$LT"'
