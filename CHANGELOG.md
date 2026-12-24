@@ -9,6 +9,11 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `callout(type: ..)`: `"note"`, `"tip"`, `"warning"`, `"important"` or
+  `"example"` adds a bold label in the accent colour and the document
+  language ("Warnung · Zuerst sichern"); note, tip and example take the
+  regular bar, important and warning the heavy one. Without `type` a
+  callout looks as before.
 - `code-list` in the report and the thesis: a list of the code with a
   caption ("Listings", "Listati"), next to the lists of figures and
   tables, and left out like them while there is none.

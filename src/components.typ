@@ -3,6 +3,7 @@
 
 #import "tokens.typ": theme, pitch, leading, u, line-gap
 #import "grid.typ": span-row-with, preview-grid
+#import "i18n.typ": str-for
 
 // ---- Typography -----------------------------------------------------------
 
@@ -287,17 +288,26 @@
 
 /// Highlighted box with an accent bar, e.g. for definitions or key facts.
 ///   #callout(title: "Definition")[...]
-#let callout(title: none, fill: auto, body) = context {
+///   #callout(type: "warning", title: "Back up first")[...]
+/// - type: none (default) | "note" | "tip" | "warning" | "important" |
+///   "example". A bold label in the accent colour, in the document
+///   language; note, tip and example take the regular bar, important and
+///   warning the heavy one. No icons, no colour per type
+#let callout(title: none, type: none, fill: auto, body) = context {
   let t = theme.get()
+  one-of("callout", "type", type, (none, "note", "tip", "warning", "important", "example"))
+  let bar = if type in ("note", "tip", "example") { t.stroke.regular } else { t.stroke.heavy }
+  let label = if type != none { text(weight: "bold", fill: t.accent, str-for(t, "callout-" + type)) }
+  let head = (label, if title != none { text(weight: "bold", title) }).filter(x => x != none)
   block(
     width: 100%,
     breakable: false,
     fill: if fill == auto { t.tint } else { fill },
-    stroke: (left: t.stroke.heavy + t.accent),
+    stroke: (left: bar + t.accent),
     inset: (left: u(t, 1), right: u(t, 1), y: u(t, 1)),
     {
       set par(spacing: leading(t, "body") + u(t, 0.5))
-      if title != none { text(weight: "bold", title); linebreak() }
+      if head.len() > 0 { head.join([ · ]); linebreak() }
       body
     },
   )
