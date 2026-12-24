@@ -196,6 +196,50 @@ class BufferTest(unittest.TestCase):
         with open(ed.path, "rb") as f:
             self.assertEqual(f.read(), "!Grüezi\r\nmitenand\r\n".encode())
 
+    def test_mixed_line_endings_follow_most_lines(self):
+        ed = self.editor("a\nb\r\nc\n")
+        ed.insert("x")
+        ed.save()
+        with open(ed.path, "rb") as f:
+            self.assertEqual(f.read(), b"xa\nb\nc\n")
+
+    def test_save_that_fails_keeps_the_text(self):
+        ed = self.editor("keep\n")
+        ed.insert("x")
+        os.chmod(os.path.dirname(ed.path), 0o500)
+        self.addCleanup(os.chmod, os.path.dirname(ed.path), 0o700)
+        ed.save()  # no exception: a message instead
+        self.assertTrue(ed.modified)
+
+    def test_changed_on_disk_needs_a_second_save(self):
+        ed = self.editor("one\n")
+        with open(ed.path, "w") as f:
+            f.write("from another program, longer\n")
+        ed.insert("x")
+        ed.save()
+        with open(ed.path) as f:
+            self.assertEqual(f.read(), "from another program, longer\n")
+        ed.save()
+        with open(ed.path) as f:
+            self.assertEqual(f.read(), "xone\n")
+
+    def test_save_through_a_link_keeps_the_link(self):
+        ed = self.editor("real\n")
+        link = os.path.join(os.path.dirname(ed.path), "link.typ")
+        os.symlink(ed.path, link)
+        ed2 = se.Editor(link, LIB, build=False)
+        ed2.insert("x")
+        ed2.save()
+        self.assertTrue(os.path.islink(link))
+        with open(ed.path) as f:
+            self.assertEqual(f.read(), "xreal\n")
+
+    def test_backspace_removes_one_tab(self):
+        ed = self.editor("\t\tx\n")
+        ed.cx = 2
+        ed.backspace()
+        self.assertEqual(ed.lines[0], "\tx")
+
     def test_yaml_enter(self):
         ed = self.editor("")
         ed.ft = "yaml"
@@ -327,6 +371,13 @@ class ScannerTest(unittest.TestCase):
     def test_line_comment_after_an_escaped_quote(self):
         self.assertEqual(se.strip_line_comment('subject: "5\\" screen // size", // note'),
                          'subject: "5\\" screen // size", ')
+
+
+class NamesAfterTest(unittest.TestCase):
+    def test_escaped_quotes_and_comments(self):
+        self.assertEqual(se.names_after('subtitle: "a \\" b", footnotes: "page")'),
+                         {"subtitle", "footnotes"})
+        self.assertEqual(se.names_after('a: 1, // b: 2\n c: 3)'), {"a", "c"})
 
 
 class WriteFileTest(unittest.TestCase):

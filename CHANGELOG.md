@@ -44,6 +44,23 @@ look are marked **Look**.
   - the todo note after a build names `status: "review"`;
   - bash completion keeps file names with spaces whole;
   - `swiss update` works in git worktrees.
+- `swiss edit` no longer loses your text:
+  - a save that fails (read-only folder, full disk) shows a message
+    instead of ending the editor;
+  - if the editor stops on an error or the terminal window closes, the
+    unsaved text goes to `<file>.rescue`;
+  - a file changed by another program since it was opened (`swiss ui`, for
+    example) is overwritten only with a second Ctrl+S;
+  - saving through a link writes the file it points to and keeps the link;
+  - a file with mixed line endings keeps the ending most lines have;
+  - a file that is not UTF-8, or an unknown locale, gives a message
+    instead of a traceback;
+  - a build that fails in an unusual way ends as an error, so the next
+    save builds again;
+  - the completion list closes on Ctrl+A and other editing keys instead
+    of mangling the line; Backspace removes one tab; a paste is one undo
+    step; settings already given after a quoted `\"` or a comment are no
+    longer offered again.
 
 ## 0.6.0 — 2026-12-24
 

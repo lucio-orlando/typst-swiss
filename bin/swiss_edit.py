@@ -16,6 +16,7 @@ import curses
 import locale
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -163,6 +164,12 @@ def values_from_doc(desc: str) -> list:
     return out if len(out) >= 2 else []
 
 
+# Read once: os.umask() changes it for the whole process, and a build thread
+# could start typst in between.
+_UMASK = os.umask(0)
+os.umask(_UMASK)
+
+
 def write_file(path, text, newline=None):
     """Replace path with text in one step. The temporary file is new
     (O_EXCL), so a link someone left in the folder is never written
@@ -173,12 +180,12 @@ def write_file(path, text, newline=None):
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as f:
             f.write(text)
+            f.flush()
+            os.fsync(f.fileno())  # on disk before it replaces the file
         try:
             mode = os.stat(path).st_mode & 0o7777
         except OSError:
-            umask = os.umask(0)
-            os.umask(umask)
-            mode = 0o666 & ~umask
+            mode = 0o666 & ~_UMASK
         os.chmod(tmp, mode)
         os.replace(tmp, path)
     except BaseException:
@@ -659,8 +666,13 @@ def names_after(text: str) -> set:
     while i < len(text):
         c = text[i]
         if c == '"':
-            j = text.find('"', i + 1)
-            i = (j if j >= 0 else len(text)) + 1
+            i = skip_string(text, i)
+            continue
+        if text.startswith(("//", "/*"), i):
+            j = skip_comment(text, i)
+            if text[seg:i].strip() == "":
+                seg = j  # a comment before the name is not part of it
+            i = j
             continue
         if c in "([{":
             depth += 1
@@ -707,8 +719,6 @@ def callee_func(lib: Library, callee):
     name = parts[-1]
     if name in lib.funcs:
         return name, lib.funcs[name]
-    if name in BUILTINS:
-        return name, None
     return name, None
 
 
@@ -1130,26 +1140,53 @@ class Editor:
         self.errors = []             # (row, col, message) in this file
         self.build_pending = False
         self.screen = None
-        self.paste_mode = False
+        self.overwrite_armed = False  # the file changed on disk: Ctrl+S again overwrites
 
     # ---- file -----------------------------------------------------------------
     def load(self):
         if os.path.exists(self.path):
             with open(self.path, encoding="utf-8", newline="") as f:
                 text = f.read()
-            self.crlf = "\r\n" in text
+            # the line ending most lines have; a mix is said on the first save
+            crlf = text.count("\r\n")
+            lf = text.count("\n") - crlf
+            self.crlf = crlf > lf
+            self.mixed_eol = bool(crlf and lf)
             text = text.replace("\r\n", "\n")
             if text.endswith("\n"):
                 text = text[:-1]
             self.lines = text.split("\n")
+        self.disk = self.disk_sig()
+
+    def disk_sig(self):
+        """What the file on disk looks like: changed by another program?"""
+        try:
+            st = os.stat(self.path)
+            return (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return None
 
     def save(self):
+        if self.disk != self.disk_sig() and not self.overwrite_armed:
+            self.overwrite_armed = True
+            return self.flash("changed on disk since it was opened — Ctrl+S again overwrites")
+        self.overwrite_armed = False
         text = "\n".join(self.lines) + "\n"
         if self.crlf:
             text = text.replace("\n", "\r\n")
-        write_file(self.path, text, newline="")
+        try:
+            # through a link into the file it points to, which keeps the link
+            write_file(os.path.realpath(self.path), text, newline="")
+        except OSError as e:
+            return self.flash("not saved: %s" % (e.strerror or e))
         self.saved = list(self.lines)
-        self.flash("saved %s" % os.path.basename(self.path))
+        self.disk = self.disk_sig()
+        if getattr(self, "mixed_eol", False):
+            self.mixed_eol = False
+            self.flash("saved %s; mixed line endings are now all %s"
+                       % (os.path.basename(self.path), "CRLF" if self.crlf else "LF"))
+        else:
+            self.flash("saved %s" % os.path.basename(self.path))
         self.start_build()
 
     @property
@@ -1164,7 +1201,7 @@ class Editor:
         try:
             for name in sorted(os.listdir(d)):
                 if name.endswith(".typ"):
-                    with open(os.path.join(d, name), encoding="utf-8") as f:
+                    with open(os.path.join(d, name), encoding="utf-8", errors="replace") as f:
                         if '"%s"' % base in f.read():
                             return os.path.join(d, name)
         except OSError:
@@ -1183,6 +1220,22 @@ class Editor:
         threading.Thread(target=self._build, daemon=True).start()
 
     def _build(self):
+        # whatever goes wrong, the build ends and the next save builds again
+        try:
+            self._compile()
+        except Exception as e:
+            with self.build_lock:
+                self.build_state, self.build_info, self.errors = "error", "build failed: %s" % e, []
+        finally:
+            with self.build_lock:
+                if self.build_state == "running":
+                    self.build_state = "error"
+                again = self.build_pending
+                self.build_pending = False
+            if again:
+                self.start_build()
+
+    def _compile(self):
         target = self.build_target()
         if target is None:
             with self.build_lock:
@@ -1200,11 +1253,13 @@ class Editor:
         cmd.append(target)
         t0 = time.time()
         try:
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=120,
-                               cwd=os.path.dirname(target))
+            p = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace",
+                               timeout=120, cwd=os.path.dirname(target))
             out, code = p.stderr + p.stdout, p.returncode
         except FileNotFoundError:
             out, code = "typst not found", 1
+        except OSError as e:
+            out, code = "cannot start typst: %s" % (e.strerror or e), 1
         except subprocess.TimeoutExpired:
             out, code = "build timed out", 1
         errors, first = [], ""
@@ -1233,10 +1288,6 @@ class Editor:
                     self.build_info = out.strip().splitlines()[-1]
                 else:
                     self.build_info = "build failed"
-            again = self.build_pending
-            self.build_pending = False
-        if again:
-            self.start_build()
 
     def open_pdf(self):
         target = self.build_target()
@@ -1323,8 +1374,6 @@ class Editor:
         indent = re.match(r"\s*", line).group()
         before, after = line[:self.cx], line[self.cx:]
         opener = before.rstrip()[-1:] if before.rstrip() else ""
-        if self.paste_mode:
-            return self.insert("\n", kind="paste")
         if self.ft == "yaml":
             m = re.match(r"^(\s*)(- )?", before)
             if before.rstrip().endswith(":"):
@@ -1355,8 +1404,8 @@ class Editor:
             self.snapshot("type")
             line = self.lines[self.cy]
             n = 1
-            if line[:self.cx].strip() == "" and self.cx >= 2 and self.cx % 2 == 0:
-                n = 2  # one indentation step
+            if line[:self.cx].strip(" ") == "" and self.cx >= 2 and self.cx % 2 == 0:
+                n = 2  # one indentation step of spaces; a tab is one character
             self.lines[self.cy] = line[:self.cx - n] + line[self.cx:]
             self.cx -= n
         elif self.cy > 0:
@@ -1506,8 +1555,6 @@ class Editor:
         return before == "" and self.cy > 0 and self.lines[self.cy - 1].rstrip().endswith("(")
 
     def auto_popup(self, typed):
-        if self.paste_mode:
-            return
         if self.popup is not None:
             return self.refresh_popup()
         if not (typed.isalnum() or typed in "-_"):
@@ -1805,7 +1852,7 @@ class Editor:
 
     def goto(self):
         q = self.prompt("Go to line: ")
-        if q and q.strip().isdigit():
+        if q and q.strip().isdecimal():  # what int() reads; "²" is a digit, not a number
             self.cy = max(0, min(len(self.lines) - 1, int(q) - 1))
             self.cx = 0
 
@@ -1867,8 +1914,10 @@ class Editor:
                 if seq in ESC_KEYS:
                     return self.handle(ESC_KEYS[seq])
                 return self.handle_escape(seq)
-            if k in (curses.KEY_LEFT, curses.KEY_RIGHT, curses.KEY_HOME, curses.KEY_END,
-                     curses.KEY_PPAGE, curses.KEY_NPAGE):
+            # any key but typing and Backspace closes the list: its start column
+            # would no longer match the line
+            if not (isinstance(k, str) and k.isprintable()) \
+                    and k not in (curses.KEY_BACKSPACE, "\x7f", "\x08"):
                 self.popup = None
 
         cut = False
@@ -1879,6 +1928,8 @@ class Editor:
                 return True
             return False
         self.quit_armed = False
+        if k != ctrl("s"):
+            self.overwrite_armed = False
         if k == ctrl("s"):
             self.save()
         elif k == "\t":
@@ -1955,22 +2006,17 @@ class Editor:
 
     def handle_escape(self, seq):
         if seq == "[200~":
-            self.paste_mode = True
-            self.snapshot("paste")
             buf = []
             while True:
                 k = self.get_key(block=True)
                 if k == "\x1b":
-                    s = self.read_escape()
-                    if s == "[201~":
+                    if self.read_escape() == "[201~":
                         break
-                    buf.append("\x1b" + s)
-                    continue
+                    continue  # escape sequences inside a paste are dropped
                 if isinstance(k, str):
-                    buf.append("\n" if k == "\r" else k)
-            text = "".join(buf)
+                    buf.append(k)
+            text = "".join(buf).replace("\r\n", "\n").replace("\r", "\n")
             self.insert(text, kind="paste")
-            self.paste_mode = False
             return True
         if seq in ("b", "[1;3D"):
             self.word_move(-1)
@@ -2012,12 +2058,36 @@ def main(argv=None):
     ap.add_argument("--fonts", default=None)
     ap.add_argument("--no-build", action="store_true", help="do not compile on save")
     args = ap.parse_args(argv)
-    locale.setlocale(locale.LC_ALL, "")
+    # an unknown locale (common over ssh) falls back to one that has UTF-8
+    for loc in ("", "C.UTF-8", "en_US.UTF-8"):
+        try:
+            locale.setlocale(locale.LC_ALL, loc)
+            break
+        except locale.Error:
+            pass
     os.environ.setdefault("ESCDELAY", "25")
     lib = Library(args.repo)
-    ed = Editor(args.file, lib, fonts=args.fonts or os.path.join(args.repo, "fonts"),
-                build=not args.no_build)
-    curses.wrapper(ed.run)
+    try:
+        ed = Editor(args.file, lib, fonts=args.fonts or os.path.join(args.repo, "fonts"),
+                    build=not args.no_build)
+    except UnicodeDecodeError:
+        sys.exit("swiss edit: %s is not UTF-8 text; convert it first, e.g. iconv -f latin1 -t utf-8"
+                 % args.file)
+    except OSError as e:
+        sys.exit("swiss edit: cannot open %s: %s" % (args.file, e.strerror or e))
+    # a closed terminal window ends the editor like an error: the text is kept
+    signal.signal(signal.SIGHUP, lambda *_: sys.exit(129))
+    try:
+        curses.wrapper(ed.run)
+    except BaseException:
+        if ed.modified:
+            rescue = ed.path + ".rescue"
+            try:
+                write_file(rescue, "\n".join(ed.lines) + "\n")
+                sys.stderr.write("swiss edit: stopped; your unsaved text is in %s\n" % rescue)
+            except OSError:
+                pass
+        raise
     if ed.modified:
         print("swiss edit: left without saving %s" % os.path.basename(ed.path))
     return 0
