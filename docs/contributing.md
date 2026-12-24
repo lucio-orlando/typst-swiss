@@ -113,8 +113,18 @@ version filled in, and the licences (MIT, the template MIT-0). Fonts are
 not allowed in a package, so the README says where to get Inter. The
 build stops when something breaks a Universe rule it can see, and
 `tests/universe_test.py` starts a project with `typst init` and compiles
-every example in that README. Commit the folder in the clone and open a
-pull request to `typst/packages`; a published version can no longer be
+every example in that README. Then run the linter Typst Universe runs on
+every submission, with Docker:
+
+```sh
+docker run --rm -v ~/typst-packages/packages/preview/swiss/X.Y.Z:/data:ro \
+  ghcr.io/typst/package-check check
+```
+
+It should end with `0 errors, 0 warnings`. Private helpers start with an
+underscore (`_title-page`); the manifest allows them in its
+`[tool.package-check.lints]` table. Commit the folder in the clone and open
+a pull request to `typst/packages`; a published version can no longer be
 changed.
 
 ## Tests

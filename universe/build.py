@@ -132,6 +132,11 @@ def manifest(dest, version, images):
         'entrypoint = "main.typ"',
         'thumbnail = "thumbnail.png"',
         "",
+        "# Private helpers are kebab-case after a leading underscore (_title-page),",
+        "# the convention the package-check docs show for this override.",
+        "[tool.package-check.lints]",
+        '"src/kebab-case" = { allow.matches = ["_[a-z][a-z0-9]*(-[a-z0-9]+)*"] }',
+        "",
     ]
     write(os.path.join(dest, "typst.toml"), "\n".join(lines))
 
