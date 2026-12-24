@@ -1,13 +1,23 @@
 # Changelog
 
-Every release is a git tag (`v0.5.0`) and, after `swiss install`, a frozen
-package `@local/swiss:0.5.0`: a document keeps the look of the release in
+Every release is a git tag (`v0.6.0`) and, after `swiss install`, a frozen
+package `@local/swiss:0.6.0`: a document keeps the look of the release in
 its import line. To move a document to a newer release, run
 `swiss upgrade` in its folder: it changes that line and shows which pages
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
-## Unreleased
+## 0.6.0 — 2026-12-24
+
+The long-form features a report or thesis needs: preface and management
+summary, a revision history with the version on the title page, a status
+(draft, review, final) that decides the review aids and whether todos may
+remain, a glossary on the mechanism of the abbreviations, a list of
+symbols, an index in grid columns, mini-tocs, parts, landscape pages for
+wide tables and a binding offset. Every new list is left out while empty.
+Fixes put chapter openings, unnumbered headings and grid rows back on the
+grid in every layout; the entries marked **Look** change existing
+documents.
 
 - `binding-offset` in the report and the thesis: extra inner margin for
   the binding (e.g. `8mm`), on every page of a two-sided document; the
@@ -25,8 +35,9 @@ look are marked **Look**.
   chapter opening, listed in the contents; chapter numbers run on.
 - `mini-toc: true` in the report and the thesis: the sections of each
   numbered chapter, with their pages, under its heading.
-- `chapter-pagebreak: true` in the report starts every chapter on a new
-  page again; the long-form heading layout had swallowed it.
+- **Look** (report): `chapter-pagebreak: true` starts every chapter on a
+  new page; the long-form heading layout had swallowed it, so it did
+  nothing.
 - **Look** (thesis): chapter openings and section rules keep their
   spacing next to a margin column (it was lost in one- and two-sided
   layouts), and the space after a chapter title is rounded up to whole

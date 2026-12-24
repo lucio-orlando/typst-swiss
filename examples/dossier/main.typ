@@ -1,6 +1,6 @@
 // Example: job application dossier, with the CV data of the cv example.
 // In your own projects use
-//   #import "@local/swiss:0.5.0": *
+//   #import "@local/swiss:0.6.0": *
 // screenshots: 1-3
 #import "../../lib.typ": *
 

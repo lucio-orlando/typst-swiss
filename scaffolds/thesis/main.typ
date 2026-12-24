@@ -1,5 +1,5 @@
 // swiss:thesis — Bachelor / Master / Matura thesis
-#import "@local/swiss:0.5.0": *
+#import "@local/swiss:0.6.0": *
 
 #show: thesis.with(
   kind: "Bachelor Thesis",
