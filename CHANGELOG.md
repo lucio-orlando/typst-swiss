@@ -9,6 +9,11 @@ look are marked **Look**.
 
 ## Unreleased
 
+- **Look** (thesis): chapter openings and section rules keep their
+  spacing next to a margin column (it was lost in one- and two-sided
+  layouts), and the space after a chapter title is rounded up to whole
+  units, so the text after it sits on the baseline grid in every layout
+  and after titles of any length.
 - `index: true` in the report and the thesis, with `index("Term")` in the
   text: an index of the marked terms with their page numbers, grouped by
   letter and set in columns of whole page columns.

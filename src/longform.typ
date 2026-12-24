@@ -99,11 +99,23 @@
 }
 
 /// Extend `body` over the margin column (full 12-column width).
-#let full(t, body) = context {
+// The spacing around it is given here, not to `body`: pad keeps none of
+// the spacing of what it holds, so a rule's `below` would be lost.
+#let full(t, body, above: none, below: none) = context {
   let g = geometry(t, layout.get())
-  if g.hang == 0pt { body }
-  else if g.side == "left" { pad(left: -g.hang, body) }
-  else { pad(right: -g.hang, body) }
+  let inner = if g.hang == 0pt { body }
+    else if g.side == "left" { pad(left: -g.hang, body) }
+    else { pad(right: -g.hang, body) }
+  if above == none and below == none { inner } else {
+    block(above: if above == none { 0pt } else { above }, below: if below == none { 0pt } else { below }, inner)
+  }
+}
+
+// Space that rounds a height up to whole units: content of height `h`
+// that starts on the grid ends on it, and the text after it stays there.
+#let _to-unit(t, h) = {
+  let rest = calc.rem(h / t.unit, 1)
+  if rest < 0.001 or rest > 0.999 { 0pt } else { (1 - rest) * t.unit }
 }
 
 // ---- Margin notes ---------------------------------------------------------
@@ -302,24 +314,31 @@
     break-to(if two-sided { "odd" })
     block(above: 0pt, below: u(t, 5), sticky: true, {
       v(u(t, 6))
-      full(t, hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2)))
+      full(t, hrule-with(t, strength: "heavy", color: t.accent), below: u(t, 2))
+      // The title is display size, whose lines are not whole units high:
+      // the space after it is rounded up so the text below stays on the grid.
+      let title = type-size-with(t, "display", weight: "bold", it.body)
       if inline {
         if num != none {
-          type-size-with(t, "display", weight: "bold", fill: t.accent, num)
-          v(u(t, 1))
+          block(above: 0pt, below: u(t, 1), type-size-with(t, "display", weight: "bold", fill: t.accent, num))
         }
-        type-size-with(t, "display", weight: "bold", it.body)
+        block(above: 0pt, below: 0pt, title)
       } else {
-        side-row(t,
+        block(above: 0pt, below: 0pt, side-row(t,
           type-size-with(t, "display", weight: "bold", fill: t.accent, num),
-          type-size-with(t, "display", weight: "bold", it.body),
-        )
+          title,
+        ))
       }
+      std.layout(size => {
+        let h = measure(block(width: size.width, title)).height
+        if inline and num != none { h += measure(type-size-with(t, "display", weight: "bold", num)).height + u(t, 1) }
+        block(above: 0pt, below: 0pt, v(_to-unit(t, h)))
+      })
     })
   } else if it.level == 1 {
     block(above: u(t, 4), below: line-gap(t, 1), sticky: true, {
       // no rule right under the appendix title, which has one
-      context if not _after-part.get() { full(t, hrule-with(t, strength: "regular", below: u(t, 1))) }
+      context if not _after-part.get() { full(t, hrule-with(t, strength: "regular"), below: u(t, 1)) }
       _after-part.update(false)
       pair(
         type-size-with(t, "large", weight: "bold", fill: t.accent, num),
@@ -328,7 +347,7 @@
     })
   } else if it.level == 2 and style == "opening" {
     block(above: u(t, 4), below: line-gap(t, 1), sticky: true, {
-      full(t, hrule-with(t, strength: "hair", below: u(t, 1)))
+      full(t, hrule-with(t, strength: "hair"), below: u(t, 1))
       pair(
         type-size-with(t, "large", weight: "bold", fill: t.accent, num),
         type-size-with(t, "large", weight: "bold", it.body),
