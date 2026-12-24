@@ -30,13 +30,26 @@ TOLERANCE = 0.0005
 HAS_TYPST = shutil.which("typst") is not None
 
 
+def modes(src):
+    """The layouts an option test asks for: `// modes: one-sided two-sided
+    hang-0` builds it once per mode, with --input swiss-mode=<mode>."""
+    with open(src, encoding="utf-8") as f:
+        m = re.search(r"^// modes: *(.+)$", f.read(), re.M)
+    return m.group(1).split() if m else []
+
+
 def sources():
-    """(name, file) of every document the tests render."""
+    """(name, file, extra typst arguments) of every document the tests render."""
     out = []
     for f in sorted(glob.glob(os.path.join(REPO, "examples", "*", "main.typ"))):
-        out.append(("example-" + os.path.basename(os.path.dirname(f)), f))
+        out.append(("example-" + os.path.basename(os.path.dirname(f)), f, []))
     for f in sorted(glob.glob(os.path.join(REPO, "tests", "options", "*.typ"))):
-        out.append(("option-" + os.path.splitext(os.path.basename(f))[0], f))
+        name = "option-" + os.path.splitext(os.path.basename(f))[0]
+        found = modes(f)
+        if not found:
+            out.append((name, f, []))
+        for mode in found:
+            out.append((name + "-" + mode, f, ["--input", "swiss-mode=" + mode]))
     return out
 
 
@@ -47,11 +60,11 @@ def references(name):
     return [os.path.join(REFS, f) for _, f in sorted(found)]
 
 
-def render(src, out_dir):
+def render(src, out_dir, extra=()):
     """Render every page of src as out_dir/page-N.png; returns the files."""
     os.makedirs(out_dir, exist_ok=True)
     cmd = ["typst", "compile", "--root", REPO, "--font-path", os.path.join(REPO, "fonts"),
-           "--ignore-system-fonts", "--ppi", PPI]
+           "--ignore-system-fonts", "--ppi", PPI] + list(extra)
     with open(src, encoding="utf-8") as f:
         if "dossier.with" in f.read():
             folder = os.path.dirname(src)
@@ -80,9 +93,9 @@ class VisualTest(unittest.TestCase):
     def test_pages_match_references(self):
         problems = []
         with tempfile.TemporaryDirectory() as tmp:
-            for name, src in sources():
+            for name, src, extra in sources():
                 with self.subTest(document=name):
-                    pages = render(src, os.path.join(tmp, name))
+                    pages = render(src, os.path.join(tmp, name), extra)
                     refs = references(name)
                     if len(refs) != len(pages):
                         problems.append("%s: %d pages, the reference has %d" % (name, len(pages), len(refs)))
@@ -107,8 +120,8 @@ def update():
     shutil.rmtree(DIFFS, ignore_errors=True)
     with tempfile.TemporaryDirectory() as tmp:
         n = 0
-        for name, src in sources():
-            for i, page in enumerate(render(src, os.path.join(tmp, name)), 1):
+        for name, src, extra in sources():
+            for i, page in enumerate(render(src, os.path.join(tmp, name), extra), 1):
                 shutil.copy(page, os.path.join(REFS, "%s-%d.png" % (name, i)))
                 n += 1
     print("%d reference pages in %s" % (n, os.path.relpath(REFS, REPO)))

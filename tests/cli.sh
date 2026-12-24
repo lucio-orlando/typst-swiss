@@ -163,10 +163,16 @@ kill "$UIPID" 2>/dev/null; wait "$UIPID" 2>/dev/null
 check "ui stops cleanly" 'grep -q stopped "$TMP/ui.log"'
 
 echo "template options"
+# "// modes: one-sided two-sided hang-0" builds a test once per layout.
 for f in "$REPO"/tests/options/*.typ; do
-  OUT="$(typst compile --root "$REPO" --font-path "$REPO/fonts" "$f" "$TMP/options.pdf" 2>&1)"; CODE=$?
-  expect_ok "options: $(basename "$f" .typ)"
-  check "options: $(basename "$f" .typ) has no warnings" '[ -z "$OUT" ]'
+  modes="$(sed -n 's#^// modes: *##p' "$f" | head -n1)"
+  for mode in ${modes:-default}; do
+    name="$(basename "$f" .typ)"
+    if [ "$mode" = default ]; then set -- ; else set -- --input "swiss-mode=$mode"; name="$name ($mode)"; fi
+    OUT="$(typst compile --root "$REPO" --font-path "$REPO/fonts" "$@" "$f" "$TMP/options.pdf" 2>&1)"; CODE=$?
+    expect_ok "options: $name"
+    check "options: $name has no warnings" '[ -z "$OUT" ]'
+  done
 done
 # Reading order as text extraction (application tracking systems) sees it:
 # pdftotext, or PDFKit on macOS; skipped when neither is there.
