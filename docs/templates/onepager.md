@@ -37,7 +37,8 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
 | `kicker`, `title`, `lead` | `none` | |
 | `date`, `logo` | `none` | top right |
 | `sidebar` | `none` | content beside the text; `none` = no sidebar |
-| `sidebar-side`, `sidebar-columns` | `"left"`, `4` | `"left"` or `"right"`; its width in grid columns |
+| `sidebar-side`, `sidebar-columns` | `"left"`, `4` | `"left"` or `"right"`; its width in grid columns (2–6), including the empty columns of `sidebar-gap` |
+| `sidebar-gap` | `0` | empty grid columns between the sidebar and the text (0, 1 or 2), as in the CV; they count in `sidebar-columns` |
 | `columns` | `1` | text columns when there is no sidebar: 1, 2, 3, 4 or 6, so they stay on the 12-column grid |
 | `footer` | `none` | the bottom row: `[content]`, or [slots](../header-footer.md) |
 | `head-fill` | `none` | `"accent"` or `"ink"`: the head in white on a colour field |

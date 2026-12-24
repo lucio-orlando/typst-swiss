@@ -9,6 +9,10 @@ look are marked **Look**.
 
 ## Unreleased
 
+- New setting `sidebar-gap` (cv, onepager): the empty grid columns between
+  the sidebar and the text, 0, 1 or 2. `sidebar-columns` now means the same
+  in both templates: the sidebar's columns including that gap. The defaults
+  (1 in the cv, 0 in the one-pager) keep every page as it was.
 - When todos stop a final document, the message says to set
   `status: "review"` to see them, instead of `draft: true`, which a final
   status does not allow.

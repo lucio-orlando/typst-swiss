@@ -19,7 +19,10 @@
 /// - sidebar: content beside the text (key figures, facts, contact); none
 ///   (default) for no sidebar
 /// - sidebar-side: "left" (default) | "right"
-/// - sidebar-columns: grid columns of the sidebar (default 4)
+/// - sidebar-columns: grid columns of the sidebar, including the empty
+///   columns of sidebar-gap (2–6, default 4)
+/// - sidebar-gap: 0 (default) | 1 | 2. Empty grid columns between the
+///   sidebar and the text; they count in sidebar-columns
 /// - columns: text columns for the main part when there is no sidebar
 /// - footer: none (default) | content for the bottom row | (left:, middle:,
 ///   right:) slots, e.g. (left: [Acme AG], right: page-number)
@@ -42,6 +45,7 @@
   sidebar: none,
   sidebar-side: "left",
   sidebar-columns: 4,
+  sidebar-gap: 0,
   columns: 1,
   footer: none,
   header: none,
@@ -68,6 +72,11 @@
   one-of("onepager", "head-fill", head-fill, (none, "none", "accent", "ink"))
   if type(sidebar-columns) != int or sidebar-columns < 2 or sidebar-columns > 6 {
     panic("onepager: sidebar-columns must be 2–6, got " + repr(sidebar-columns))
+  }
+  one-of("onepager", "sidebar-gap", sidebar-gap, (0, 1, 2))
+  if sidebar-columns - sidebar-gap < 2 {
+    panic("onepager: a sidebar-gap of " + str(sidebar-gap) + " leaves less than 2 of the "
+      + str(sidebar-columns) + " sidebar-columns for the sidebar")
   }
   check-columns("onepager", columns)
   let filled = head-fill in ("accent", "ink")
@@ -154,11 +163,15 @@
       set par(leading: leading(t, "small"))  // small text on its own pitch
       sidebar
     })
-    let rest = t.columns - sidebar-columns
+    // The sidebar takes n - g columns: g empty columns separate it from
+    // the text, as in the cv.
+    let n = sidebar-columns
+    let g = sidebar-gap
+    let rest = t.columns - n
     if sidebar-side == "right" {
-      span-row-with(t, (rest, body), (sidebar-columns, a))
+      span-row-with(t, (x: 1, span: rest, body: body), (x: rest + 1 + g, span: n - g, body: a))
     } else {
-      span-row-with(t, (sidebar-columns, a), (rest, body))
+      span-row-with(t, (x: 1, span: n - g, body: a), (x: n + 1, span: rest, body: body))
     }
   } else if columns > 1 {
     std.columns(columns, gutter: t.gutter, body)

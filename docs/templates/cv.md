@@ -66,7 +66,8 @@ sidebar:             # narrow column
 | `data` | `(:)` | dictionary, usually `yaml("data.yaml")` |
 | `photo` | `none` | `path("photo.jpg")`, `image(..)` or bytes; 4:5 aspect ratio, columns 1–3 |
 | `sidebar-side` | `"left"` | side of the narrow column when the data has `sidebar` sections: `"left"`, `"right"`, or `none` to list them after the others in one column |
-| `sidebar-columns` | `4` | width of the narrow column in grid columns, including the empty column before the main part (4–8) |
+| `sidebar-columns` | `4` | width of the narrow column in grid columns, including the empty columns of `sidebar-gap` (4–8) |
+| `sidebar-gap` | `1` | empty grid columns between the sidebar and the main part (0, 1 or 2); they count in `sidebar-columns` |
 | `label-columns` | `auto` | grid columns for dates and labels (`auto`: 2, or 3 when the widest date does not fit in 2, like "September 2021–today"); or a number 1–4 |
 | `dates` | `"column"` | `"inline"` sets each date on the grey line under its title and label rows as one line, in one column, for upload forms (see below) |
 | `profile-size` | `"large"` | `"large"` or `"body"` for a longer profile |

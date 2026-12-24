@@ -334,8 +334,10 @@
 /// - sidebar-side: "left" (default) | "right" | none. Where the data's `sidebar`
 ///   sections go (photo and contact move there too); none puts them after
 ///   the other sections in a single column.
-/// - sidebar-columns: grid columns of the sidebar including the empty one
-///   that separates it from the main part (4–8)
+/// - sidebar-columns: grid columns of the sidebar, including the empty
+///   columns of sidebar-gap (4–8, default 4)
+/// - sidebar-gap: 1 (default) | 0 | 2. Empty grid columns between the
+///   sidebar and the main part; they count in sidebar-columns
 /// - label-columns: auto | int. Grid columns for dates and labels; auto
 ///   takes 2, or 3 when the widest date does not fit in 2.
 /// - dates: "column" (default) | "inline". inline sets each date on the grey
@@ -355,6 +357,7 @@
   header: none,
   sidebar-side: "left",
   sidebar-columns: 4,
+  sidebar-gap: 1,
   label-columns: auto,
   dates: "column",
   profile-size: "large",
@@ -391,9 +394,10 @@
   let side-sections = data.at("sidebar", default: ())
   if side-sections == none { side-sections = () }
   one-of("cv", "sidebar-side", sidebar-side, ("left", "right", none))
-  if sidebar-columns < 4 or sidebar-columns > t.columns - 4 {
-    panic("cv: sidebar-columns must be between 4 and " + str(t.columns - 4))
+  if type(sidebar-columns) != int or sidebar-columns < 4 or sidebar-columns > t.columns - 4 {
+    panic("cv: sidebar-columns must be between 4 and " + str(t.columns - 4) + ", got " + repr(sidebar-columns))
   }
+  one-of("cv", "sidebar-gap", sidebar-gap, (0, 1, 2))
   if dates not in ("column", "inline") {
     panic("cv: dates must be \"column\" or \"inline\", got " + repr(dates))
   }
@@ -422,14 +426,15 @@
     // Two columns, both aligned to the page grid: the inner tokens get the
     // column count of their part, so every inner column is a page column.
     let n = sidebar-columns
+    let g = sidebar-gap
     let tm = (..t, columns: t.columns - n)
-    // The sidebar takes n - 1 columns: one empty column separates it from
+    // The sidebar takes n - g columns: g empty columns separate it from
     // the main part.
-    let ts = (..t, columns: n - 1)
+    let ts = (..t, columns: n - g)
     let side = {
       let p = _photo(t, photo)
       if p != none {
-        span-row-with(ts, (n - 1, p))
+        span-row-with(ts, (n - g, p))
         v(u(t, 2))
       }
       _contact-stack(t, data.at("contact", default: none))
@@ -454,9 +459,9 @@
       for s in data.at("sections", default: ()) { _section(tm, s, split: split) }
     }
     let cells = if sidebar-side == "left" {
-      ((x: 1, span: n - 1, body: side), (x: n + 1, span: t.columns - n, body: main))
+      ((x: 1, span: n - g, body: side), (x: n + 1, span: t.columns - n, body: main))
     } else {
-      ((x: 1, span: t.columns - n, body: main), (x: t.columns - n + 2, span: n - 1, body: side))
+      ((x: 1, span: t.columns - n, body: main), (x: t.columns - n + 1 + g, span: n - g, body: side))
     }
     span-row-with(t, ..cells)
   } else {

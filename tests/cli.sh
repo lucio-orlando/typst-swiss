@@ -243,6 +243,8 @@ bad "cv sidebar side"        'cv.with(data: (name: "X", sidebar: ((title: "A"),)
 bad "cv profile size"        'cv.with(data: (name: "X"), profile-size: "huge")'
 bad "cv label columns"       'cv.with(data: (name: "X"), label-columns: 7)'
 bad "cv dates"               'cv.with(data: (name: "X"), dates: "left")'
+bad "cv sidebar gap"         'cv.with(data: (name: "X"), sidebar-gap: 3)'
+bad "onepager sidebar gap"   'onepager.with(title: "T", sidebar: [x], sidebar-columns: 3, sidebar-gap: 2)'; expect_out "names the space left" "less than 2 of the 3"
 bad "thesis declaration"     'thesis.with(title: "T", declaration: [x], declaration-position: "end")'
 bad "thesis ai-tools no name" 'thesis.with(title: "T", ai-tools: ((purpose: "Editing"),))'
 bad "report ai-tools field"   'report.with(title: "T", ai-tools: ((name: "X", use: "Editing"),))'
