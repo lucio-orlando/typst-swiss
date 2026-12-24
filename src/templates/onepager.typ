@@ -5,7 +5,7 @@
 
 #import "../tokens.typ": resolve, theme, u, line-gap, leading
 #import "../grid.typ": span-row-with
-#import "../components.typ": renamed, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, logo-image
 #import "../i18n.typ": format-date
 
@@ -30,10 +30,6 @@
 ///   head (client, duration, team, …), three grid columns per fact
 /// - sidebar-fill: none (default) | "tint": a grey field behind the sidebar
 /// - tokens, accent: design overrides
-/// - aside, aside-side: (old name) sidebar, sidebar-side, until 0.4.0
-/// - aside-span: (old name) sidebar-columns, until 0.4.0
-/// - aside-fill: (old name) true | false, sidebar-fill: "tint", until 0.4.0
-/// - band: (old name) true | false, head-fill: "accent", until 0.4.0
 #let onepager(
   kicker: none,
   title: none,
@@ -51,18 +47,8 @@
   sidebar-fill: none,
   tokens: (:),
   accent: auto,
-  aside: auto,
-  aside-side: auto,
-  aside-span: auto,
-  aside-fill: auto,
-  band: auto,
   body,
 ) = {
-  let sidebar = renamed(aside, sidebar)
-  let sidebar-side = renamed(aside-side, sidebar-side)
-  let sidebar-columns = renamed(aside-span, sidebar-columns)
-  let sidebar-fill = if aside-fill == auto { sidebar-fill } else if aside-fill { "tint" } else { none }
-  let head-fill = if band == auto { head-fill } else if band { "accent" } else { none }
   one-of("onepager", "sidebar-side", sidebar-side, ("left", "right"))
   one-of("onepager", "sidebar-fill", sidebar-fill, (none, "none", "tint"))
   one-of("onepager", "head-fill", head-fill, (none, "none", "accent", "ink"))

@@ -187,17 +187,22 @@ bad "onepager sidebar fill"  'onepager.with(title: "T", sidebar: [x], sidebar-fi
 bad "poster head fill"       'poster.with(title: "T", head-fill: "red")'
 bad "slides page numbers"    'slides.with(title: "T", page-numbers: "1 of 1")'
 
-good() { # good <name> <template call>: an old setting name still builds
-  printf '#import "%s/lib.typ": *\n#show: %s\nText\n' "$REPO" "$2" > "$TMP/good.typ"
-  OUT="$(typst compile --root / --font-path "$REPO/fonts" "$TMP/good.typ" "$TMP/good.pdf" 2>&1)"; CODE=$?
-  expect_ok "old name: $1"
-}
-good "swiss author, flipped"  'swiss.with(title: "T", author: "A", flipped: true)'
-good "summary author"         'summary.with(title: "T", author: "A", flipped: true)'
-good "slides slide-numbers"   'slides.with(title: "T", author: "A", slide-numbers: false)'
-good "poster affiliation"     'poster.with(title: "T", affiliation: "U", band: true)'
-good "onepager aside"         'onepager.with(title: "T", aside: [x], aside-side: "right", aside-span: 3, aside-fill: true, band: true)'
-good "cv sidebar"             'cv.with(data: (name: "X", sidebar: ((title: "A"),)), sidebar: "right")'
+# The old setting names went in 0.4.0: each one stops the build.
+bad "old name swiss author"       'swiss.with(title: "T", author: "A")'
+bad "old name swiss flipped"      'swiss.with(title: "T", flipped: true)'
+bad "old name summary author"     'summary.with(title: "T", author: "A")'
+bad "old name summary flipped"    'summary.with(title: "T", flipped: true)'
+bad "old name slides author"      'slides.with(title: "T", author: "A")'
+bad "old name slide-numbers"      'slides.with(title: "T", slide-numbers: false)'
+bad "old name poster affiliation" 'poster.with(title: "T", affiliation: "U")'
+bad "old name poster band"        'poster.with(title: "T", band: true)'
+bad "old name onepager aside"     'onepager.with(title: "T", aside: [x])'
+bad "old name aside-side"         'onepager.with(title: "T", aside-side: "right")'
+bad "old name aside-span"         'onepager.with(title: "T", aside-span: 3)'
+bad "old name aside-fill"         'onepager.with(title: "T", aside-fill: true)'
+bad "old name onepager band"      'onepager.with(title: "T", band: true)'
+bad "old name cv sidebar"         'cv.with(data: (name: "X"), sidebar: "right")'
+bad "cv misspelt setting"         'cv.with(data: (name: "X"), lable-columns: 3)'
 bad "margin side"            'report.with(title: "T", tokens: (margin: (side: 1mm)))'
 bad "poster with columns 5"  'poster.with(title: "T", columns: 5)'
 bad "dossier contents"       'dossier.with(data: (name: "X"), contents: "yes")'

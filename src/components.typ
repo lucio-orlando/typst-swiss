@@ -116,10 +116,6 @@
   }
 }
 
-/// A setting under its old name: the old value when it was given, else the
-/// new one. Old names are accepted for one release after a rename.
-#let renamed(old, new) = if old != auto { old } else { new }
-
 /// Fill colour by name: "ink", "accent", "tint" or none (also "none").
 #let fill-of(t, name) = if name == "ink" { t.ink } else if name == "accent" { t.accent } else if name == "tint" { t.tint } else { none }
 

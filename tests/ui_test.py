@@ -90,9 +90,9 @@ class SetArgTest(unittest.TestCase):
                          '#show: swiss.with(\n  title: "A",\n  date: auto,\n)\n')
 
     def test_remove_multiline_argument(self):
-        src = '#show: onepager.with(\n  title: "T",\n  aside: [\n    x\n  ],\n  band: true,\n)\n'
-        self.assertEqual(su.set_arg(src, TEMPLATES, "aside", None),
-                         '#show: onepager.with(\n  title: "T",\n  band: true,\n)\n')
+        src = '#show: onepager.with(\n  title: "T",\n  sidebar: [\n    x\n  ],\n  head-fill: "accent",\n)\n'
+        self.assertEqual(su.set_arg(src, TEMPLATES, "sidebar", None),
+                         '#show: onepager.with(\n  title: "T",\n  head-fill: "accent",\n)\n')
 
 
 class YamlTest(unittest.TestCase):

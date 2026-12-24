@@ -9,6 +9,12 @@ look are marked **Look**.
 
 ## Unreleased
 
+- The old setting names are gone, as 0.3.0 announced (its table lists the
+  new ones): a document that still uses one stops with `unexpected
+  argument: aside`, and `swiss upgrade` leaves it on its version until you
+  rename the setting.
+- The CV stops at a setting it does not have (`lable-columns: 3`); it
+  ignored it, as the other templates never did.
 - Ready for Typst Universe: `universe/build.py` builds `@preview/swiss`
   with the CV as its starter template, a thumbnail, a README whose
   examples compile, and the template files under MIT-0; a test starts a

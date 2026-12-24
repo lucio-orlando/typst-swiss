@@ -5,7 +5,7 @@
 
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": renamed, names, author-meta, fill-of, base, content-rules, hrule-with, md
+#import "../components.typ": names, author-meta, fill-of, base, content-rules, hrule-with, md
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date, str-for
 
@@ -49,8 +49,6 @@
 /// - logo: none | path("logo.svg") | image(..). Shown as `logo` in a header
 ///   or footer slot
 /// - tokens, accent: design overrides (merged over the compact defaults)
-/// - author: (old name) authors, until 0.4.0
-/// - flipped: (old name) landscape, until 0.4.0
 #let summary(
   title: none,
   subtitle: none,
@@ -67,12 +65,8 @@
   logo: none,
   tokens: (:),
   accent: auto,
-  author: auto,
-  flipped: auto,
   body,
 ) = {
-  let authors = renamed(author, authors)
-  let landscape = renamed(flipped, landscape)
   let t = resolve(merge(compact, tokens), accent: accent, logo: logo)
   set document(
     title: if type(title) == str { title } else { none },

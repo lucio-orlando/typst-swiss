@@ -5,7 +5,7 @@
 
 #import "../tokens.typ": resolve, merge, scale-tokens, theme, u, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": renamed, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, logo-image
 #import "../i18n.typ": format-date
 
@@ -37,8 +37,6 @@
 ///   colour field, with white text
 /// - numbering: "01" (default) | "1" | none; section numbers, none for plain headings
 /// - tokens, accent: design overrides, applied before scaling
-/// - affiliation: (old name) institution, until 0.4.0
-/// - band: (old name) true | false, head-fill: "accent", until 0.4.0
 #let poster(
   title: none,
   subtitle: none,
@@ -56,12 +54,8 @@
   numbering: "01",
   tokens: (:),
   accent: auto,
-  affiliation: auto,
-  band: auto,
   body,
 ) = {
-  let institution = renamed(affiliation, institution)
-  let head-fill = if band == auto { head-fill } else if band { "accent" } else { none }
   one-of("poster", "head-fill", head-fill, (none, "none", "accent", "ink"))
   let filled = head-fill in ("accent", "ink")
   assert(paper in _short-side, message: "poster: paper must be one of " + _short-side.keys().join(", "))

@@ -10,7 +10,7 @@
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, span-width
-#import "../components.typ": renamed, names, author-meta, fill-of, one-of, base, hrule-with, label-row-with, type-size-with, md, auto-link
+#import "../components.typ": names, author-meta, fill-of, one-of, base, hrule-with, label-row-with, type-size-with, md, auto-link
 #import "../band.typ": slots, page-band, number
 
 #import "../i18n.typ": str-for
@@ -340,7 +340,6 @@
 ///   line under its title and label rows as one line, all in one column:
 ///   for upload forms whose text extraction (ATS) mixes up columns.
 /// - profile-size: "large" (default) | "body". "body" for a longer profile.
-/// - sidebar: (old name) sidebar-side, until 0.4.0
 /// - before: (internal) content placed at the start of the first page (the
 ///   dossier puts its bookmark there)
 /// - ..body: extra content appended after the generated sections
@@ -357,10 +356,14 @@
   dates: "column",
   profile-size: "large",
   before: none,
-  sidebar: auto,
   ..body,
 ) = {
-  let sidebar-side = renamed(sidebar, sidebar-side)
+  // ..body takes the content after the sections; a named argument there is
+  // a setting the CV does not have, which would otherwise pass silently.
+  let unknown = body.named().keys()
+  if unknown.len() > 0 {
+    panic("cv: unknown setting " + unknown.map(k => "`" + k + "`").join(", ") + " (see the settings in the docs)")
+  }
   let t = resolve(tokens, accent: accent)
   set document(
     title: data.at("name", default: "CV"),
