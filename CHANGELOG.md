@@ -86,6 +86,9 @@ look are marked **Look**.
 - `swiss ui` and `swiss edit` show the right descriptions for the letter's
   `signer`, `signature`, `place` and `date`, and offer only real values
   for `paper` in `swiss` and `place` in the dossier.
+- A new document with a house style and its own tokens writes
+  `merge(house, (..))` instead of `house + (..)`, which dropped the house
+  sizes as soon as the document set one size; the docs say so too.
 
 ## 0.6.0 — 2026-12-24
 

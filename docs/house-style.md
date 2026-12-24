@@ -41,7 +41,8 @@ that import it then no longer build until you take out its two lines, and
 `swiss new --no-style` starts a document without it.
 
 To change it in one document only, add to it there:
-`tokens: house + (size: (body: 10pt))`.
+`tokens: merge(house, (size: (body: 10pt)))`. `merge` keeps what the house
+style sets in the same group; a `+` would drop its other sizes.
 
 ## In a document you started earlier
 

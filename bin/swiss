@@ -323,7 +323,7 @@ ${B}Usage${N}
   swiss uninstall                  remove the links again
   swiss update                     pull the latest library version
   swiss upgrade [file|dir]         move a document to the newest release, page by page
-  swiss fonts [install|uninstall]  install Inter so plain typst finds it too
+  swiss fonts [install|uninstall|status]  install Inter so plain typst finds it too
   swiss doctor                     check the installation
   swiss completions [zsh|bash]     tab completion for your shell
   swiss examples                   rebuild examples/ and docs/ (library development)
@@ -748,17 +748,21 @@ cmd_style() {
 apply_style() { # apply_style <main.typ>
   local f="$1" imp mode=show
   imp="$(style_import)"
-  # Where tokens: goes: an active tokens line takes house + (..), a commented
-  # example becomes the line, else a new line under #show.
+  # Where tokens: goes: an active tokens line takes merge(house, (..)), a
+  # commented example becomes the line, else a new line under #show. merge,
+  # not +: a + would drop the house sizes when the document sets one size.
   if grep -q '^  tokens: (' "$f"; then mode=active
   elif grep -q '^  // tokens: (' "$f"; then mode=comment; fi
   awk -v imp="$imp" -v mode="$mode" '
     BEGIN { imported = 0; set = 0 }
     !imported && /^#import "@local\/swiss:/ { print; print imp; imported = 1; next }
+    mode == "active" && !set && /^  tokens: \(.*\),[ \t]*(\/\/.*)?$/ {
+      sub(/^  tokens: \(/, "  tokens: merge(house, ("); sub(/\),[ \t]*(\/\/.*)?$/, ")),"); print; set = 1; next
+    }
     mode == "active" && !set && /^  tokens: \(/ { sub(/^  tokens: \(/, "  tokens: house + ("); print; set = 1; next }
     mode == "comment" && !set && /^  \/\/ tokens: \(/ {
       t = $0; sub(/^  \/\/ tokens: /, "", t); sub(/,[ \t]*(\/\/.*)?$/, "", t)
-      print "  tokens: house, // your house style; to add to it: house + " t
+      print "  tokens: house, // your house style; to add to it: merge(house, " t ")"
       set = 1; next
     }
     { print }
