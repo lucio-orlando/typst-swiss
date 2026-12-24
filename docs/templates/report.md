@@ -65,6 +65,7 @@ figures and tables, appendix.
 | `equations-list` | `false` | list of the equations with a label, each shown with its number; left out while there is none |
 | `abbreviations` | `(:)` | `(UI: "User Interface")` for `abbr("UI")` and a list after the contents |
 | `symbols` | `()` | `((symbol: $v$, unit: [m/s], meaning: [Speed]), ..)`, a table after the abbreviations; `unit` may be left out |
+| `index` | `false` | `true`: an index of the terms marked with `index("Grid")`, after the appendix ([how-to](../how-to.md#make-an-index)) |
 | `glossary` | `(:)` | `("Baseline grid": [..])` for `term("Baseline grid")` and a list after the abbreviations ([how-to](../how-to.md#define-terms-in-a-glossary)) |
 
 ### Chapters and headings
@@ -113,6 +114,7 @@ Text#margin-note[An unnumbered note, e.g. a definition.] continues.
 
 The #abbr("UI") of …              // first use: "User Interface (UI)", then "UI"
 On the #term("Baseline grid") …   // a glossary term, linked to its definition
+#index("Grid")                    // an entry of the index (index: true)
 
 #wide(figure(image("wide.png"), caption: [Uses the margin column too.]))
 #figure(placement: bottom, ..)    // float a single figure

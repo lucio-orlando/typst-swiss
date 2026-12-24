@@ -142,6 +142,12 @@ todo_doc ', status: "final", todos: "hide"'
 run build todos --root /;                expect_ok "final with todos: hide builds"
 run build cv;                            check "no todo note without todos" '! printf "%s" "$OUT" | grep -q "todo"'
 
+# Generated lists are left out while empty: no heading, no page.
+printf '#import "%s/lib.typ": *\n#show: report.with(title: "T", title-page: false, toc: false, index: true, glossary: (:), symbols: ())\n= A\nText\n' "$REPO" > "$TMP/empty.typ"
+OUT="$(typst query --root / --font-path "$REPO/fonts" "$TMP/empty.typ" heading --field body --one 2>&1)"; CODE=$?
+expect_ok "empty lists leave no heading"
+check "the only heading is the chapter" 'printf "%s" "$OUT" | grep -q "\"A\""'
+
 echo "edit"
 run edit notes.txt;            expect_fail "edit refuses other file types"
 run edit cv/main.typ;          expect_fail "edit needs a terminal";   expect_out "edit explains why" "terminal"
@@ -229,6 +235,10 @@ bad "report figure-numbering"  'report.with(title: "T", figure-numbering: "secti
 bad "revision-history string"  'report.with(title: "T", revision-history: "1.0")'
 bad "status value"             'report.with(title: "T", status: "done")'
 bad "glossary list"            'report.with(title: "T", glossary: ("Grid",))'
+bad "index setting"            'report.with(title: "T", index: "yes")'
+bad "index term type"          'report.with(title: "T", index: true); #index(3)'
+bad "index without term"       'thesis.with(title: "T", index: true); #index()'
+bad "index named argument"     'report.with(title: "T"); #index("A", see: "B")'
 bad "symbols without symbol"   'report.with(title: "T", symbols: ((unit: "m"),))'
 bad "symbols field"            'thesis.with(title: "T", symbols: ((symbol: $v$, units: "m"),))'
 bad "glossary entry"           'thesis.with(title: "T", glossary: (Grid: 3))'

@@ -6,7 +6,7 @@
 // Heading numbers, captions, sidenotes and running heads use that column.
 
 #import "tokens.typ": theme, u, pitch, leading, line-gap
-#import "grid.typ": span-row-with, span-width, hang-relative, hang-width
+#import "grid.typ": span-row-with, span-width, hang-relative, hang-width, page-width, page-height
 #import "components.typ": hrule-with, type-size-with, md, label-row-with
 #import "band.typ": band, on-page, number, chapter
 #import "i18n.typ": str-for, format-date
@@ -516,6 +516,76 @@
       panic(who + ": " + setting + " entry " + repr(key) + " must be text or content, got " + repr(type(value)))
     }
   }
+}
+
+// ---- Index -----------------------------------------------------------------
+
+/// Index entries at this place in the text: `#index("Grid")`, or several
+/// at once, `#index("Grid", "Baseline grid")`. Invisible; with the
+/// template's `index: true` they make an index with page numbers at the
+/// end of the document.
+#let index(..terms) = {
+  if terms.named().len() > 0 or terms.pos().len() == 0 {
+    panic("index: give one or more terms, e.g. index(\"Grid\") or index(\"Grid\", \"Type\")")
+  }
+  for term in terms.pos() {
+    if type(term) != str or term.trim() == "" {
+      panic("index: a term is text in quotes, e.g. index(\"Grid\"), got " + repr(term))
+    }
+    [#metadata(term.trim())<swiss-index>]
+  }
+}
+
+// The page of a location as the reader sees it ("iv", "12").
+#let _page-label(loc) = {
+  let style = loc.page-numbering()
+  let n = counter(page).at(loc)
+  if style == none { str(loc.page()) } else { numbering(style, ..n) }
+}
+
+/// The index: the terms grouped by letter, sorted without regard to case
+/// and accents, each with the pages it is on, linked. In columns of four
+/// page columns each (two in a text column of eight, three in one of
+/// twelve). None while the document has no index entries.
+#let index-list(t, title: auto) = context {
+  let marks = query(<swiss-index>)
+  if marks.len() == 0 { return }
+  // term -> pages, each page once, in the order of the document
+  let entries = (:)
+  for m in marks {
+    let pages = entries.at(m.value, default: ())
+    let p = _page-label(m.location())
+    if pages.all(e => e.label != p) { pages.push((label: p, loc: m.location())) }
+    entries.insert(m.value, pages)
+  }
+  let groups = ()
+  for term in entries.keys().sorted(key: sort-key) {
+    let letter = upper(sort-key(term).clusters().first())
+    if groups.len() == 0 or groups.last().letter != letter { groups.push((letter: letter, terms: ())) }
+    groups.last().terms.push(term)
+  }
+  heading(numbering: none, if title == auto { str-for(t, "index") } else { title })
+  std.layout(size => {
+    // Whole page columns: k in the text area, n index columns of k / n.
+    let col = (page-width() - t.margin.left - t.margin.right - (t.columns - 1) * t.gutter) / t.columns
+    let k = calc.max(1, calc.round((size.width + t.gutter) / (col + t.gutter)))
+    let n = calc.max(1, calc.floor(k / 4))
+    let width = n * calc.floor(k / n) * (col + t.gutter) - t.gutter
+    block(width: width, columns(n, gutter: t.gutter, {
+      set par(hanging-indent: t.unit)
+      for (i, g) in groups.enumerate() {
+        block(above: if i == 0 { 0pt } else { line-gap(t, 1) }, below: line-gap(t, 0), sticky: true,
+          text(weight: "bold", fill: t.accent, g.letter))
+        for term in g.terms {
+          block(above: line-gap(t, 0), below: line-gap(t, 0), {
+            term
+            h(t.gutter / 2)
+            text(fill: t.gray, entries.at(term).map(e => link(e.loc, e.label)).join(", "))
+          })
+        }
+      }
+    }))
+  })
 }
 
 // ---- Tables of entries -------------------------------------------------------

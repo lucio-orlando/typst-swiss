@@ -354,6 +354,19 @@ The glossary works like the abbreviations: a list on the grid after the
 contents, sorted without regard to case and accents, each `term` linked
 to its definition. A `term` that is not in the glossary stops the build.
 
+### Make an index
+
+```typst
+#show: report.with(…, index: true)
+
+The #index("Grid")grid places … #index("Baseline grid", "Unit")  // invisible marks
+```
+
+Each mark records the page it is on. At the end of the document the index
+lists the terms by letter, sorted without regard to case and accents, with
+their pages, linked, in columns of four page columns. Without marks there is
+no index.
+
 ### Start a new page
 
 ```typst

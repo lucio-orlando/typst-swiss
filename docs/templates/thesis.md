@@ -80,6 +80,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `abbreviations` | `(:)` | see `report` |
 | `symbols` | `()` | see `report` |
 | `glossary` | `(:)` | see `report` |
+| `index` | `false` | see `report`; after the appendix, before the declaration |
 
 ### Sources and appendix
 

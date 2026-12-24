@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, symbols-table, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -197,6 +197,8 @@
 ///   links to the glossary after the lists
 /// - symbols: () (default). The symbols as (symbol:, unit:, meaning:), in a
 ///   table after the abbreviations
+/// - index: false (default) | true. An index of the terms marked with
+///   `index("Term")`, with page numbers, at the end
 /// - bibliography: path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "apa"
 /// - appendix: content after the bibliography, numbered A, B, …
@@ -259,6 +261,7 @@
   abbreviations: (:),
   glossary: (:),
   symbols: (),
+  index: false,
   bibliography: none,
   citation-style: "apa",
   appendix: none,
@@ -286,6 +289,7 @@
   let (status, draft, todos) = review-state("thesis", status, draft, todos)
   check-entries("thesis", "abbreviations", abbreviations)
   check-entries("thesis", "glossary", glossary)
+  one-of("thesis", "index", index, (false, true))
   one-of("thesis", "code-list", code-list, (false, true))
   one-of("thesis", "equations-list", equations-list, (false, true))
   one-of("thesis", "footnotes", footnotes, ("margin", "page"))
@@ -409,6 +413,7 @@
     if declaration == none { ai-tools-table(t, ai-tools, who: "thesis") }
     // No divider page: appendix chapters A, B, … open directly.
     if appendix != none { (_appendix-fn)(appendix, title: none, pagebreak: false) }
+    if index { index-list(t) }
     if declaration != none and declaration-position == "back" {
       ai-tools-table(t, ai-tools, who: "thesis")
       _declaration(t, declaration, authors, place)

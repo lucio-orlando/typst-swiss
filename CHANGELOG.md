@@ -9,6 +9,9 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `index: true` in the report and the thesis, with `index("Term")` in the
+  text: an index of the marked terms with their page numbers, grouped by
+  letter and set in columns of whole page columns.
 - `symbols` in the report and the thesis: a list of symbols with unit and
   meaning, as a table on the grid after the abbreviations.
 - `glossary` in the report and the thesis, with `term("Grid")` in the

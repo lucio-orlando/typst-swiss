@@ -10,6 +10,13 @@
 /// Column track list for a grid with `t.columns` equal columns.
 #let tracks(t) = (1fr,) * t.columns
 
+/// The width of the current page as it is set: page.width is the paper
+/// before flipping, so on a landscape page it is the height. In context.
+#let page-width() = if page.flipped { page.height } else { page.width }
+
+/// The height of the current page as it is set (see page-width). In context.
+#let page-height() = if page.flipped { page.width } else { page.height }
+
 /// Width of `n` columns (including the gutters between them) for a given
 /// total width. Use inside `layout(size => ...)` for exact boxes.
 #let span-width(t, n, total) = {
