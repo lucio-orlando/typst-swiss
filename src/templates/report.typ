@@ -206,6 +206,9 @@
     figures-list: figures-list, tables-list: tables-list, chapter-pagebreak: chapter-pagebreak,
     two-sided: two-sided))
   check-hang("report", hang)
+  if type(bibliography) == str {
+    panic("report: pass the bibliography as path(\"" + bibliography + "\") or bibliography(..), not as a string")
+  }
   let keywords = as-list("report", "keywords", keywords)
   let t = resolve(tokens, accent: accent, logo: logo)
   let t = bind("report", t, binding-offset, two-sided)

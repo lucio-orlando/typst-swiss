@@ -292,6 +292,9 @@
   check-flags("thesis", (confidential: confidential, toc: toc, figures-list: figures-list,
     tables-list: tables-list, two-sided: two-sided))
   check-hang("thesis", hang)
+  if type(bibliography) == str {
+    panic("thesis: pass the bibliography as path(\"" + bibliography + "\") or bibliography(..), not as a string")
+  }
   let keywords = as-list("thesis", "keywords", keywords)
   let t = resolve(tokens, accent: accent, logo: logo)
   let t = bind("thesis", t, binding-offset, two-sided)

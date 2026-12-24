@@ -366,6 +366,7 @@ bad "worksheet solutions text" 'worksheet.with(title: "T", solutions: "true")'
 bad "letter window-geometry"   'letter.with(window-geometry: (lft: 10mm))'
 bad "hrule strength"           'swiss.with(title: "T"); #hrule(strength: "thin")'
 bad "label-row style"          'swiss.with(title: "T"); #label-row(label-style: "grey")[a][b]'
+bad "bibliography as string"  'report.with(title: "T", bibliography: "refs.bib")'; expect_out "asks for path()" 'path("refs.bib")'
 bad "contact entry"            'letter.with(sender: (name: "X", contact: ((label: "Phone"),)))'
 
 echo "dossier"

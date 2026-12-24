@@ -86,6 +86,9 @@ look are marked **Look**.
 - `swiss ui` and `swiss edit` show the right descriptions for the letter's
   `signer`, `signature`, `place` and `date`, and offer only real values
   for `paper` in `swiss` and `place` in the dossier.
+- A bibliography given as a string (`bibliography: "refs.bib"`) stops with
+  a message that asks for `path("refs.bib")`, as a logo or photo does,
+  instead of "file not found" inside the library.
 - A new document with a house style and its own tokens writes
   `merge(house, (..))` instead of `house + (..)`, which dropped the house
   sizes as soon as the document set one size; the docs say so too.
