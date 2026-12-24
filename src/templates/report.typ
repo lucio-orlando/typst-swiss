@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": str-for, format-date
-#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn
+#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Title page -----------------------------------------------------------
@@ -127,6 +127,8 @@
 ///   and code counted through the document, or by chapter: 2.1, A.1
 /// - footnotes: "page" | "margin" (as sidenotes in the margin column)
 /// - two-sided: mirrored margins, margin column on the outside
+/// - binding-offset: 0pt (default). Extra inner margin for the binding,
+///   e.g. 8mm; only with two-sided
 /// - status: none (default) | "draft" | "review" | "final". The stage of the
 ///   document, on the title page; draft and todos follow it
 /// - draft: auto (default) | true | false. Line numbers, visible todos and
@@ -183,6 +185,7 @@
   figure-numbering: "continuous",
   footnotes: "page",
   two-sided: false,
+  binding-offset: 0pt,
   status: none,
   draft: auto,
   todos: auto,
@@ -200,6 +203,7 @@
 ) = {
   one-of("report", "equation-numbering", equation-numbering, ("all", "labelled", none))
   let t = resolve(tokens, accent: accent, logo: logo)
+  let t = bind("report", t, binding-offset, two-sided)
   let logo = t.logo
   let authors-plain = if type(authors) == array {
     authors.map(a => if type(a) == dictionary { a.name } else { a })

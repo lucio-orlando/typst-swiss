@@ -97,6 +97,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `numbering`, `hang` | `"1.1"`, `4` | |
 | `chapter-style` | `"opening"` | `"opening"` (large number and title) or `"compact"` (new page, rule heading as in `report`) |
 | `two-sided` | `false` | chapters start on odd pages |
+| `binding-offset` | `0pt` | see `report` |
 | `footnotes` | `"margin"` | |
 | `figure-placement` | `auto` | floating |
 | `figure-numbering` | `"continuous"` | `"chapter"`: figures, tables and code numbered by chapter, 2.1, 2.2, and A.1 in the appendix; references and lists follow |

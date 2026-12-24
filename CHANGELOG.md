@@ -9,6 +9,9 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `binding-offset` in the report and the thesis: extra inner margin for
+  the binding (e.g. `8mm`), on every page of a two-sided document; the
+  12 columns share the narrower text area.
 - `landscape-page[..]` turns a page for a wide table or figure. It keeps
   the margins, the margin column, sidenotes, running heads and the side
   of the spread; grid rows, tables and the grid overlay use the long edge.

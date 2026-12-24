@@ -59,6 +59,21 @@
 // ---- Geometry -------------------------------------------------------------
 
 /// Page margins for a long-form layout.
+/// The tokens with room for the binding: `offset` added to the inner
+/// margin (the left one, which two-sided pages mirror to the inside).
+/// The 12 columns share what is left, so the grid stays whole.
+#let bind(who, t, offset, two-sided) = {
+  if type(offset) != length or offset.em != 0 or offset.abs < 0pt {
+    panic(who + ": binding-offset must be a length in mm or pt, 0pt or more, e.g. 8mm, got " + repr(offset))
+  }
+  if offset == 0pt { return t }
+  if not two-sided {
+    panic(who + ": binding-offset needs two-sided: true; a one-sided document has its inner margin on the left already, widen the left margin instead, tokens: (margin: (left: 30mm))")
+  }
+  t.margin.left += offset
+  t
+}
+
 #let page-margin(t, hang, two-sided) = {
   let h = hang-relative(t, hang)
   if two-sided {

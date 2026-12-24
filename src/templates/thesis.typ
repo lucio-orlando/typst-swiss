@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -208,6 +208,8 @@
 /// - numbering: heading numbering, default "1.1"
 /// - hang: columns of the margin column (default 4)
 /// - two-sided: mirrored margins, chapters start on odd pages
+/// - binding-offset: 0pt (default). Extra inner margin for the binding,
+///   e.g. 8mm; only with two-sided
 /// - chapter-style: "opening" (default, large number and title) | "compact"
 ///   (chapters still start on a new page, with a rule heading like the report)
 /// - footnotes: "margin" (default) | "page"
@@ -271,6 +273,7 @@
   numbering: "1.1",
   hang: 4,
   two-sided: false,
+  binding-offset: 0pt,
   chapter-style: "opening",
   footnotes: "margin",
   figure-placement: auto,
@@ -287,6 +290,7 @@
 ) = {
   one-of("thesis", "equation-numbering", equation-numbering, ("all", "labelled", none))
   let t = resolve(tokens, accent: accent, logo: logo)
+  let t = bind("thesis", t, binding-offset, two-sided)
   let logo = t.logo
   one-of("thesis", "declaration-position", declaration-position, ("back", "front"))
   let (status, draft, todos) = review-state("thesis", status, draft, todos)
