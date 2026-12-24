@@ -8,6 +8,11 @@ programme, supervisors and examiners; roman-numbered front matter
 abbreviations); chapters that open on a new page with a large number;
 sidenotes by default; floating figures; bibliography; appendix A, B, …; and
 a declaration of originality with signature lines (texts in en/de/fr/it).
+Like the [`report`](report.md#long-documents), it
+also has a preface, a revision history, a status (draft, in review,
+final), a glossary, a list of symbols, an index, parts, mini-tocs,
+landscape pages and a binding offset, all optional; every list is left
+out while it is empty.
 
 | Title page | Chapter | Notes in the margin |
 |---|---|---|
@@ -34,7 +39,8 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
   abbreviations: (UI: "User Interface"),
   bibliography: path("refs.bib"),
   appendix: include "chapters/appendix.typ",
-  // two-sided: true, draft: true,
+  status: "draft",                  // "review", "final": see Status and review
+  // two-sided: true, binding-offset: 8mm, mini-toc: true, index: true,
 )
 
 #include "chapters/introduction.typ"
@@ -59,7 +65,6 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `version` | `auto` | on the title page: the version of the last `revision-history` entry, or e.g. `"1.2"` |
 | `revision-history` | `()` | the versions, oldest first: `((version: "1.0", date: datetime(..), author: "Max Muster", change: [..]), ..)`, as a table at the start of the front matter |
 | `preface`, `management-summary` | `none` | front matter before the abstract, each under its own heading |
 | `abstract`, `abstracts` | `none`, `(:)` | abstract, plus others by language: `(de: [..], fr: [..])` |
@@ -69,6 +74,17 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `declaration-position` | `"back"` | `"back"` or `"front"` |
 | `ai-tools` | `()` | the AI tools you used, as a table before the declaration: `((name: "ChatGPT", purpose: "Language editing", sections: ("1", "5")),)`; `sections` is text or a list |
 
+### Status and review
+
+| Setting | Default | What it does |
+|---|---|---|
+| `status` | `none` | the stage: `"draft"`, `"review"` or `"final"`, on the title page; `draft` and `todos` follow it ([as in the report](report.md#status-draft-and-version)) |
+| `draft` | `auto` | line numbers, visible `todo`s and the status in the footer; `auto`: on while the status is `"draft"` or `"review"` |
+| `todos` | `auto` | outside the draft todos are hidden; `"error"` stops the build while any is left; `auto`: `"error"` for a final thesis |
+| `version` | `auto` | on the title page: the version of the last `revision-history` entry, or e.g. `"1.2"` |
+
+How they work together: [Status, draft and version](report.md#status-draft-and-version).
+
 ### Contents and lists
 
 | Setting | Default | What it does |
@@ -77,11 +93,15 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `figures-list`, `tables-list` | `false` | left out while the thesis has no figures or tables |
 | `code-list` | `false` | list of the code with a caption, `code(caption: ..)`; left out while there is none |
 | `equations-list` | `false` | list of the equations with a label, each shown with its number; left out while there is none |
-| `abbreviations` | `(:)` | see `report` |
-| `symbols` | `()` | see `report` |
-| `glossary` | `(:)` | see `report` |
-| `index` | `false` | see `report`; after the appendix, before the declaration |
-| `mini-toc` | `false` | see `report`; under the chapter opening |
+| `abbreviations` | `(:)` | `(UI: "User Interface")` for `abbr("UI")` and a list after the contents |
+| `symbols` | `()` | `((symbol: $v$, unit: [m/s], meaning: [Speed]), ..)`, a table after the abbreviations |
+| `glossary` | `(:)` | `("Baseline grid": [..])` for `term("Baseline grid")` and a list after the symbols |
+| `index` | `false` | `true`: an index of the terms marked with `index("Grid")`, after the appendix, before the declaration |
+| `mini-toc` | `false` | `true`: the sections of each numbered chapter, with their pages, under its opening |
+
+The lists share their pages after the contents. How they work:
+[Abbreviations, glossary, symbols and index](report.md#abbreviations-glossary-symbols-and-index).
+Parts and landscape pages: [as in the report](report.md#parts-and-landscape-pages).
 
 ### Sources and appendix
 
@@ -97,13 +117,10 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `numbering`, `hang` | `"1.1"`, `4` | |
 | `chapter-style` | `"opening"` | `"opening"` (large number and title) or `"compact"` (new page, rule heading as in `report`) |
 | `two-sided` | `false` | chapters start on odd pages |
-| `binding-offset` | `0pt` | see `report` |
+| `binding-offset` | `0pt` | extra inner margin for the binding, e.g. `8mm`, on every page; only with `two-sided: true` |
 | `footnotes` | `"margin"` | |
 | `figure-placement` | `auto` | floating |
 | `figure-numbering` | `"continuous"` | `"chapter"`: figures, tables and code numbered by chapter, 2.1, 2.2, and A.1 in the appendix; references and lists follow |
-| `status` | `none` | the stage: `"draft"`, `"review"` or `"final"`, on the title page; `draft` and `todos` follow it ([as in the report](report.md#status-draft-and-version)) |
-| `draft` | `auto` | line numbers, visible `todo`s and the status in the footer; `auto`: on while the status is `"draft"` or `"review"` |
-| `todos` | `auto` | outside the draft todos are hidden; `"error"` stops the build while any is left; `auto`: `"error"` for a final thesis |
 | `header` | `auto` | title and chapter, not on chapter openings; `none`, or [slots](../header-footer.md) |
 | `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
 | `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |

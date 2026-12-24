@@ -4,13 +4,17 @@
 
 For reports and project papers: title page, table of contents, numbered
 chapters with figures and tables, footnotes, sources and an appendix, all
-set up for you.
+set up for you. For long documents there is more, all optional: a preface
+and management summary, a revision history, a status (draft, in review,
+final), abbreviations, a glossary, a list of symbols, an index, parts,
+mini-tocs, landscape pages and a binding offset.
 
 **Layout.** Running text in columns 5–12; chapter numbers, captions and running heads
 hang in the margin column 1–4. Title page, table of contents, numbered
 headings, figures/tables/code with captions, footnotes, numbered
 (left-aligned) equations, bibliography, page numbers, optional lists of
-figures and tables, appendix.
+figures and tables, appendix. Every generated list is left out while it
+is empty.
 
 | Title page | Chapter |
 |---|---|
@@ -32,6 +36,10 @@ figures and tables, appendix.
   bibliography: path("refs.bib"),
   citation-style: "apa",
   appendix: include "appendix.typ",
+  status: "review",                 // on the title page; line numbers for comments
+  abbreviations: (UI: "User Interface"),
+  glossary: ("Baseline grid": [Lines one unit apart on which the text sits.]),
+  index: true,
 )
 ```
 
@@ -47,13 +55,30 @@ figures and tables, appendix.
 | `date` | `auto` | `auto` = today, `datetime(..)`, content or `none` |
 | `logo` | `none` | `path(..)` or `image(..)`: on the title page, and as `logo` in a header or footer |
 | `abstract` | `none` | shown on the title page |
-| `preface`, `management-summary` | `none` | front matter after the title page, each under its own heading on a new page, before the contents |
 | `keywords` | `()` | list of strings, on the title page and in the PDF metadata |
-| `version` | `auto` | on the title page: the version of the last `revision-history` entry, or e.g. `"1.2"`; `none` leaves it out |
-| `revision-history` | `()` | the versions, oldest first: `((version: "1.0", date: datetime(..), author: "Max Muster", change: [..]), ..)`, as a table after the title page |
 | `meta` | `()` | extra `(label, value)` pairs on the title page (client, project number, …) |
 | `confidential` | `false` | confidentiality mark on the title page |
 | `title-page` | `true` | |
+
+### Front matter
+
+After the title page, each on a page of its own, before the contents.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `preface`, `management-summary` | `none` | front matter after the title page, each under its own heading on a new page, before the contents |
+| `revision-history` | `()` | the versions, oldest first: `((version: "1.0", date: datetime(..), author: "Max Muster", change: [..]), ..)`, as a table after the title page |
+
+### Status and review
+
+| Setting | Default | What it does |
+|---|---|---|
+| `status` | `none` | the stage: `"draft"`, `"review"` or `"final"`, on the title page; `draft` and `todos` follow it ([below](#status-draft-and-version)) |
+| `draft` | `auto` | line numbers, visible `todo`s and the status in the footer; `auto`: on while the status is `"draft"` or `"review"` |
+| `todos` | `auto` | outside the draft todos are hidden; `"error"` stops the build while any is left; `auto`: `"error"` for a final document |
+| `version` | `auto` | on the title page: the version of the last `revision-history` entry, or e.g. `"1.2"`; `none` leaves it out |
+
+How they work together: [Status, draft and version](#status-draft-and-version).
 
 ### Contents and lists
 
@@ -96,9 +121,6 @@ figures and tables, appendix.
 | `footnotes` | `"page"` | `"page"` or `"margin"` (footnotes become sidenotes) |
 | `two-sided` | `false` | mirrored margins for printing; margin column on the outside |
 | `binding-offset` | `0pt` | extra inner margin for the binding, e.g. `8mm`, on every page; only with `two-sided: true` |
-| `status` | `none` | the stage: `"draft"`, `"review"` or `"final"`, on the title page; `draft` and `todos` follow it ([below](#status-draft-and-version)) |
-| `draft` | `auto` | line numbers, visible `todo`s and the status in the footer; `auto`: on while the status is `"draft"` or `"review"` |
-| `todos` | `auto` | outside the draft todos are hidden; `"error"` stops the build while any is left; `auto`: `"error"` for a final document |
 | `header` | `auto` | title and chapter, from page 2; `none`, or [slots](../header-footer.md) such as `(left: logo)` |
 | `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
 | `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
@@ -107,7 +129,9 @@ figures and tables, appendix.
 The appendix can also be switched on manually: `#show: appendix` anywhere
 in the document.
 
-## Long-form features (`report` and `thesis`)
+## Long documents
+
+For the `report` and the `thesis` alike.
 
 ```typst
 Text#sidenote[A numbered note in the margin column.] continues.
@@ -131,7 +155,35 @@ On the #term("Baseline grid") …   // a glossary term, linked to its definition
   chapter opening; on such pages they go to the bottom.
 - **Two-sided** documents put the margin column, running heads and page
   numbers on the outer edge, and empty filler pages before chapters stay
-  blank.
+  blank. `binding-offset: 8mm` adds room for the binding on the inside.
+- **Without a margin column** (`hang: 0`) sidenotes and margin notes
+  become footnotes.
+
+### Abbreviations, glossary, symbols and index
+
+All four are lists the template sets for you, on label rows or tables on
+the grid, and leaves out while they are empty:
+
+| You write | In the text | The list |
+|---|---|---|
+| `abbreviations: (UI: "User Interface")` | `#abbr("UI")`: "User Interface (UI)" the first time, then "UI" | after the contents, sorted |
+| `glossary: ("Grid": [The columns …])` | `#term("Grid")`, or `#term("Grid")[grids]` for other words | after the symbols, sorted |
+| `symbols: ((symbol: $v$, unit: [m/s], meaning: [Speed]),)` | the symbol, in your equations | after the abbreviations, in your order |
+| `index: true` | `#index("Grid")` where the term is (invisible) | at the end, by letter, with pages |
+
+Every `abbr` and `term` links to its entry, in the colour of the text
+around it. Sorting ignores case and accents: "Überlauf" comes after
+"Typ". A `term` that is not in the glossary stops the build and names it.
+
+### Parts and landscape pages
+
+- `#part[Foundations]` opens a page of its own before the next chapter:
+  "Part I" in the accent colour above the title, the rule of a chapter
+  opening, no running head. Chapter numbers run on across parts; the
+  contents list the parts with their chapters.
+- `#landscape-page[..]` turns one page for a wide table or figure. It keeps
+  the margins, the margin column with its captions and sidenotes, the
+  running heads and the page number; the 12 columns span the long edge.
 
 ### Status, draft and version
 

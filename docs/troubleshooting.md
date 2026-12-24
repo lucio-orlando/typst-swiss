@@ -80,6 +80,32 @@ Typst cannot count the pages of a PDF itself. Build an application with
 `swiss build` (or `watch`, `ui`, `edit`), which counts them, or give the
 number in the document list: `pages: 2`.
 
+### `report: 3 todos are left, on pages 4, 9 of the PDF`
+
+The document is final (`status: "final"`, or `todos: "error"`), and a
+`#todo[..]` is still in it, on the pages named. Finish them and delete the
+todos, or set `status: "review"` to see them in the margin while you work.
+[Status, draft and version](templates/report.md#status-draft-and-version).
+
+### `report: a document with status: "final" has no draft aids`
+
+`status: "final"` and `draft: true` together: a final document has no line
+numbers or visible todos. Leave out `draft: true`, or set
+`status: "review"` while the document is still being read.
+
+### `term: "Gird" is not in the glossary`
+
+`#term("..")` names a term that `glossary:` does not have, often a typo or
+another capitalisation: the key must match exactly. Add the term to
+`glossary: ("Grid": [..])` or correct the spelling.
+[Glossary](how-to.md#define-terms-in-a-glossary).
+
+### `thesis: binding-offset needs two-sided: true`
+
+A binding offset adds to the inner margin, which only a two-sided document
+has. Add `two-sided: true`, or in a one-sided document widen the left
+margin: `tokens: (margin: (left: 30mm))`.
+
 ### `unexpected argument` or `unknown variable`
 
 A setting name is misspelt, or belongs to another template. Each template

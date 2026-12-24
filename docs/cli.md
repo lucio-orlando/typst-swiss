@@ -48,7 +48,8 @@ Useful ones:
 
 After a build, `swiss build` notes the `todo`s a report or thesis hides
 because it is not a draft: `note: 3 todos are hidden (draft: false), on
-pages 4, 9 of the PDF.`
+pages 4, 9 of the PDF.` A document with `status: "final"` does not build
+while a todo is left ([status](how-to.md#mark-it-as-a-draft-in-review-or-final)).
 
 `swiss new` copies the scaffold from [`scaffolds/`](../scaffolds), pins the
 import to the current version, and checks everything before it writes: it

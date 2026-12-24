@@ -319,81 +319,6 @@ The bibliography appears at the end. Other styles: `"ieee"`,
 
 The `thesis` starter is already set up like this.
 
-### Add an appendix
-
-```typst
-#show: report.with(…, appendix: include "appendix.typ")
-```
-
-Its headings are numbered A, A.1, … Or switch it on in the text with
-`#show: appendix`.
-
-### Explain abbreviations
-
-```typst
-#show: report.with(…, abbreviations: (UI: "User Interface"))
-
-The #abbr("UI") of …     // first time "User Interface (UI)", then "UI"
-```
-
-A list of all abbreviations follows the table of contents, and every
-`abbr` links to its entry.
-
-### Define terms in a glossary
-
-```typst
-#show: report.with(…, glossary: (
-  "Baseline grid": [Lines one unit apart on which the body text sits.],
-))
-
-Text sits on the #term("Baseline grid").            // the term, linked
-The #term("Baseline grid")[baseline grids] of …     // other words, same link
-```
-
-The glossary works like the abbreviations: a list on the grid after the
-contents, sorted without regard to case and accents, each `term` linked
-to its definition. A `term` that is not in the glossary stops the build.
-
-### Group chapters into parts
-
-```typst
-#part[Foundations]
-= Grid
-= Type
-#part[Application]
-= Colour            // chapter 3: chapter numbers run on
-```
-
-Each part opens a page of its own, in the style of a chapter opening, with
-"Part I" above its title; in a two-sided document on the right, the page
-behind it left blank. The contents list the parts with their chapters.
-
-### Turn a page for a wide table
-
-```typst
-#landscape-page[
-  #figure(table(columns: 12, ..), caption: [All sites, all months.])
-]
-```
-
-The page is turned to landscape and keeps everything else: margins, the
-margin column with sidenotes and captions, running heads, page numbers and,
-in a two-sided document, its side of the spread. The 12 columns span the
-long edge. The text goes on, after it, on the next page.
-
-### Make an index
-
-```typst
-#show: report.with(…, index: true)
-
-The #index("Grid")grid places … #index("Baseline grid", "Unit")  // invisible marks
-```
-
-Each mark records the page it is on. At the end of the document the index
-lists the terms by letter, sorted without regard to case and accents, with
-their pages, linked, in columns of four page columns. Without marks there is
-no index.
-
 ### Start a new page
 
 ```typst
@@ -574,18 +499,212 @@ All settings: [`letter`](templates/letter.md#settings).
 
 ## Reports and theses
 
+Everything a long document needs, in the order it appears in the PDF.
+All of it works the same in `report` and `thesis`, one-sided and
+two-sided; a list or table stays out of the PDF while it is empty. Every
+setting: [`report`](templates/report.md#settings),
+[`thesis`](templates/thesis.md#settings).
+
 ### Leave out the title page or the table of contents
+<!-- search: no title page, no contents, toc -->
 
 ```typst
 #show: report.with(…, title-page: false, toc: false)
 ```
 
+### Add a preface or a management summary
+<!-- search: foreword, vorwort, executive summary, management summary, front matter -->
+
+```typst
+#show: report.with(…,
+  preface: [I thank …],
+  management-summary: [The study shows …],
+)
+```
+
+Each gets its own heading ("Preface", "Management summary", in the
+document language) and its own page before the contents. In the `thesis`
+they come first in the front matter, before the abstract.
+
+### Keep a revision history
+<!-- search: version, versions, change log, document history, änderungsverzeichnis, revision table -->
+
+```typst
+#show: report.with(…, revision-history: (
+  (version: "0.9", date: datetime(year: 2026, month: 5, day: 15),
+   author: "Max Muster", change: [Draft for review]),
+  (version: "1.0", date: datetime(year: 2026, month: 6, day: 12),
+   author: "Max Muster", change: [Final version]),
+))
+```
+
+A table of the versions, oldest first, after the title page. The title
+page shows the last version ("1.0") by itself; `version: "1.1"` sets it by
+hand, `version: none` leaves it out. Only `version` is required in an
+entry.
+
+### Mark it as a draft, in review or final
+<!-- search: draft, review, final, status, todo, to-do, line numbers, entwurf, unfinished -->
+
+```typst
+#show: report.with(…, status: "review")   // "draft", "review" or "final"
+
+#todo[Check this number.]     // shown in a draft or in review
+```
+
+The status stands on the title page, in the accent colour while the
+document is not final. It decides the rest:
+
+| `status` | Line numbers and visible todos | A todo that is left |
+|---|---|---|
+| `"draft"`, `"review"` | yes, and the status in the footer | shown in the margin |
+| `"final"` | no | stops the build: `3 todos are left, on pages 4, 9` |
+| none (default) | no | hidden, `swiss build` says how many and where |
+
+`draft: true` or `false` and `todos: "hide"` or `"error"` override this
+when you need to; `draft: true` with `status: "final"` stops the build,
+as the two contradict each other. [Status, draft and version in
+detail](templates/report.md#status-draft-and-version).
+
+### Explain abbreviations
+<!-- search: abbreviation, acronym, abkürzung, abbr, list of abbreviations -->
+
+```typst
+#show: report.with(…, abbreviations: (UI: "User Interface"))
+
+The #abbr("UI") of …     // first time "User Interface (UI)", then "UI"
+```
+
+A list of all abbreviations follows the table of contents, and every
+`abbr` links to its entry.
+
+### Define terms in a glossary
+<!-- search: glossary, glossar, terms, definitions, term, word list -->
+
+```typst
+#show: report.with(…, glossary: (
+  "Baseline grid": [Lines one unit apart on which the body text sits.],
+))
+
+Text sits on the #term("Baseline grid").            // the term, linked
+The #term("Baseline grid")[baseline grids] of …     // other words, same link
+```
+
+The glossary works like the abbreviations: a list on the grid after the
+contents, sorted without regard to case and accents, each `term` linked
+to its definition. A `term` that is not in the glossary stops the build.
+
+### List the symbols
+<!-- search: symbols, list of symbols, symbolverzeichnis, notation, units, nomenclature, formula symbols -->
+
+```typst
+#show: thesis.with(…, symbols: (
+  (symbol: $v$, unit: [m/s], meaning: [Speed]),
+  (symbol: $F_"max"$, unit: [N], meaning: [Largest force on the beam]),
+  (symbol: $phi$, meaning: [Relative humidity]),       // no unit
+))
+```
+
+A table of symbol, unit and meaning, in the order you give, after the
+list of abbreviations.
+
+### Make an index
+<!-- search: index, register, stichwortverzeichnis, keyword index, page numbers of terms -->
+
+```typst
+#show: report.with(…, index: true)
+
+The #index("Grid")grid places … #index("Baseline grid", "Unit")  // invisible marks
+```
+
+Each mark records the page it is on. At the end of the document the index
+lists the terms by letter, sorted without regard to case and accents, with
+their pages, linked, in columns of four page columns. Without marks there is
+no index.
+
+### Add the abstract in a second language
+<!-- search: abstract, zusammenfassung, résumé, second language, keywords -->
+
+```typst
+#show: thesis.with(…, abstract: [English text …], abstracts: (de: [Deutscher Text …]))
+```
+
+### Add the declaration of originality
+<!-- search: declaration, selbständigkeitserklärung, eigenständigkeitserklärung, plagiarism, signature -->
+
+The `thesis` has one at the end, in the document language. Put it at the
+front with `declaration-position: "front"`, write your own with
+`declaration: [ … ]`, or leave it out with `declaration: none`.
+
+### Declare the AI tools I used
+<!-- search: ai, chatgpt, copilot, ai tools, ki, declaration of ai use -->
+
+```typst
+#show: thesis.with(…, ai-tools: (
+  (name: "ChatGPT", purpose: [Language editing], sections: ("1", "5")),
+))
+```
+
+A table of the tools, what you used them for and where, before the
+declaration (in the `report`: after the bibliography).
+
+### Group chapters into parts: Part I, Part II
+<!-- search: part, parts, teil, part i, book parts -->
+
+```typst
+#part[Foundations]
+= Grid
+= Type
+#part[Application]
+= Colour            // chapter 3: chapter numbers run on
+```
+
+Each part opens a page of its own, in the style of a chapter opening, with
+"Part I" above its title; in a two-sided document on the right, the page
+behind it left blank. The contents list the parts with their chapters.
+
+### Show the sections at the start of each chapter
+<!-- search: mini-toc, minitoc, chapter contents, chapter overview, sections -->
+
+```typst
+#show: thesis.with(…, mini-toc: true)
+```
+
+Under each numbered chapter heading: its sections with their pages, then
+the text. A chapter without sections has none.
+
 ### Start every chapter on a new page
+<!-- search: chapter on new page, pagebreak, page break -->
 
 `chapter-pagebreak: true` in `report`. In `thesis` every chapter starts on
 a new page anyway.
 
+### Turn a page to landscape for a wide table
+<!-- search: landscape, querformat, wide table, rotate page, sideways, flipped -->
+
+```typst
+#landscape-page[
+  #figure(table(columns: 12, ..), caption: [All sites, all months.])
+]
+```
+
+The page is turned to landscape and keeps everything else: margins, the
+margin column with sidenotes and captions, running heads, page numbers and,
+in a two-sided document, its side of the spread. The 12 columns span the
+long edge. The text goes on, after it, on the next page.
+
+### Add an appendix
+<!-- search: appendix, anhang, annex -->
+
+```typst
+#show: report.with(…, appendix: include "appendix.typ")
+```
+
+Its headings are numbered A, A.1, … Or switch it on in the text with
+`#show: appendix`.
+
 ### Print on both sides
+<!-- search: two-sided, double-sided, duplex, recto verso, doppelseitig -->
 
 ```typst
 #show: thesis.with(…, two-sided: true)
@@ -594,31 +713,18 @@ a new page anyway.
 The margin column and page numbers move to the outer edge, and chapters
 start on a right-hand page.
 
-### Mark it as a draft with to-dos
+### Leave room for the binding
+<!-- search: binding, binding offset, bundsteg, bound, spiral, glue binding, gutter margin -->
 
 ```typst
-#show: report.with(…, draft: true)
-
-#todo[Check this number.]     // only shown in the draft
+#show: thesis.with(…, two-sided: true, binding-offset: 8mm)
 ```
 
-The draft has line numbers and "Draft" in the footer.
-
-Without `draft: true` the todos are hidden, but not forgotten: `swiss
-build` says how many are left and on which pages of the PDF. For the
-final version, `todos: "error"` stops the build while any is left.
-
-### Add the declaration of originality
-
-The `thesis` has one at the end, in the document language. Put it at the
-front with `declaration-position: "front"`, write your own with
-`declaration: [ … ]`, or leave it out with `declaration: none`.
-
-### Add the abstract in a second language
-
-```typst
-#show: thesis.with(…, abstract: [English text …], abstracts: (de: [Deutscher Text …]))
-```
+Adds 8 mm to the inner margin of every page, the title page included, so
+the text is not lost in the binding. The 12 columns share the narrower
+text area, so everything stays on the grid. It needs `two-sided: true`:
+in a one-sided document, widen the left margin instead,
+`tokens: (margin: (left: 30mm))`.
 
 ## Slides, posters, worksheets
 

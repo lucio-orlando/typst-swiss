@@ -78,7 +78,7 @@ anywhere on your computer and points to the library with one line.
 | `cv` | curriculum vitae | content in a simple `data.yaml` file; photo; one or two columns; several pages |
 | `dossier` | job applications | cover letter, contents, CV and your references and diplomas in **one PDF**, from the CV's `data.yaml`; `swiss apply "Company"` sets it up |
 | `letter` | letters, cover letters | address fits Swiss C5/C6 window envelopes (left or right window); fold marks; reference line; several signers |
-| `report` | reports, project papers | title page, contents, numbered chapters, figures, tables, footnotes, bibliography, appendix |
+| `report` | reports, project papers | title page, contents, numbered chapters, figures, tables, footnotes, bibliography, appendix; for long documents a revision history, status, glossary, symbols, index, parts and landscape pages |
 | `thesis` | Bachelor, Master, Matura thesis | everything in `report`, plus abstracts in several languages, notes in the margin, a declaration of originality |
 | `summary` | exam summaries, cheat sheets | small type in 2–3 columns, as much as possible on few pages |
 | `slides` | presentations | 16:9 or 4:3, section slides, agenda, page numbers, progress bar |

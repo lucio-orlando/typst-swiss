@@ -26,7 +26,7 @@ with its own inset, such as a callout, the row divides the box's width.
 | `callout(title: .., type: ..)[..]` | box with an accent bar; `type: "note" \| "tip" \| "example"` (regular bar) or `"important" \| "warning"` (heavy bar) adds a bold label in the document language |
 | `stat("48", [label])` | key figure: large accent number with a label |
 | `split(6)[a][b]` | two columns: 6 grid columns, then the rest |
-| `sidenote[..]`, `margin-note[..]`, `todo[..]`, `wide[..]`, `abbr("KEY")`, `term("Term")`, `index("Term")`, `part[..]`, `landscape-page[..]` | long-form helpers (`report`, `thesis`) |
+| `sidenote[..]`, `margin-note[..]`, `todo[..]`, `wide[..]`, `abbr("KEY")`, `term("Term")`, `index("Term")`, `part[..]`, `landscape-page[..]` | long-form helpers (`report`, `thesis`), [below](#long-form-helpers) |
 | `exercise`, `solution`, `blank`, `choice`, `lines(n)`, `squares(h)` | worksheet helpers |
 | `type-size("large")[..]` | text in one of the four token sizes |
 | `muted[..]`, `accent[..]`, `marker()`, `tag-line(("a", "b"))` | small highlights |
@@ -37,6 +37,25 @@ with its own inset, such as a callout, the row divides the box's width.
 | `grid-overlay()` | column and baseline grid overlay: the lines are where body text sits |
 | `make-tokens(..)`, `merge(a, b)`, `scale-tokens(t, k)`, `defaults`, `theme` | tokens |
 | `format-date(t, datetime)` | localised date |
+
+## Long-form helpers
+
+For the [`report`](templates/report.md) and the
+[`thesis`](templates/thesis.md); how-tos in
+[Reports and theses](how-to.md#reports-and-theses).
+
+| Function | |
+|---|---|
+| `sidenote[..]` | numbered note in the margin column, next to its line; a footnote without a margin column |
+| `margin-note[..]` | unnumbered note in the margin column |
+| `todo[..]` | a to-do in the margin, shown in a draft or in review; counted otherwise |
+| `wide[..]` | content across the margin column too |
+| `abbr("UI")` | an abbreviation from `abbreviations:`, written out the first time, linked to the list |
+| `term("Grid")`, `term("Grid")[grids]` | a glossary term from `glossary:`, linked to its definition |
+| `index("Grid")`, `index("Grid", "Unit")` | invisible index entries at this place, for `index: true` |
+| `part[Foundations]` | a part with its own opening page, "Part I" above the title |
+| `landscape-page[..]` | one page turned to landscape, for a wide table or figure |
+| `#show: appendix` | headings from here on numbered A, A.1, … |
 
 ## Content blocks
 

@@ -13,6 +13,9 @@ every setting of every template.
   "change the colour" to "make a German CV" and "hand in a PDF/A".
 - **[What it can do](features.md)**: every feature, one line each, with a
   link to how it works.
+- **[Reports and theses](how-to.md#reports-and-theses)**: everything a long
+  document needs, from the preface and revision history to the glossary,
+  index, parts and landscape pages.
 
 ## Make it yours
 

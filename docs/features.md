@@ -16,7 +16,8 @@ it.
 - **[Letter](templates/letter.md)**: for Swiss window envelopes, with a
   follow-up header from page 2 and several signatures.
 - **[Report](templates/report.md)**: title page, contents, notes in the
-  margin column, sources and appendix.
+  margin column, sources and appendix, and everything under
+  [Long documents](#long-documents).
 - **[Thesis](templates/thesis.md)**: chapter openings, abstracts in two
   languages, the declaration of originality, a PDF/A to hand in.
 - **[Exam summary](templates/summary.md)**: small, dense columns on one or
@@ -53,13 +54,47 @@ it.
 - **[Footnotes and margin notes](how-to.md#add-a-footnote-or-a-note-in-the-margin)**.
 - **[Sources](how-to.md#cite-sources-and-add-a-bibliography)**: citations
   and a bibliography from a `.bib` file, in any citation style.
-- **[Abbreviations](how-to.md#explain-abbreviations)**: written out the
-  first time, listed at the front.
-- **[Long documents in several files](how-to.md#split-a-long-document-into-several-files)**,
-  an [appendix](how-to.md#add-an-appendix) and a
-  [draft mode with to-dos](how-to.md#mark-it-as-a-draft-with-to-dos).
+- **[Long documents in several files](how-to.md#split-a-long-document-into-several-files)**.
 - **[Building blocks](building-blocks.md)**: key figures, callouts, things
   side by side, for your own layouts.
+
+## Long documents
+
+In the [`report`](templates/report.md) and the
+[`thesis`](templates/thesis.md), one-sided or two-sided. Every list is left
+out while it is empty.
+
+- **[Preface and management summary](how-to.md#add-a-preface-or-a-management-summary)**:
+  each under its own heading, before the contents.
+- **[Revision history](how-to.md#keep-a-revision-history)**: version, date,
+  author and change in a table; the last version on the title page.
+- **[Status](how-to.md#mark-it-as-a-draft-in-review-or-final)**: draft, in
+  review or final on the title page. A draft gets line numbers and visible
+  to-dos; a final document stops the build while a to-do is left.
+- **[Abbreviations](how-to.md#explain-abbreviations)**: written out the
+  first time, listed at the front, each linked to its entry.
+- **[Glossary](how-to.md#define-terms-in-a-glossary)**: terms with
+  definitions, linked from the text with `term()`.
+- **[List of symbols](how-to.md#list-the-symbols)**: symbol, unit and
+  meaning in a table.
+- **[Lists of figures and tables](templates/report.md#contents-and-lists)**:
+  also of code and equations; every entry with its page.
+- **[Index](how-to.md#make-an-index)**: the marked terms with their page
+  numbers, by letter, in columns on the grid.
+- **[Parts](how-to.md#group-chapters-into-parts-part-i-part-ii)**: Part I,
+  Part II group the chapters, each on an opening page.
+- **[Mini-toc](how-to.md#show-the-sections-at-the-start-of-each-chapter)**:
+  the sections of a chapter, with pages, under its heading.
+- **[Landscape pages](how-to.md#turn-a-page-to-landscape-for-a-wide-table)**:
+  one page turned for a wide table, with the margin column and running
+  heads.
+- **[Appendix](how-to.md#add-an-appendix)**: chapters numbered A, B, …
+- **[Two-sided printing](how-to.md#print-on-both-sides)**: mirrored
+  margins, chapters on the right, and a
+  [binding offset](how-to.md#leave-room-for-the-binding) for the binding.
+- **[AI tools and declaration](how-to.md#declare-the-ai-tools-i-used)**:
+  the tools you used in a table, and the
+  [declaration of originality](how-to.md#add-the-declaration-of-originality).
 
 ## Tools
 

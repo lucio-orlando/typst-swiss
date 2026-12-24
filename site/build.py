@@ -61,7 +61,8 @@ SUGGEST = [("What it can do", "docs/features.md"),
            ("Write in German, French or Italian", "docs/language.md"),
            ("Add my photo to the CV", "docs/how-to.md#add-my-photo"),
            ("Make an application for a company", "docs/how-to.md#make-an-application-for-a-company"),
-           ("Make a PDF/A to hand in a thesis", "docs/how-to.md#make-a-pdfa-to-hand-in-a-thesis")]
+           ("Make a PDF/A to hand in a thesis", "docs/how-to.md#make-a-pdfa-to-hand-in-a-thesis"),
+           ("Glossary, index and parts in a thesis", "docs/how-to.md#reports-and-theses")]
 # <!-- search: words --> under a heading: more words that find it.
 KEYWORDS = re.compile(r"^<!--\s*search:\s*(.*?)\s*-->\s*$")
 PAGES = [src for _, items in NAV for src, _ in items]
