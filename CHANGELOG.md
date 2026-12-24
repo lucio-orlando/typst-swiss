@@ -9,6 +9,10 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `code(..)`: a code block with grey line numbers (`line-numbers: true`),
+  marked lines (`highlight: (2, 3)`) with a heavy accent bar at the edge
+  of the tint, a file name on top (`filename:`) and a numbered "Listing"
+  caption (`caption:`).
 ## 0.4.0 — 2026-12-24
 
 A place to declare AI tools, no forgotten todos, code in the document's own

@@ -17,6 +17,9 @@
 // Headers and footers: values for their slots
 #import "src/band.typ": logo, page-number, page-count, chapter, doc-title, today
 
+// Blocks: code, terminals, quotes, timelines, …
+#import "src/blocks.typ": code
+
 // Templates
 #import "src/templates/swiss.typ": swiss
 #import "src/templates/cv.typ": cv, cv-section, cv-entry

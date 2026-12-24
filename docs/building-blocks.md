@@ -31,3 +31,14 @@ columns and the note the remaining 4.
 | `grid-overlay()` | column and baseline grid overlay: the lines are where body text sits |
 | `make-tokens(..)`, `merge(a, b)`, `scale-tokens(t, k)`, `defaults`, `theme` | tokens |
 | `format-date(t, datetime)` | localised date |
+
+## Content blocks
+
+Blocks for technical and editorial content. Anything typed into a computer
+is set in mono on the tint, anything in sequence on label rows; emphasis is
+bold or the accent colour, secondary text grey. They work in every
+template with content rules (all but the CV, the letter and the dossier).
+
+| Function | |
+|---|---|
+| `code(```py …```, line-numbers: true, highlight: (2, 3), filename: "a.py", caption: [..])` | a code block: grey line numbers, marked lines with an accent bar at the edge, a file name on top, a numbered "Listing" caption |
