@@ -5,7 +5,7 @@
 
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": names, author-meta, fill-of, base, content-rules, hrule-with, md
+#import "../components.typ": old-name, names, author-meta, fill-of, base, content-rules, hrule-with, md
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date, str-for
 
@@ -49,6 +49,7 @@
 /// - logo: none | path("logo.svg") | image(..). Shown as `logo` in a header
 ///   or footer slot
 /// - tokens, accent: design overrides (merged over the compact defaults)
+/// - author, flipped: (old name) stops the build with the new name
 #let summary(
   title: none,
   subtitle: none,
@@ -65,8 +66,12 @@
   logo: none,
   tokens: (:),
   accent: auto,
+  author: auto,
+  flipped: auto,
   body,
 ) = {
+  old-name("summary", "author", author, "`authors` (a name or a list)")
+  old-name("summary", "flipped", flipped, "`landscape`")
   let t = resolve(merge(compact, tokens), accent: accent, logo: logo)
   set document(
     title: if type(title) == str { title } else { none },

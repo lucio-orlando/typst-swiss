@@ -10,7 +10,7 @@
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, span-width
-#import "../components.typ": names, author-meta, fill-of, one-of, base, hrule-with, label-row-with, type-size-with, md, auto-link
+#import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, hrule-with, label-row-with, type-size-with, md, auto-link
 #import "../band.typ": slots, page-band, number
 
 #import "../i18n.typ": str-for
@@ -343,6 +343,7 @@
 /// - before: (internal) content placed at the start of the first page (the
 ///   dossier puts its bookmark there)
 /// - ..body: extra content appended after the generated sections
+/// - sidebar: (old name) stops the build with the new name
 #let cv(
   data: (:),
   photo: none,
@@ -356,8 +357,10 @@
   dates: "column",
   profile-size: "large",
   before: none,
+  sidebar: auto,
   ..body,
 ) = {
+  old-name("cv", "sidebar", sidebar, "`sidebar-side: \"left\"` or `\"right\"`")
   // ..body takes the content after the sections; a named argument there is
   // a setting the CV does not have, which would otherwise pass silently.
   let unknown = body.named().keys()

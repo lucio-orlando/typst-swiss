@@ -6,7 +6,7 @@
 
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, preview-grid
-#import "../components.typ": names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": format-date, str-for
 
@@ -113,6 +113,7 @@
 /// - progress: thin accent progress bar at the bottom
 /// - section-fill: "ink" (default) | "accent" | none, behind section slides
 /// - tokens, accent: design overrides (merged over the presentation defaults)
+/// - author, slide-numbers: (old name) stops the build with the new name
 #let slides(
   title: none,
   subtitle: none,
@@ -129,8 +130,12 @@
   section-fill: "ink",
   tokens: (:),
   accent: auto,
+  author: auto,
+  slide-numbers: auto,
   body,
 ) = {
+  old-name("slides", "author", author, "`authors` (a name or a list)")
+  old-name("slides", "slide-numbers", slide-numbers, "`page-numbers: \"1 / 1\"`, `\"1\"` or `none`")
   one-of("slides", "page-numbers", page-numbers, ("1 / 1", "1", none))
   assert(aspect in ("16-9", "4-3"), message: "slides: aspect must be \"16-9\" or \"4-3\"")
   let t = resolve(merge(merge(presentation, (paper: "presentation-" + aspect)), tokens), accent: accent, logo: logo)

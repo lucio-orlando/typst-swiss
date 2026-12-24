@@ -6,7 +6,7 @@
 
 #import "../tokens.typ": resolve, u, leading, line-gap
 #import "../grid.typ": span-row-with, grid-overlay
-#import "../components.typ": names, author-meta, fill-of, base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": old-name, names, author-meta, fill-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date
 
@@ -50,6 +50,7 @@
 ///   or footer slot
 /// - show-grid: draw the column and baseline grid (for building layouts)
 /// - tokens, accent: design overrides
+/// - author, flipped: (old name) stops the build with the new name
 #let swiss(
   title: none,
   subtitle: none,
@@ -68,8 +69,12 @@
   show-grid: false,
   tokens: (:),
   accent: auto,
+  author: auto,
+  flipped: auto,
   body,
 ) = {
+  old-name("swiss", "author", author, "`authors` (a name or a list)")
+  old-name("swiss", "flipped", flipped, "`landscape`")
   assert(heading-style in ("rule", "accent", "plain"),
     message: "swiss: heading-style must be \"rule\", \"accent\" or \"plain\", not " + repr(heading-style))
   assert(page-numbers in ("1 / 1", "1", none),

@@ -5,7 +5,7 @@
 
 #import "../tokens.typ": resolve, theme, u, line-gap, leading
 #import "../grid.typ": span-row-with
-#import "../components.typ": names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, logo-image
 #import "../i18n.typ": format-date
 
@@ -30,6 +30,7 @@
 ///   head (client, duration, team, …), three grid columns per fact
 /// - sidebar-fill: none (default) | "tint": a grey field behind the sidebar
 /// - tokens, accent: design overrides
+/// - aside, aside-side, aside-span, aside-fill, band: (old name) stops the build with the new name
 #let onepager(
   kicker: none,
   title: none,
@@ -47,8 +48,18 @@
   sidebar-fill: none,
   tokens: (:),
   accent: auto,
+  aside: auto,
+  aside-side: auto,
+  aside-span: auto,
+  aside-fill: auto,
+  band: auto,
   body,
 ) = {
+  old-name("onepager", "aside", aside, "`sidebar`")
+  old-name("onepager", "aside-side", aside-side, "`sidebar-side`")
+  old-name("onepager", "aside-span", aside-span, "`sidebar-columns`")
+  old-name("onepager", "aside-fill", aside-fill, "`sidebar-fill: \"tint\"` (or `none`)")
+  old-name("onepager", "band", band, "`head-fill: \"accent\"` (or `\"ink\"`, `none`)")
   one-of("onepager", "sidebar-side", sidebar-side, ("left", "right"))
   one-of("onepager", "sidebar-fill", sidebar-fill, (none, "none", "tint"))
   one-of("onepager", "head-fill", head-fill, (none, "none", "accent", "ink"))

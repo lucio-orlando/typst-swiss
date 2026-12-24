@@ -116,6 +116,12 @@
   }
 }
 
+/// Stop at a setting given under the name it had before 0.4.0, with its
+/// new name: `old-name("swiss", "author", author, "authors")`.
+#let old-name(who, old, value, new) = if value != auto {
+  panic(who + ": " + old + " is now " + new + " (renamed in 0.4.0)")
+}
+
 /// Fill colour by name: "ink", "accent", "tint" or none (also "none").
 #let fill-of(t, name) = if name == "ink" { t.ink } else if name == "accent" { t.accent } else if name == "tint" { t.tint } else { none }
 
