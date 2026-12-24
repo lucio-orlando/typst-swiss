@@ -9,6 +9,9 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `preface` and `management-summary` in the report and the thesis: front
+  matter under their own headings ("Vorwort", "Management Summary"),
+  before the contents.
 - **Look** (report, thesis): grid rows in the text column sit on the page
   grid. `span-row`, `label-row`, `meta-list`, `columns-from`, `split`,
   `timeline` and `steps` divided the narrower text column into twelve

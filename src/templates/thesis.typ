@@ -164,6 +164,10 @@
 /// - meta: extra ((label, value), ..) pairs on the title page
 /// - confidential: print a "Confidential" mark
 /// Front / back matter
+/// - preface: none (default). Content at the start of the front matter,
+///   under its own heading
+/// - management-summary: none (default). Content after the preface, under
+///   its own heading
 /// - abstract: content (in the document language)
 /// - abstracts: (de: [..], fr: [..]) further abstracts in other languages
 /// - keywords: array of strings, under the abstract and in the PDF metadata
@@ -220,6 +224,8 @@
   logo: none,
   meta: (),
   confidential: false,
+  preface: none,
+  management-summary: none,
   abstract: none,
   abstracts: (:),
   keywords: (),
@@ -316,6 +322,12 @@
     pagebreak(weak: true, to: odd)
     break-end
     counter(page).update(1)
+    for (body, key) in ((preface, "preface"), (management-summary, "management-summary")) {
+      if body != none {
+        _unnumbered(str-for(t, key))
+        md(body)
+      }
+    }
     _abstracts(t, abstract, abstracts, keywords)
     if acknowledgements != none {
       _unnumbered(str-for(t, "acknowledgements"))

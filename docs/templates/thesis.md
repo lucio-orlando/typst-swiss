@@ -59,6 +59,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 
 | Setting | Default | What it does |
 |---|---|---|
+| `preface`, `management-summary` | `none` | front matter before the abstract, each under its own heading |
 | `abstract`, `abstracts` | `none`, `(:)` | abstract, plus others by language: `(de: [..], fr: [..])` |
 | `keywords` | `()` | list of strings, under the abstract and in the PDF metadata |
 | `acknowledgements` | `none` | |

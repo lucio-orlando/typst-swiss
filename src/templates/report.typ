@@ -93,6 +93,10 @@
 /// - logo: none | path("logo.svg") | image(..). On the title page, and as
 ///   `logo` in a header or footer slot; tokens.logo sets it for every document
 /// - abstract: content shown on the title page
+/// - preface: none (default). Content after the title page, under its own
+///   heading, each on a new page
+/// - management-summary: none (default). Content after the preface, under
+///   its own heading, on a new page
 /// - keywords: array of strings, on the title page and in the PDF metadata
 /// - version: e.g. "1.2" or "Draft 3", on the title page
 /// - meta: extra ((label, value), ..) pairs on the title page (client, project, …)
@@ -138,6 +142,8 @@
   date: auto,
   logo: none,
   abstract: none,
+  preface: none,
+  management-summary: none,
   keywords: (),
   version: none,
   meta: (),
@@ -222,6 +228,14 @@
       (keywords: keywords, version: version, meta: meta, confidential: confidential))
     counter(page).update(1)
   }
+  // Front matter in its own pages, before the contents.
+  let front = ((preface, "preface"), (management-summary, "management-summary")).filter(p => p.at(0) != none)
+  for (body, key) in front {
+    pagebreak(weak: true)
+    heading(numbering: none, outlined: false, str-for(t, key))
+    md(body)
+  }
+  if front.len() > 0 { pagebreak(weak: true) }
   if toc {
     outline(title: str-for(t, "contents"), depth: toc-depth)
   }
