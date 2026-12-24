@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": str-for, format-date
-#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
+#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Title page -----------------------------------------------------------
@@ -69,6 +69,7 @@
     if institution != none { meta.push((str-for(t, "institution"), md(institution))) }
     if date != none { meta.push((str-for(t, "date"), format-date(t, date))) }
     if extra.version != none { meta.push((str-for(t, "version"), md(extra.version))) }
+    if extra.status != none { meta.push((str-for(t, "status"), status-mark(t, extra.status))) }
     for (k, v) in extra.meta { meta.push((k, md(v))) }
     span-row-with(t, row-gutter: u(t, 1), ..meta.map(((key, value)) => (3, {
       // set for the whole cell: inside the value it would start a new
@@ -126,9 +127,13 @@
 ///   and code counted through the document, or by chapter: 2.1, A.1
 /// - footnotes: "page" | "margin" (as sidenotes in the margin column)
 /// - two-sided: mirrored margins, margin column on the outside
-/// - draft: line numbers, visible todos, "Draft" in the footer
-/// - todos: "hide" (default) | "error". Outside the draft todos are hidden;
-///   "error" stops the build while any is left
+/// - status: none (default) | "draft" | "review" | "final". The stage of the
+///   document, on the title page; draft and todos follow it
+/// - draft: auto (default) | true | false. Line numbers, visible todos and
+///   the status in the footer; auto: on while the status is draft or review
+/// - todos: auto (default) | "hide" | "error". Outside the draft todos are
+///   hidden; "error" stops the build while any is left; auto: "error" for a
+///   final document
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` + a list
 /// - header: auto (title, chapter) | none | (left:, middle:, right:, first:)
 ///   slots | content; from the second page unless first: true
@@ -170,8 +175,9 @@
   figure-numbering: "continuous",
   footnotes: "page",
   two-sided: false,
-  draft: false,
-  todos: "hide",
+  status: none,
+  draft: auto,
+  todos: auto,
   abbreviations: (:),
   header: auto,
   footer: auto,
@@ -186,7 +192,7 @@
   let authors-plain = if type(authors) == array {
     authors.map(a => if type(a) == dictionary { a.name } else { a })
   } else { (authors,) }
-  one-of("report", "todos", todos, ("hide", "error"))
+  let (status, draft, todos) = review-state("report", status, draft, todos)
   one-of("report", "code-list", code-list, (false, true))
   one-of("report", "equations-list", equations-list, (false, true))
   one-of("report", "footnotes", footnotes, ("page", "margin"))
@@ -217,6 +223,7 @@
     footnotes: footnotes,
     draft: draft,
     todos: todos,
+    status: status,
     who: "report",
     figure-placement: figure-placement,
     figure-numbering: figure-numbering,
@@ -229,7 +236,7 @@
   // ---- Front matter
   if title-page {
     _title-page(t, title, subtitle, authors, institution, date, logo, abstract,
-      (keywords: keywords, version: current-version(version, revision-history), meta: meta, confidential: confidential))
+      (keywords: keywords, version: current-version(version, revision-history), status: status, meta: meta, confidential: confidential))
     counter(page).update(1)
   }
   // Front matter in its own pages, before the contents.

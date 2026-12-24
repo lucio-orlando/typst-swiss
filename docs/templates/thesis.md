@@ -96,8 +96,9 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `footnotes` | `"margin"` | |
 | `figure-placement` | `auto` | floating |
 | `figure-numbering` | `"continuous"` | `"chapter"`: figures, tables and code numbered by chapter, 2.1, 2.2, and A.1 in the appendix; references and lists follow |
-| `draft` | `false` | |
-| `todos` | `"hide"` | outside the draft todos are hidden; `"error"` stops the build while any is left |
+| `status` | `none` | the stage: `"draft"`, `"review"` or `"final"`, on the title page; `draft` and `todos` follow it ([as in the report](report.md#status-draft-and-version)) |
+| `draft` | `auto` | line numbers, visible `todo`s and the status in the footer; `auto`: on while the status is `"draft"` or `"review"` |
+| `todos` | `auto` | outside the draft todos are hidden; `"error"` stops the build while any is left; `auto`: `"error"` for a final thesis |
 | `header` | `auto` | title and chapter, not on chapter openings; `none`, or [slots](../header-footer.md) |
 | `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
 | `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |

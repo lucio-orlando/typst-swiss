@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -76,6 +76,7 @@
   let ex = _as-array(a.examiners)
   if ex.len() > 0 { meta.push((str-for(t, "examiner"), _people(t, ex))) }
   if a.version != none { meta.push((str-for(t, "version"), md(a.version))) }
+  if a.status != none { meta.push((str-for(t, "status"), status-mark(t, a.status))) }
   for (k, v) in a.meta { meta.push((k, md(v))) }
   let when = (if a.place != none { md(a.place) }, format-date(t, a.date)).filter(x => x != none)
   if when.len() > 0 { meta.push((str-for(t, "submitted"), when.join(", "))) }
@@ -205,9 +206,13 @@
 /// - figure-placement: auto (default, floating) | none | top | bottom
 /// - figure-numbering: "continuous" (default) | "chapter". Figures, tables
 ///   and code counted through the document, or by chapter: 2.1, A.1
-/// - draft: line numbers, todos, "Draft" footer
-/// - todos: "hide" (default) | "error". Outside the draft todos are hidden;
-///   "error" stops the build while any is left
+/// - status: none (default) | "draft" | "review" | "final". The stage of the
+///   thesis, on the title page; draft and todos follow it
+/// - draft: auto (default) | true | false. Line numbers, visible todos and
+///   the status in the footer; auto: on while the status is draft or review
+/// - todos: auto (default) | "hide" | "error". Outside the draft todos are
+///   hidden; "error" stops the build while any is left; auto: "error" for a
+///   final thesis
 /// - header: auto (title, chapter; not on chapter openings) | none |
 ///   (left:, middle:, right:, first:) slots | content
 /// - footer: auto (draft note, page number) | none | slots | content
@@ -258,8 +263,9 @@
   footnotes: "margin",
   figure-placement: auto,
   figure-numbering: "continuous",
-  draft: false,
-  todos: "hide",
+  status: none,
+  draft: auto,
+  todos: auto,
   header: auto,
   footer: auto,
   equation-numbering: "all",
@@ -271,7 +277,7 @@
   let t = resolve(tokens, accent: accent, logo: logo)
   let logo = t.logo
   one-of("thesis", "declaration-position", declaration-position, ("back", "front"))
-  one-of("thesis", "todos", todos, ("hide", "error"))
+  let (status, draft, todos) = review-state("thesis", status, draft, todos)
   one-of("thesis", "code-list", code-list, (false, true))
   one-of("thesis", "equations-list", equations-list, (false, true))
   one-of("thesis", "footnotes", footnotes, ("margin", "page"))
@@ -299,6 +305,7 @@
     footnotes: footnotes,
     draft: draft,
     todos: todos,
+    status: status,
     who: "thesis",
     figure-placement: figure-placement,
     figure-numbering: figure-numbering,
@@ -323,6 +330,7 @@
     supervisors: supervisors, examiners: examiners, place: place, date: date,
     logo: logo, meta: meta, confidential: confidential,
     version: current-version(version, revision-history),
+    status: status,
   ))
 
   // ---- Front matter: i, ii, …

@@ -132,6 +132,14 @@ check "no todo note in the draft" '! printf "%s" "$OUT" | grep -q "hidden"'
 todo_doc ', todos: "error"'
 run build todos --root /;                expect_fail "todos: error stops the build"
 expect_out "the error counts the todos" "3 todos are left, on pages 1, 2 of the PDF"
+todo_doc ', status: "final"'
+run build todos --root /;                expect_fail "a final document stops at its todos"
+expect_out "the final error counts the todos" "3 todos are left"
+todo_doc ', status: "review"'
+run build todos --root /;                expect_ok "build in review"
+check "review shows the todos" '! printf "%s" "$OUT" | grep -q "hidden"'
+todo_doc ', status: "final", todos: "hide"'
+run build todos --root /;                expect_ok "final with todos: hide builds"
 run build cv;                            check "no todo note without todos" '! printf "%s" "$OUT" | grep -q "todo"'
 
 echo "edit"
@@ -219,6 +227,10 @@ bad "slides equation-numbering" 'slides.with(title: "T", equation-numbering: fal
 bad "thesis equations-list"    'thesis.with(title: "T", equations-list: 1)'
 bad "report figure-numbering"  'report.with(title: "T", figure-numbering: "section")'
 bad "revision-history string"  'report.with(title: "T", revision-history: "1.0")'
+bad "status value"             'report.with(title: "T", status: "done")'
+bad "thesis status value"      'thesis.with(title: "T", status: true)'
+bad "final with draft"         'report.with(title: "T", status: "final", draft: true)'
+bad "draft value"              'thesis.with(title: "T", draft: "yes")'
 bad "revision-history version" 'report.with(title: "T", revision-history: ((change: [x]),))'
 bad "revision-history field"   'thesis.with(title: "T", revision-history: ((version: "1", note: [x]),))'
 bad "subfigures empty"         'swiss.with(title: "T"); #subfigures(caption: [x])'

@@ -9,6 +9,15 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `status: "draft" | "review" | "final"` in the report and the thesis, on
+  the title page (draft and review in the accent colour). `draft` and
+  `todos` follow it unless set: their new default `auto` turns the review
+  aids on for a draft or a document in review, and stops the build when
+  a final document has todos left. `draft: true` with a final status
+  stops the build.
+- **Look** (report, thesis): the note in the footer of a draft is in the
+  document language ("Entwurf · 24. Dezember 2026"), or names the status
+  ("In review · …"); it was always "Draft".
 - **Look** (report, thesis): in two-sided documents and with `hang: 0`, an
   unnumbered heading (Contents, Abstract, References, …) starts on the
   text edge; it stood one gutter to the right of it.

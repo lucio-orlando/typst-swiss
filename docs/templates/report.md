@@ -91,8 +91,9 @@ figures and tables, appendix.
 | `figure-numbering` | `"continuous"` | `"chapter"`: figures, tables and code numbered by chapter, 2.1, 2.2, and A.1 in the appendix; references and lists follow |
 | `footnotes` | `"page"` | `"page"` or `"margin"` (footnotes become sidenotes) |
 | `two-sided` | `false` | mirrored margins for printing; margin column on the outside |
-| `draft` | `false` | line numbers, visible `todo`s, "Draft" in the footer |
-| `todos` | `"hide"` | outside the draft todos are hidden; `"error"` stops the build while any is left |
+| `status` | `none` | the stage: `"draft"`, `"review"` or `"final"`, on the title page; `draft` and `todos` follow it ([below](#status-draft-and-version)) |
+| `draft` | `auto` | line numbers, visible `todo`s and the status in the footer; `auto`: on while the status is `"draft"` or `"review"` |
+| `todos` | `auto` | outside the draft todos are hidden; `"error"` stops the build while any is left; `auto`: `"error"` for a final document |
 | `header` | `auto` | title and chapter, from page 2; `none`, or [slots](../header-footer.md) such as `(left: logo)` |
 | `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
 | `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
@@ -122,3 +123,19 @@ The #abbr("UI") of …              // first use: "User Interface (UI)", then "U
 - **Two-sided** documents put the margin column, running heads and page
   numbers on the outer edge, and empty filler pages before chapters stay
   blank.
+
+### Status, draft and version
+
+Three settings say where a document stands, and each has one job:
+
+| Setting | What it is | Default |
+|---|---|---|
+| `status` | the stage, on the title page: `"draft"`, `"review"`, `"final"` | `none`: no status |
+| `draft` | the review aids: line numbers, visible todos, the status and date in the footer | `auto`: on for `"draft"` and `"review"` |
+| `todos` | what a todo does outside the draft | `auto`: `"error"` for `"final"`, else hidden |
+| `version` | the version on the title page | `auto`: the last `revision-history` entry |
+
+Set the status and the rest follows: a document in review gets line
+numbers for the comments, a final one stops the build while a todo is
+left. `draft: true` alone still works as before; together with
+`status: "final"` it stops the build, as the two contradict each other.

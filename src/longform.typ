@@ -11,13 +11,50 @@
 #import "band.typ": band, on-page, number, chapter
 #import "i18n.typ": str-for, format-date
 #import "blocks.typ": chapter-number
+#import "components.typ": one-of
 
 // Active long-form layout, written by the templates on entry.
 //   hang: columns of the margin column (0 = none)
 //   two-sided: mirror margins for printing
 //   footnotes: "page" | "margin"
 //   draft: show todos, line numbers, draft footer
-#let layout = state("swiss-layout", (hang: 0, two-sided: false, footnotes: "page", draft: false))
+//   status: none | "draft" | "review" | "final"
+#let layout = state("swiss-layout", (hang: 0, two-sided: false, footnotes: "page", draft: false, status: none))
+
+// ---- Status -----------------------------------------------------------------
+
+/// The stage of a document and what follows from it. `status` says where
+/// the document stands; `draft` (the review aids: line numbers, visible
+/// todos, the note in the footer) and `todos` follow it unless set:
+///   status   draft (auto)   todos (auto)
+///   none     off            "hide"
+///   "draft"  on             "hide"
+///   "review" on             "hide"
+///   "final"  off            "error"   (a final document has no todos left)
+/// Returns (status:, draft:, todos:); a final document with draft: true
+/// stops the build.
+#let review-state(who, status, draft, todos) = {
+  one-of(who, "status", status, (none, "draft", "review", "final"))
+  one-of(who, "draft", draft, (auto, true, false))
+  one-of(who, "todos", todos, (auto, "hide", "error"))
+  if status == "final" and draft == true {
+    panic(who + ": a document with status: \"final\" has no draft aids; leave out draft: true, or set status: \"review\"")
+  }
+  (
+    status: status,
+    draft: if draft == auto { status in ("draft", "review") } else { draft },
+    todos: if todos == auto { if status == "final" { "error" } else { "hide" } } else { todos },
+  )
+}
+
+/// The status in words ("Draft", "Entwurf"), or none.
+#let status-label(t, status) = if status != none { str-for(t, "status-" + status) }
+
+/// The status for a title page: draft and review in bold accent, so they
+/// are not mistaken for the final document; final in plain text.
+#let status-mark(t, status) = if status == none { none } else if status == "final" {
+  status-label(t, status)
+} else { text(weight: "bold", fill: t.accent, status-label(t, status)) }
 
 // ---- Geometry -------------------------------------------------------------
 
@@ -353,8 +390,11 @@
 
 /// The default footer slots: a draft note, the page number on the outer edge.
 #let footer-slots(t) = (
-  left: context if layout.get().draft {
-    text(fill: t.accent, weight: "bold")[Draft · #format-date(t, auto)]
+  left: context {
+    let l = layout.get()
+    // the status while the document is in the works, else "Draft"
+    let label = status-label(t, if l.at("status", default: none) in ("draft", "review") { l.status } else { "draft" })
+    if l.draft { text(fill: t.accent, weight: "bold")[#label · #format-date(t, auto)] }
   },
   right: number(t, style: "display"),
 )
@@ -528,6 +568,7 @@
     two-sided: cfg.two-sided,
     footnotes: cfg.footnotes,
     draft: cfg.draft,
+    status: cfg.at("status", default: none),
   )
   layout.update(l)
   _abbr-table.update(cfg.abbreviations)
