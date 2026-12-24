@@ -55,3 +55,6 @@ template with content rules (all but the CV, the letter and the dossier).
 | `api-endpoint("GET", "/v1/users/{id}", [..], params: (("id", [..]),))` | an endpoint on the tint: the method bold, the path and parameter names in mono |
 | `qr-code("https://..", width: 2)` | a QR code in ink, as wide as whole grid columns; needs the [tiaoma](https://typst.app/universe/package/tiaoma) package, which Typst downloads on the first build that uses it |
 
+All of them in one document: [examples/blocks](../examples/blocks/main.typ).
+
+[![the blocks example: timeline, steps, terminal and file tree](blocks-1.png)](../examples/blocks/blocks.pdf) [![code, equations, diff and API endpoints](blocks-2.png)](../examples/blocks/blocks.pdf) [![a table with a source, subfigures, a checklist and a QR code](blocks-3.png)](../examples/blocks/blocks.pdf)
