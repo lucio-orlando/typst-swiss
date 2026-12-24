@@ -44,4 +44,5 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
 | `meta` | `()` | facts row under the head: `(Client: "Muster AG", Duration: "6 months")`, three columns per fact |
 | `sidebar-fill` | `none` | `"tint"`: a grey field behind the sidebar |
 | `header` | `none` | [slots](../header-footer.md) above the head |
+| `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |

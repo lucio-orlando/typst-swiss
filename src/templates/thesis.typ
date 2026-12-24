@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, ai-tools-table, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, ai-tools-table, equations-outline, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -179,6 +179,8 @@
 ///   left out while the document has none)
 /// - code-list: false (default) | true. List of the code with a caption
 ///   (`code(caption: ..)`); left out while the document has none
+/// - equations-list: false (default) | true. List of the equations with a
+///   label; left out while the document has none
 /// - abbreviations: (KEY: "Long form", ..) for `abbr("KEY")` and a list
 /// - bibliography: path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "apa"
@@ -198,6 +200,8 @@
 ///   (left:, middle:, right:, first:) slots | content
 /// - footer: auto (draft note, page number) | none | slots | content
 /// - tokens, accent: design overrides
+/// - equation-numbering: "all" (default) | "labelled" | none.
+///   Which equations get a number: all, only those with a label, or none
 #let thesis(
   title: none,
   subtitle: none,
@@ -226,6 +230,7 @@
   figures-list: false,
   tables-list: false,
   code-list: false,
+  equations-list: false,
   abbreviations: (:),
   bibliography: none,
   citation-style: "apa",
@@ -240,15 +245,18 @@
   todos: "hide",
   header: auto,
   footer: auto,
+  equation-numbering: "all",
   tokens: (:),
   accent: auto,
   body,
 ) = {
+  one-of("thesis", "equation-numbering", equation-numbering, ("all", "labelled", none))
   let t = resolve(tokens, accent: accent, logo: logo)
   let logo = t.logo
   one-of("thesis", "declaration-position", declaration-position, ("back", "front"))
   one-of("thesis", "todos", todos, ("hide", "error"))
   one-of("thesis", "code-list", code-list, (false, true))
+  one-of("thesis", "equations-list", equations-list, (false, true))
   one-of("thesis", "footnotes", footnotes, ("margin", "page"))
   one-of("thesis", "figure-placement", figure-placement, (auto, none, top, bottom))
   set document(
@@ -266,7 +274,7 @@
       who: "thesis", kind: "header"), hide-on-chapter: true),
     footer: running-footer(t, slots(footer, footer-slots(t), who: "thesis", keep: "right")),
   )
-  show: content-rules.with(t)
+  show: content-rules.with(t, equations: equation-numbering)
   show: longform.with(t, (
     hang: hang,
     two-sided: two-sided,
@@ -326,6 +334,8 @@
       if code-list and query(figure.where(kind: raw)).len() > 0 {
         lists.push(outline(title: str-for(t, "listings"), target: figure.where(kind: raw)))
       }
+      let equations = if equations-list { equations-outline(t) }
+      if equations != none { lists.push(equations) }
       if abbreviations.len() > 0 { lists.push(abbreviation-list(t, abbreviations)) }
       for (i, list) in lists.enumerate() {
         if i == 0 { list } else {

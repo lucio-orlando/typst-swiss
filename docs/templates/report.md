@@ -60,6 +60,7 @@ figures and tables, appendix.
 | `toc`, `toc-depth` | `true`, `2` | table of contents |
 | `figures-list`, `tables-list` | `false` | list of figures / tables, left out while the report has none |
 | `code-list` | `false` | list of the code with a caption, `code(caption: ..)`; left out while there is none |
+| `equations-list` | `false` | list of the equations with a label, each shown with its number; left out while there is none |
 | `abbreviations` | `(:)` | `(UI: "User Interface")` for `abbr("UI")` and a list after the contents |
 
 ### Chapters and headings
@@ -91,6 +92,7 @@ figures and tables, appendix.
 | `todos` | `"hide"` | outside the draft todos are hidden; `"error"` stops the build while any is left |
 | `header` | `auto` | title and chapter, from page 2; `none`, or [slots](../header-footer.md) such as `(left: logo)` |
 | `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
+| `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |
 
 The appendix can also be switched on manually: `#show: appendix` anywhere

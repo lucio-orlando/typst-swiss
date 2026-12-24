@@ -57,4 +57,5 @@ fields, and answer space. The same source gives the solution sheet:
 | `header` | `none` | [slots](../header-footer.md) from page 2, e.g. `(left: logo, right: [School])` |
 | `footer` | `auto` | title and page number; `none`, or [slots](../header-footer.md) |
 | `logo` | `none` | for `logo` in a header or footer |
+| `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |

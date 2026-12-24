@@ -48,6 +48,7 @@ columns with numbered sections, footer row for contact and references.
 | `head-fill` | `none` | `"accent"` or `"ink"`: the head in white on a colour field |
 | `numbering` | `"01"` | section numbers; `none` for plain headings |
 | `header` | `none` | [slots](../header-footer.md) above the head |
+| `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md); applied before scaling |
 
 `scale-tokens(t, k)` is exported for your own large formats.

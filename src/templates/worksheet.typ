@@ -6,7 +6,7 @@
 
 #import "../tokens.typ": resolve, theme, u, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date, str-for
 
@@ -192,6 +192,8 @@
 /// - logo: none | path("logo.svg") | image(..). Shown as `logo` in a header
 ///   or footer slot
 /// - tokens, accent: design overrides
+/// - equation-numbering: "all" (default) | "labelled" | none.
+///   Which equations get a number: all, only those with a label, or none
 #let worksheet(
   title: none,
   subject: none,
@@ -208,17 +210,19 @@
   header: none,
   footer: auto,
   logo: none,
+  equation-numbering: "all",
   tokens: (:),
   accent: auto,
   body,
 ) = {
+  one-of("worksheet", "equation-numbering", equation-numbering, ("all", "labelled", none))
   let t = resolve(tokens, accent: accent, logo: logo)
   let show-solutions = if solutions == auto {
     sys.inputs.at("solutions", default: "false") in ("true", "1", "yes")
   } else { solutions }
   set document(title: if type(title) == str { title } else { none })
   show: base.with(t)
-  show: content-rules.with(t)
+  show: content-rules.with(t, equations: equation-numbering)
   _solutions.update(show-solutions)
   assert(answer-style in ("lines", "squares"),
     message: "worksheet: answer-style must be \"lines\" or \"squares\"")

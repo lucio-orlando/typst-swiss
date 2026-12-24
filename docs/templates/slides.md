@@ -51,4 +51,5 @@ defaults: 8 mm unit, sizes `12 / 18 / 28 / 54 pt`, no hyphenation.
 | `footer` | `auto` | title, section and slide number; `none`, your own title as `[Text]`, or [slots](../header-footer.md) |
 | `section-fill` | `"ink"` | behind section slides: `"ink"`, `"accent"` or `none` |
 | `header` | `none` | [slots](../header-footer.md), e.g. `(right: logo)` for the logo on every slide; the top margin grows to three units to make room |
+| `equation-numbering` | `none` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md); merged over the presentation defaults |

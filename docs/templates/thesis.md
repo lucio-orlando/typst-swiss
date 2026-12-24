@@ -73,6 +73,7 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `toc`, `toc-depth` | `true`, `3` | |
 | `figures-list`, `tables-list` | `false` | left out while the thesis has no figures or tables |
 | `code-list` | `false` | list of the code with a caption, `code(caption: ..)`; left out while there is none |
+| `equations-list` | `false` | list of the equations with a label, each shown with its number; left out while there is none |
 | `abbreviations` | `(:)` | see `report` |
 
 ### Sources and appendix
@@ -95,4 +96,5 @@ a declaration of originality with signature lines (texts in en/de/fr/it).
 | `todos` | `"hide"` | outside the draft todos are hidden; `"error"` stops the build while any is left |
 | `header` | `auto` | title and chapter, not on chapter openings; `none`, or [slots](../header-footer.md) |
 | `footer` | `auto` | draft note and page number; `none`, or [slots](../header-footer.md) |
+| `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |

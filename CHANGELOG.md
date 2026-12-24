@@ -9,6 +9,12 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `equation-numbering: "all" | "labelled" | none` in every template with
+  content rules (all but the CV, the letter and the dossier). Each keeps
+  its numbering as the default: `"all"`, in the slides `none`. With
+  `"labelled"` only the equations with a label get a number.
+- `equations-list` in the report and the thesis: a list of the labelled
+  equations, each shown with its number, left out while there is none.
 - `callout(type: ..)`: `"note"`, `"tip"`, `"warning"`, `"important"` or
   `"example"` adds a bold label in the accent colour and the document
   language ("Warnung · Zuerst sichern"); note, tip and example take the

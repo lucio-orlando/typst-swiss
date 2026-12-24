@@ -5,7 +5,7 @@
 
 #import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": old-name, names, author-meta, fill-of, base, content-rules, hrule-with, md
+#import "../components.typ": one-of, old-name, names, author-meta, fill-of, base, content-rules, hrule-with, md
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date, str-for
 
@@ -49,6 +49,8 @@
 /// - logo: none | path("logo.svg") | image(..). Shown as `logo` in a header
 ///   or footer slot
 /// - tokens, accent: design overrides (merged over the compact defaults)
+/// - equation-numbering: "all" (default) | "labelled" | none.
+///   Which equations get a number: all, only those with a label, or none
 /// - author, flipped: (old name) stops the build with the new name
 #let summary(
   title: none,
@@ -64,12 +66,14 @@
   header: none,
   footer: auto,
   logo: none,
+  equation-numbering: "all",
   tokens: (:),
   accent: auto,
   author: auto,
   flipped: auto,
   body,
 ) = {
+  one-of("summary", "equation-numbering", equation-numbering, ("all", "labelled", none))
   old-name("summary", "author", author, "`authors` (a name or a list)")
   old-name("summary", "flipped", flipped, "`landscape`")
   let t = resolve(merge(compact, tokens), accent: accent, logo: logo)
@@ -78,7 +82,7 @@
     author: author-meta(authors),
   )
   show: base.with(t)
-  show: content-rules.with(t)
+  show: content-rules.with(t, equations: equation-numbering)
 
   // Header strip across all columns.
   let head = {

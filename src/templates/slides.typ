@@ -113,6 +113,8 @@
 /// - progress: thin accent progress bar at the bottom
 /// - section-fill: "ink" (default) | "accent" | none, behind section slides
 /// - tokens, accent: design overrides (merged over the presentation defaults)
+/// - equation-numbering: "all" | "labelled" | none (default).
+///   Which equations get a number: all, only those with a label, or none
 /// - author, slide-numbers: (old name) stops the build with the new name
 #let slides(
   title: none,
@@ -128,12 +130,14 @@
   header: none,
   progress: true,
   section-fill: "ink",
+  equation-numbering: none,
   tokens: (:),
   accent: auto,
   author: auto,
   slide-numbers: auto,
   body,
 ) = {
+  one-of("slides", "equation-numbering", equation-numbering, ("all", "labelled", none))
   old-name("slides", "author", author, "`authors` (a name or a list)")
   old-name("slides", "slide-numbers", slide-numbers, "`page-numbers: \"1 / 1\"`, `\"1\"` or `none`")
   one-of("slides", "page-numbers", page-numbers, ("1 / 1", "1", none))
@@ -145,7 +149,7 @@
   one-of("slides", "section-fill", section-fill, ("ink", "accent", "none", none))
   set document(title: if type(title) == str { title } else { none }, author: author-meta(authors))
   show: base.with(t)
-  show: content-rules.with(t)
+  show: content-rules.with(t, equations: equation-numbering)
   set text(hyphenate: false)
   set page(
     header: page-band(t, kind: "header", when: _not-plain, rule: none, spans: (left: 6, right: 2),
@@ -164,7 +168,6 @@
   set list(spacing: line-gap(t, 0.25))
   set enum(spacing: line-gap(t, 0.25))
   set heading(numbering: none)
-  set math.equation(numbering: none)
 
   // = Section
   show heading.where(level: 1): it => {

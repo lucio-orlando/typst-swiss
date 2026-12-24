@@ -134,6 +134,20 @@
 /// A to-do note: shown in the margin in draft mode, invisible otherwise.
 /// Every todo leaves a marker, so a hidden one is not forgotten: `swiss
 /// build` reports them, and `todos: "error"` stops the build.
+/// The equations with a label (the ones a reader can be pointed to), for
+/// equations-list: those without a label are not listed.
+#let _labelled-equation(e) = (
+  e.numbering != none and e.has("label") and e.label != <swiss-unnumbered>
+)
+
+/// List of the labelled equations, or none while there are none.
+#let equations-outline(t) = {
+  let found = query(math.equation.where(block: true)).filter(_labelled-equation)
+  if found.len() == 0 { return none }
+  show outline.entry: it => if _labelled-equation(it.element) { it }
+  outline(title: str-for(t, "equations"), target: math.equation.where(block: true))
+}
+
 #let todo(body) = context {
   let t = theme.get()
   let shown = layout.get().draft
@@ -294,7 +308,10 @@
   let rest = grid(
     columns: (1fr, 3em),
     column-gutter: t.gutter,
-    text(weight: weight, it.body()),
+    // an equation has no caption: the entry shows the equation itself
+    text(weight: weight, if it.element.func() == math.equation {
+      math.equation(it.element.body, block: false)
+    } else { it.body() }),
     align(end, text(number-width: "tabular", it.page())),
   )
   // Numbers ("1.2", "Figure 3") stand in the margin column, as the heading

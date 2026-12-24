@@ -235,8 +235,9 @@
 }
 
 /// Shared rules for "content-heavy" documents: tables, code, equations,
-/// footnotes. Used by report and summary.
-#let content-rules(t, body) = {
+/// footnotes. `equations`: "all" | "labelled" (only equations with a
+/// label get a number) | none.
+#let content-rules(t, body, equations: "all") = {
   set table(
     inset: (left: 0pt, right: t.gutter, y: u(t, 0.5)),
     stroke: (x, y) => (
@@ -258,7 +259,15 @@
   show raw.where(block: false): box.with(fill: t.tint, inset: (x: 2pt), outset: (y: 2pt))
 
   // Equations: left-aligned, numbered at the right edge.
-  set math.equation(numbering: "(1)")
+  set math.equation(numbering: if equations == none { none } else { "(1)" })
+  // "labelled": an equation without a label is set again without a number,
+  // and the counter steps back, so the labelled ones count 1, 2, 3.
+  show math.equation.where(block: true): it => {
+    if equations != "labelled" or it.numbering == none { return it }
+    if it.has("label") and it.label != <swiss-unnumbered> { return it }
+    counter(math.equation).update(n => n - 1)
+    [#math.equation(it.body, block: true, numbering: none)<swiss-unnumbered>]
+  }
   show math.equation.where(block: true): set align(start)
   show math.equation.where(block: true): set block(above: line-gap(t, 0.5), below: line-gap(t, 0.5))
   show math.equation: set text(font: t.math)

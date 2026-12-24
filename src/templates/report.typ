@@ -8,7 +8,7 @@
 #import "../grid.typ": span-row-with
 #import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../i18n.typ": str-for, format-date
-#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, ai-tools-table, appendix as _appendix-fn
+#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, abbreviation-list, ai-tools-table, equations-outline, appendix as _appendix-fn
 #import "../band.typ": slots, logo-image
 
 // ---- Title page -----------------------------------------------------------
@@ -104,6 +104,8 @@
 ///   while the document has none)
 /// - code-list: false (default) | true. List of the code with a caption
 ///   (`code(caption: ..)`); left out while the document has none
+/// - equations-list: false (default) | true. List of the equations with a
+///   label; left out while the document has none
 /// - numbering: heading numbering pattern, default "1.1"
 /// - bibliography: none | path("refs.bib") | bibliography(..)
 /// - citation-style: any Typst/CSL style name, default "ieee"
@@ -123,6 +125,8 @@
 ///   slots | content; from the second page unless first: true
 /// - footer: auto (draft note, page number) | none | slots | content
 /// - tokens, accent: design overrides
+/// - equation-numbering: "all" (default) | "labelled" | none.
+///   Which equations get a number: all, only those with a label, or none
 #let report(
   title: none,
   subtitle: none,
@@ -142,6 +146,7 @@
   figures-list: false,
   tables-list: false,
   code-list: false,
+  equations-list: false,
   numbering: "1.1",
   bibliography: none,
   citation-style: "ieee",
@@ -157,10 +162,12 @@
   abbreviations: (:),
   header: auto,
   footer: auto,
+  equation-numbering: "all",
   tokens: (:),
   accent: auto,
   body,
 ) = {
+  one-of("report", "equation-numbering", equation-numbering, ("all", "labelled", none))
   let t = resolve(tokens, accent: accent, logo: logo)
   let logo = t.logo
   let authors-plain = if type(authors) == array {
@@ -168,6 +175,7 @@
   } else { (authors,) }
   one-of("report", "todos", todos, ("hide", "error"))
   one-of("report", "code-list", code-list, (false, true))
+  one-of("report", "equations-list", equations-list, (false, true))
   one-of("report", "footnotes", footnotes, ("page", "margin"))
   one-of("report", "figure-placement", figure-placement, (none, auto, top, bottom))
   set document(
@@ -188,7 +196,7 @@
     if chapter-pagebreak { pagebreak(weak: true) }
     it
   }
-  show: content-rules.with(t)
+  show: content-rules.with(t, equations: equation-numbering)
   show: longform.with(t, (
     hang: hang,
     two-sided: two-sided,
@@ -228,8 +236,9 @@
       outline(title: str-for(t, "listings"), target: figure.where(kind: raw))
     }
   }
+  if equations-list { context equations-outline(t) }
   if abbreviations.len() > 0 { abbreviation-list(t, abbreviations) }
-  if toc or figures-list or tables-list or code-list or abbreviations.len() > 0 { pagebreak(weak: true) }
+  if toc or figures-list or tables-list or code-list or equations-list or abbreviations.len() > 0 { pagebreak(weak: true) }
 
   // ---- Main matter
   body

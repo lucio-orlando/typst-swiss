@@ -30,6 +30,8 @@
 ///   head (client, duration, team, …), three grid columns per fact
 /// - sidebar-fill: none (default) | "tint": a grey field behind the sidebar
 /// - tokens, accent: design overrides
+/// - equation-numbering: "all" (default) | "labelled" | none.
+///   Which equations get a number: all, only those with a label, or none
 /// - aside, aside-side, aside-span, aside-fill, band: (old name) stops the build with the new name
 #let onepager(
   kicker: none,
@@ -46,6 +48,7 @@
   head-fill: none,
   meta: (),
   sidebar-fill: none,
+  equation-numbering: "all",
   tokens: (:),
   accent: auto,
   aside: auto,
@@ -68,10 +71,11 @@
   }
   let filled = head-fill in ("accent", "ink")
   let t = resolve(tokens, accent: accent, logo: logo)
+  one-of("onepager", "equation-numbering", equation-numbering, ("all", "labelled", none))
   let logo = t.logo
   set document(title: if type(title) == str { title } else { none })
   show: base.with(t)
-  show: content-rules.with(t)
+  show: content-rules.with(t, equations: equation-numbering)
   set page(
     header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (first: true), who: "onepager", kind: "header")),
     footer: page-band(t, gap: u(t, 1), spans: (left: 6, right: 2), slots(footer, (:), who: "onepager")),

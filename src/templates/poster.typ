@@ -37,6 +37,8 @@
 ///   colour field, with white text
 /// - numbering: "01" (default) | "1" | none; section numbers, none for plain headings
 /// - tokens, accent: design overrides, applied before scaling
+/// - equation-numbering: "all" (default) | "labelled" | none.
+///   Which equations get a number: all, only those with a label, or none
 /// - affiliation, band: (old name) stops the build with the new name
 #let poster(
   title: none,
@@ -53,12 +55,14 @@
   header: none,
   head-fill: none,
   numbering: "01",
+  equation-numbering: "all",
   tokens: (:),
   accent: auto,
   affiliation: auto,
   band: auto,
   body,
 ) = {
+  one-of("poster", "equation-numbering", equation-numbering, ("all", "labelled", none))
   old-name("poster", "affiliation", affiliation, "`institution`")
   old-name("poster", "band", band, "`head-fill: \"accent\"` (or `\"ink\"`, `none`)")
   one-of("poster", "head-fill", head-fill, (none, "none", "accent", "ink"))
@@ -69,7 +73,7 @@
   let logo = t.logo
   set document(title: if type(title) == str { title } else { none }, author: author-meta(authors))
   show: base.with(t)
-  show: content-rules.with(t)
+  show: content-rules.with(t, equations: equation-numbering)
   set page(flipped: landscape)
 
   if type(columns) != int or columns < 1 or calc.rem(t.columns, columns) != 0 {

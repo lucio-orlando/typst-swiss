@@ -6,7 +6,7 @@
 
 #import "../tokens.typ": resolve, u, leading, line-gap
 #import "../grid.typ": span-row-with, grid-overlay
-#import "../components.typ": old-name, names, author-meta, fill-of, base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": one-of, old-name, names, author-meta, fill-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date
 
@@ -50,6 +50,8 @@
 ///   or footer slot
 /// - show-grid: draw the column and baseline grid (for building layouts)
 /// - tokens, accent: design overrides
+/// - equation-numbering: "all" (default) | "labelled" | none.
+///   Which equations get a number: all, only those with a label, or none
 /// - author, flipped: (old name) stops the build with the new name
 #let swiss(
   title: none,
@@ -67,12 +69,14 @@
   page-numbers: "1 / 1",
   logo: none,
   show-grid: false,
+  equation-numbering: "all",
   tokens: (:),
   accent: auto,
   author: auto,
   flipped: auto,
   body,
 ) = {
+  one-of("swiss", "equation-numbering", equation-numbering, ("all", "labelled", none))
   old-name("swiss", "author", author, "`authors` (a name or a list)")
   old-name("swiss", "flipped", flipped, "`landscape`")
   assert(heading-style in ("rule", "accent", "plain"),
@@ -89,7 +93,7 @@
     author: author-meta(authors),
   )
   show: base.with(t)
-  show: content-rules.with(t)
+  show: content-rules.with(t, equations: equation-numbering)
 
   let show-head = if head == auto { title != none } else { head }
   set page(
