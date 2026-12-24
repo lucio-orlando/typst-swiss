@@ -55,7 +55,7 @@ is empty.
 | `date` | `auto` | `auto` = today, `datetime(..)`, content or `none` |
 | `logo` | `none` | `path(..)` or `image(..)`: on the title page, and as `logo` in a header or footer |
 | `abstract` | `none` | shown on the title page |
-| `keywords` | `()` | list of strings, on the title page and in the PDF metadata |
+| `keywords` | `()` | list of strings, on the title page and in the PDF metadata; one alone may be a string |
 | `meta` | `()` | extra `(label, value)` pairs on the title page (client, project number, …) |
 | `confidential` | `false` | confidentiality mark on the title page |
 | `title-page` | `true` | |
@@ -115,7 +115,7 @@ How they work together: [Status, draft and version](#status-draft-and-version).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `hang` | `4` | width of the margin column in grid columns |
+| `hang` | `4` | width of the margin column in whole grid columns, 0 to 8 |
 | `figure-placement` | `none` | `none` (in the text flow), `auto`, `top` or `bottom` (floating) |
 | `figure-numbering` | `"continuous"` | `"chapter"`: figures, tables and code numbered by chapter, 2.1, 2.2, and A.1 in the appendix; references and lists follow |
 | `footnotes` | `"page"` | `"page"` or `"margin"` (footnotes become sidenotes) |

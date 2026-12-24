@@ -3,9 +3,9 @@
 // All length tokens are multiplied by (short side of the paper / 210mm), so
 // an A1 poster has the proportions of an A4 page, only 2.83× larger.
 
-#import "../tokens.typ": resolve, merge, scale-tokens, theme, u, line-gap
-#import "../grid.typ": span-row-with
-#import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
+#import "../tokens.typ": resolve, merge, scale-tokens, u
+#import "../grid.typ": span-row-with, check-columns
+#import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md, check-flags
 #import "../band.typ": slots, page-band, logo-image
 #import "../i18n.typ": format-date
 
@@ -67,7 +67,8 @@
   old-name("poster", "band", band, "`head-fill: \"accent\"` (or `\"ink\"`, `none`)")
   one-of("poster", "head-fill", head-fill, (none, "none", "accent", "ink"))
   let filled = head-fill in ("accent", "ink")
-  assert(paper in _short-side, message: "poster: paper must be one of " + _short-side.keys().join(", "))
+  one-of("poster", "paper", paper, _short-side.keys())
+  check-flags("poster", (landscape: landscape,))
   let k = _short-side.at(paper) / 210mm
   let t = scale-tokens(resolve(merge(merge(_poster, tokens), (paper: paper)), accent: accent, logo: logo), k)
   let logo = t.logo
@@ -76,9 +77,7 @@
   show: content-rules.with(t, equations: equation-numbering)
   set page(flipped: landscape)
 
-  if type(columns) != int or columns < 1 or calc.rem(t.columns, columns) != 0 {
-    panic("poster: columns must divide " + str(t.columns) + " (1, 2, 3, 4 or 6), got " + repr(columns))
-  }
+  check-columns("poster", columns)
   let span = calc.div-euclid(t.columns, columns)
   // The head's right block: one text column, at most 4 grid columns wide,
   // so a one- or two-column poster keeps event and date beside the title.

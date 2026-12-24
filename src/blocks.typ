@@ -4,7 +4,7 @@
 // typed into a computer, label rows for anything in sequence, the accent
 // colour and bold for emphasis, grey for what is secondary.
 
-#import "tokens.typ": theme, u, pitch, leading, line-gap
+#import "tokens.typ": theme, u, leading, line-gap
 #import "grid.typ": span-width, page-width
 #import "components.typ": one-of, md, label-row-with
 #import "i18n.typ": str-for
@@ -33,7 +33,6 @@
   let marked = _lines(highlight)
   let inner = context {
     let t = theme.get()
-    let size = t.size.small * 1.05
     show raw.line: it => {
       let digits = str(it.count).len()
       let num = if line-numbers {

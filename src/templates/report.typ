@@ -4,11 +4,11 @@
 // and running heads hang out into columns 1..hang — the classic Swiss
 // margin column.
 
-#import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
+#import "../tokens.typ": resolve, u, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, check-flags, as-list
 #import "../i18n.typ": str-for, format-date
-#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn
+#import "../longform.typ": longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn, check-hang
 #import "../band.typ": slots, logo-image
 
 // ---- Title page -----------------------------------------------------------
@@ -105,10 +105,10 @@
 ///   (version:, date:, author:, change:), in a table after the title page
 /// - meta: extra ((label, value), ..) pairs on the title page (client, project, …)
 /// - confidential: print a "Confidential" mark on the title page
-/// - title-page: bool
+/// - title-page: true (default) | false. The title page with logo, title and authors
 /// - toc: table of contents (default true)
 /// - toc-depth: heading levels in the table of contents (default 2)
-/// - figures-list, tables-list: bool (list of figures / tables; left out
+/// - figures-list, tables-list: lists of figures / tables (default false; left out
 ///   while the document has none)
 /// - code-list: false (default) | true. List of the code with a caption
 ///   (`code(caption: ..)`); left out while the document has none
@@ -202,6 +202,11 @@
   body,
 ) = {
   one-of("report", "equation-numbering", equation-numbering, ("all", "labelled", none))
+  check-flags("report", (confidential: confidential, title-page: title-page, toc: toc,
+    figures-list: figures-list, tables-list: tables-list, chapter-pagebreak: chapter-pagebreak,
+    two-sided: two-sided))
+  check-hang("report", hang)
+  let keywords = as-list("report", "keywords", keywords)
   let t = resolve(tokens, accent: accent, logo: logo)
   let t = bind("report", t, binding-offset, two-sided)
   let logo = t.logo

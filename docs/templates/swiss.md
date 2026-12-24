@@ -50,7 +50,7 @@ to 12. Without a title there is no head, and the page starts empty.
 | `authors`, `date` | `none` | shown under the title; `date: auto` is today |
 | `head` | `auto` | `auto` = shown when there is a title, `true`, `false` |
 | `paper`, `landscape` | `auto`, `false` | e.g. `paper: "a5", landscape: true`; `auto` takes the tokens (A4) |
-| `columns` | `1` | text columns; 2, 3, 4 or 6 line up with the grid |
+| `columns` | `1` | text columns: 1, 2, 3, 4 or 6, so they line up with the grid |
 | `numbering` | `none` | heading numbering, e.g. `"1.1"` |
 | `heading-style` | `"rule"` | level-1 headings with a rule above: `"rule"`, `"accent"`, `"plain"` (no rule) |
 | `header` | `none` | `auto` = title and subtitle, or [slots](../header-footer.md); from page 2 |

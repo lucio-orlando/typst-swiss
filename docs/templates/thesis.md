@@ -68,7 +68,7 @@ out while it is empty.
 | `revision-history` | `()` | the versions, oldest first: `((version: "1.0", date: datetime(..), author: "Max Muster", change: [..]), ..)`, as a table at the start of the front matter |
 | `preface`, `management-summary` | `none` | front matter before the abstract, each under its own heading |
 | `abstract`, `abstracts` | `none`, `(:)` | abstract, plus others by language: `(de: [..], fr: [..])` |
-| `keywords` | `()` | list of strings, under the abstract and in the PDF metadata |
+| `keywords` | `()` | list of strings, under the abstract and in the PDF metadata; one alone may be a string |
 | `acknowledgements` | `none` | |
 | `declaration` | `auto` | standard text in the document language, own content or `none` |
 | `declaration-position` | `"back"` | `"back"` or `"front"` |
@@ -114,7 +114,7 @@ Parts and landscape pages: [as in the report](report.md#parts-and-landscape-page
 
 | Setting | Default | What it does |
 |---|---|---|
-| `numbering`, `hang` | `"1.1"`, `4` | |
+| `numbering`, `hang` | `"1.1"`, `4` | `hang`: the margin column in whole grid columns, 0 to 8 |
 | `chapter-style` | `"opening"` | `"opening"` (large number and title) or `"compact"` (new page, rule heading as in `report`) |
 | `two-sided` | `false` | chapters start on odd pages |
 | `binding-offset` | `0pt` | extra inner margin for the binding, e.g. `8mm`, on every page; only with `two-sided: true` |

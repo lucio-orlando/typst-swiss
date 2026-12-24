@@ -38,7 +38,7 @@ figures (columns 1–4) next to the text (5–12), or the text in columns.
 | `date`, `logo` | `none` | top right |
 | `sidebar` | `none` | content beside the text; `none` = no sidebar |
 | `sidebar-side`, `sidebar-columns` | `"left"`, `4` | `"left"` or `"right"`; its width in grid columns |
-| `columns` | `1` | text columns when there is no sidebar |
+| `columns` | `1` | text columns when there is no sidebar: 1, 2, 3, 4 or 6, so they stay on the 12-column grid |
 | `footer` | `none` | the bottom row: `[content]`, or [slots](../header-footer.md) |
 | `head-fill` | `none` | `"accent"` or `"ink"`: the head in white on a colour field |
 | `meta` | `()` | facts row under the head: `(Client: "Muster AG", Duration: "6 months")`, three columns per fact |

@@ -10,9 +10,9 @@
 // has, so `swiss build` (and swiss ui, swiss edit) count them and pass the
 // counts as the input `swiss-pages`; with plain typst, give `pages: n`.
 
-#import "../tokens.typ": resolve, u, leading, line-gap
-#import "../grid.typ": span-row-with, span-width, page-width, page-height
-#import "../components.typ": base, hrule-with, label-row-with, type-size-with, md
+#import "../tokens.typ": resolve, u, leading
+#import "../grid.typ": span-row-with, page-width, page-height
+#import "../components.typ": base, hrule-with, label-row-with, type-size-with, md, pairs-of
 #import "../i18n.typ": str-for
 #import "../band.typ": band, slots, page-band, number
 #import "letter.typ": letter
@@ -25,11 +25,7 @@
   #if listed [#metadata(title) <swiss-dossier-part>]
 ])
 
-#let _pairs(contact) = {
-  if contact == none { () }
-  else if type(contact) == dictionary { contact.pairs() }
-  else { contact.map(c => (c.label, c.value)) }
-}
+#let _pairs(contact) = pairs-of("dossier", "contact", contact)
 
 // Letter sender from the CV data: the address entry (split at its commas),
 // phone numbers and e-mail addresses. Web links stay in the CV: they are
@@ -170,7 +166,7 @@
 /// - recipient: address lines of the letter
 /// - sender: auto (name, address and phone/e-mail/web from data.contact) or a
 ///   letter sender dictionary
-/// - place: auto (the town of the sender address, without postcode) | text
+/// - place: auto (default, the town of the sender address, without postcode) | content
 /// - date, closing, signature, window: as in letter; closing auto gives the
 ///   usual greeting in the document language
 /// - subject: auto ("Application as <position>") or text

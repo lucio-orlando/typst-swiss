@@ -4,9 +4,9 @@
 // up; everything else is built from the building blocks (span-row,
 // label-row, callout, stat, …) in the document itself.
 
-#import "../tokens.typ": resolve, u, leading, line-gap
-#import "../grid.typ": span-row-with, grid-overlay
-#import "../components.typ": one-of, old-name, names, author-meta, fill-of, base, content-rules, hrule-with, type-size-with, md
+#import "../tokens.typ": resolve, u, line-gap
+#import "../grid.typ": span-row-with, grid-overlay, check-columns
+#import "../components.typ": one-of, old-name, names, author-meta, base, content-rules, hrule-with, type-size-with, md, check-flags
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date
 
@@ -36,7 +36,7 @@
 /// - authors: string | content | array of strings (joined with commas)
 /// - date: none (default) | auto (today) | datetime | content
 /// - head: auto (default, shown when there is a title) | true | false
-/// - paper: auto (tokens, A4) | "a5" | "a3" | "us-letter" | any Typst paper
+/// - paper: auto (default, A4 from the tokens) | "a5" | "a3" | "us-letter"; any Typst paper name works
 /// - landscape: turn the page to landscape
 /// - columns: text columns on the grid (2, 3, 4 or 6 line up with it)
 /// - numbering: heading numbering, default none (e.g. "1.1")
@@ -79,12 +79,10 @@
   one-of("swiss", "equation-numbering", equation-numbering, ("all", "labelled", none))
   old-name("swiss", "author", author, "`authors` (a name or a list)")
   old-name("swiss", "flipped", flipped, "`landscape`")
-  assert(heading-style in ("rule", "accent", "plain"),
-    message: "swiss: heading-style must be \"rule\", \"accent\" or \"plain\", not " + repr(heading-style))
-  assert(page-numbers in ("1 / 1", "1", none),
-    message: "swiss: page-numbers must be \"1 / 1\", \"1\" or none, not " + repr(page-numbers))
-  assert(type(columns) == int and columns >= 1,
-    message: "swiss: columns must be a whole number from 1, not " + repr(columns))
+  one-of("swiss", "heading-style", heading-style, ("rule", "accent", "plain"))
+  one-of("swiss", "page-numbers", page-numbers, ("1 / 1", "1", none))
+  check-columns("swiss", columns)
+  check-flags("swiss", (landscape: landscape, show-grid: show-grid))
 
   let t = resolve(tokens, accent: accent, logo: logo)
   if paper != auto { t.insert("paper", paper) }

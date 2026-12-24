@@ -4,9 +4,9 @@
 //   swiss build main.typ                          -> student version
 //   swiss build main.typ --input solutions=true   -> with solutions
 
-#import "../tokens.typ": resolve, theme, u, line-gap
+#import "../tokens.typ": resolve, theme, u
 #import "../grid.typ": span-row-with
-#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, check-flags, as-list
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date, str-for
 
@@ -180,7 +180,7 @@
 /// - date: auto | datetime | content | none
 /// - duration: e.g. "45 min"
 /// - instructions: short note under the head (allowed aids, …)
-/// - fields: name fields to fill in; default name, class, date
+/// - fields: auto (default, name and class) | array of labels | (); name fields to fill in
 /// - points-table: overview of points per exercise on the first page
 /// - grade: add a grade column to the points table
 /// - solutions: auto (from `--input solutions=true`) | true | false
@@ -224,8 +224,9 @@
   show: base.with(t)
   show: content-rules.with(t, equations: equation-numbering)
   _solutions.update(show-solutions)
-  assert(answer-style in ("lines", "squares"),
-    message: "worksheet: answer-style must be \"lines\" or \"squares\"")
+  one-of("worksheet", "answer-style", answer-style, ("lines", "squares"))
+  check-flags("worksheet", (points-table: points-table, grade: grade))
+  one-of("worksheet", "solutions", solutions, (auto, true, false))
   _style.update((numbering: numbering, answers: answer-style))
   set page(
     header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (:), who: "worksheet", kind: "header")),
@@ -252,7 +253,7 @@
   v(u(t, 2))
 
   // Fields to fill in (empty for the solution sheet).
-  let names = if fields == auto { (str-for(t, "name"), str-for(t, "class")) } else { fields }
+  let names = if fields == auto { (str-for(t, "name"), str-for(t, "class")) } else { as-list("worksheet", "fields", fields) }
   if names.len() > 0 {
     grid(
       columns: (auto, 1fr) * names.len(),

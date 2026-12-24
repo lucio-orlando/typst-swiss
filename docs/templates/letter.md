@@ -60,11 +60,11 @@ Dear Ms Beispiel
 | `place`, `date` | `none`, `auto` | gives "Zurich, 14 March 2026" |
 | `references` | `()` | reference line above the subject: `("Your reference": "AB 12", "Our reference": "MM")`; the date joins it |
 | `subject` | `none` | bold |
-| `closing` | `none` | e.g. "Kind regards" |
+| `closing` | `none` | e.g. "Kind regards"; `auto` writes the usual closing of the document language |
 | `signature` | `none` | e.g. `image("signature.png", height: 12mm)` |
 | `signer` | `auto` | name below the closing (default: `sender.name`); a list for several signers side by side, with `signature` as a list too |
-| `enclosures` | `()` | enclosures |
-| `cc` | `()` | who gets a copy, listed after the enclosures |
+| `enclosures` | `()` | enclosures; one alone may be a string |
+| `cc` | `()` | who gets a copy, listed after the enclosures; one alone may be a string |
 
 ### Envelope and paper
 

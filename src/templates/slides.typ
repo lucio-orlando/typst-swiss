@@ -4,9 +4,9 @@
 //   == Slide title   -> new slide with that title
 // Everything between two headings is the content of one slide.
 
-#import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
+#import "../tokens.typ": resolve, merge, theme, u, pitch, line-gap
 #import "../grid.typ": span-row-with, preview-grid, page-width
-#import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
+#import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md, check-flags
 #import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": format-date, str-for
 
@@ -141,7 +141,8 @@
   old-name("slides", "author", author, "`authors` (a name or a list)")
   old-name("slides", "slide-numbers", slide-numbers, "`page-numbers: \"1 / 1\"`, `\"1\"` or `none`")
   one-of("slides", "page-numbers", page-numbers, ("1 / 1", "1", none))
-  assert(aspect in ("16-9", "4-3"), message: "slides: aspect must be \"16-9\" or \"4-3\"")
+  one-of("slides", "aspect", aspect, ("16-9", "4-3"))
+  check-flags("slides", (agenda: agenda, progress: progress))
   let t = resolve(merge(merge(presentation, (paper: "presentation-" + aspect)), tokens), accent: accent, logo: logo)
   let logo = t.logo
   // A header needs room above the slide: a logo is one unit (8 mm) tall.

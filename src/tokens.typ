@@ -64,8 +64,6 @@
   strict: true,
 )
 
-/// Recursively merge `over` into `base`. Nested dictionaries are merged
-/// key by key, every other value replaces the default.
 // The margin as four sides: a length, or x / y / rest (as in Typst's
 // page margin) become left, right, top and bottom; inside / outside count
 // as left / right (a two-sided thesis mirrors them itself).
@@ -91,6 +89,8 @@
   out
 }
 
+/// Recursively merge `over` into `base`. Nested dictionaries are merged
+/// key by key, every other value replaces the default.
 #let merge(base, over) = {
   let out = base
   for (key, value) in over {
@@ -150,11 +150,46 @@
   t
 }
 
+// The kind of value each token takes. Checked even with strict: false: a
+// wrong kind would only fail later, deep inside a template.
+#let _check-kinds(t) = {
+  let kind(key, value, kinds, example) = {
+    if type(value) not in kinds {
+      panic("tokens: " + key + " must be " + example + ", got " + repr(value))
+    }
+  }
+  for key in ("unit", "gutter") { kind(key, t.at(key), (length,), "a length, e.g. 4mm") }
+  kind("columns", t.columns, (int,), "a whole number")
+  kind("cap", t.cap, (int, float), "a number, e.g. 0.727")
+  for key in ("ink", "gray", "rule", "tint", "accent") {
+    kind(key, t.at(key), (color,), "a colour, e.g. rgb(\"#e2001a\")")
+  }
+  for key in ("font", "mono", "math") { kind(key, t.at(key), (str, array), "a font name, e.g. (\"Inter\",)") }
+  for (key, kinds, example, whole) in (
+    ("size", (length,), "a length, e.g. 9pt", "(body: 10pt)"),
+    ("pitch", (int, float), "a number of units, e.g. 1", "(body: 1)"),
+    ("stroke", (length,), "a length, e.g. 0.5pt", "(hair: 0.5pt)"),
+    ("margin", (length,), "a length, e.g. 24mm", "(left: 24mm)"),
+  ) {
+    kind(key, t.at(key), (dictionary,), "a dictionary, e.g. " + whole)
+    for (k, v) in t.at(key) { kind(key + "." + k, v, kinds, example) }
+  }
+  kind("marker", t.marker, (str, content), "text, e.g. \"–\"")
+  kind("lang", t.lang, (str,), "a language code, e.g. \"de\"")
+  kind("region", t.region, (str, type(none)), "none or a country code, e.g. \"ch\"")
+  kind("hyphenate", t.hyphenate, (bool, type(auto)), "true or false")
+  kind("strict", t.strict, (bool,), "true or false")
+}
+
 /// Resolve the `tokens`, `accent` and `logo` arguments of a template.
 #let resolve(tokens, accent: auto, logo: none) = {
+  if type(tokens) != dictionary {
+    panic("tokens must be a dictionary, e.g. tokens: (accent: rgb(\"#007a5e\")), got " + repr(tokens))
+  }
   let t = merge(defaults, tokens)
   if accent != auto { t.insert("accent", accent) }
   if logo != none { t.insert("logo", logo) }
+  _check-kinds(t)
   check-tokens(t)
 }
 

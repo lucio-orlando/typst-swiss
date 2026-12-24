@@ -10,7 +10,7 @@
 
 #import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
 #import "../grid.typ": span-row-with, span-width, page-width
-#import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, hrule-with, label-row-with, type-size-with, md, auto-link
+#import "../components.typ": old-name, one-of, base, hrule-with, label-row-with, type-size-with, md, auto-link, pairs-of
 #import "../band.typ": slots, page-band, number
 
 #import "../i18n.typ": str-for
@@ -152,6 +152,8 @@
 // hand line up with the generated ones.
 #let _split = state("swiss-cv-split", 2)
 
+/// One CV entry: date, title, org and location, text, bullets and tags,
+/// all optional, e.g. `#cv-entry(date: "2021–2024", title: "Engineer")`.
 #let cv-entry(..e) = context cv-entry-with(theme.get(), e.named(), split: _split.get())
 
 // Columns the section titles take when they hang beside the entries.
@@ -212,7 +214,7 @@
 // Contact as a stacked list (sidebar layout).
 #let _contact-stack(t, contact) = {
   if contact == none or contact.len() == 0 { return none }
-  let pairs = if type(contact) == dictionary { contact.pairs() } else { contact.map(c => (c.label, c.value)) }
+  let pairs = pairs-of("cv", "contact", contact)
   set text(hyphenate: false)
   for (k, v) in pairs {
     block(above: 0pt, below: line-gap(t, 0.5), {
@@ -230,7 +232,7 @@
 // list as value gives the lines directly.
 #let _contact-grid(t, contact, total) = {
   if contact == none or contact.len() == 0 { return none }
-  let pairs = if type(contact) == dictionary { contact.pairs() } else { contact.map(c => (c.label, c.value)) }
+  let pairs = pairs-of("cv", "contact", contact)
   let cell-w = span-width(t, 3, total)
   let fits(lines) = lines.all(l => measure(text(size: t.size.body, hyphenate: false, md(l))).width <= cell-w)
   let cells = pairs.map(((k, v)) => {
@@ -261,7 +263,7 @@
 // The accent rule across the top, as every document opens; below it the photo in columns 1–3 and beside
 // it the name (bold) over the role (grey), both large, at the photo's top
 // edge, and the contact ending at its bottom edge.
-#let _header(t, data, photo, split) = {
+#let _header(t, data, photo) = {
   let name = data.at("name", default: "")
   let role = data.at("role", default: none)
   let total = page-width() - t.margin.left - t.margin.right
@@ -293,7 +295,7 @@
 
 // Single-column layout: header across, labels in columns 1–3.
 #let _single(t, data, photo, side-sections, split, profile-size) = {
-  _header(t, data, photo, split)
+  _header(t, data, photo)
   // Weak, so it merges with the space above the first section.
   v(line-gap(t, 1.5), weak: true)
 

@@ -4,11 +4,11 @@
 // chapters opening on a new page, front matter numbered i, ii, …, main
 // matter 1, 2, …, optional two-sided layout for printing.
 
-#import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
+#import "../tokens.typ": resolve, u, leading, line-gap
 #import "../grid.typ": span-row-with
-#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link
+#import "../components.typ": one-of, base, content-rules, hrule-with, type-size-with, md, auto-link, check-flags, as-list
 #import "../i18n.typ": strings, str-for, format-date
-#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn
+#import "../longform.typ": break-start, break-end, break-to, heading-layout, longform, page-margin, running-header, running-footer, header-slots, footer-slots, bind, abbreviation-list, glossary-list, symbols-table, index-list, check-entries, review-state, status-mark, ai-tools-table, revision-table, current-version, equations-outline, mini-toc as _mini-toc, appendix as _appendix-fn, check-hang
 #import "../band.typ": slots, logo-image
 
 // ---- Helpers ----------------------------------------------------------------
@@ -289,6 +289,10 @@
   body,
 ) = {
   one-of("thesis", "equation-numbering", equation-numbering, ("all", "labelled", none))
+  check-flags("thesis", (confidential: confidential, toc: toc, figures-list: figures-list,
+    tables-list: tables-list, two-sided: two-sided))
+  check-hang("thesis", hang)
+  let keywords = as-list("thesis", "keywords", keywords)
   let t = resolve(tokens, accent: accent, logo: logo)
   let t = bind("thesis", t, binding-offset, two-sided)
   let logo = t.logo
@@ -308,8 +312,7 @@
     author: _as-array(authors).map(_name).filter(a => type(a) == str),
   )
   set document(keywords: keywords.filter(k => type(k) == str)) if keywords.len() > 0
-  assert(chapter-style in ("opening", "compact"),
-    message: "thesis: chapter-style must be \"opening\" or \"compact\"")
+  one-of("thesis", "chapter-style", chapter-style, ("opening", "compact"))
   show: base.with(t)
   set page(
     margin: page-margin(t, hang, two-sided),

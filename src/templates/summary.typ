@@ -3,9 +3,9 @@
 // Two (or more) columns that follow the 12-column grid, small type,
 // no title page — just a one-line header strip.
 
-#import "../tokens.typ": resolve, merge, theme, u, pitch, leading, line-gap
-#import "../grid.typ": span-row-with
-#import "../components.typ": one-of, old-name, names, author-meta, fill-of, base, content-rules, hrule-with, md
+#import "../tokens.typ": resolve, merge, u, pitch, leading, line-gap
+#import "../grid.typ": span-row-with, check-columns
+#import "../components.typ": one-of, old-name, names, author-meta, base, content-rules, hrule-with, md, check-flags
 #import "../band.typ": slots, page-band, number
 #import "../i18n.typ": format-date, str-for
 
@@ -76,6 +76,8 @@
   one-of("summary", "equation-numbering", equation-numbering, ("all", "labelled", none))
   old-name("summary", "author", author, "`authors` (a name or a list)")
   old-name("summary", "flipped", flipped, "`landscape`")
+  check-columns("summary", columns)
+  check-flags("summary", (landscape: landscape, column-rule: column-rule, column-break: column-break, toc: toc))
   let t = resolve(merge(compact, tokens), accent: accent, logo: logo)
   set document(
     title: if type(title) == str { title } else { none },

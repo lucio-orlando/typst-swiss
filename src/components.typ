@@ -5,6 +5,31 @@
 #import "grid.typ": span-row-with, preview-grid
 #import "i18n.typ": str-for
 
+// ---- Checks for settings ---------------------------------------------------
+
+/// Stop with a clear message when a choice setting has an unknown value:
+/// `one-of("thesis", "footnotes", footnotes, ("margin", "page"))`.
+#let one-of(who, name, value, allowed) = {
+  if value not in allowed {
+    let names = allowed.map(repr)
+    let list = if names.len() > 1 { names.slice(0, -1).join(", ") + " or " + names.last() } else { names.first() }
+    panic(who + ": " + name + " must be " + list + ", got " + repr(value))
+  }
+}
+
+/// Stop unless each setting is true or false:
+/// `check-flags("report", (toc: toc, two-sided: two-sided))`.
+#let check-flags(who, flags) = for (name, value) in flags { one-of(who, name, value, (true, false)) }
+
+/// A list setting as an array: none gives (), one name or text gives
+/// (it,), an array stays; anything else stops with an example.
+#let as-list(who, name, value) = {
+  if value == none { () }
+  else if type(value) == array { value }
+  else if type(value) in (str, content) { (value,) }
+  else { panic(who + ": " + name + " must be a list, e.g. (\"one\", \"two\"), got " + repr(value)) }
+}
+
 // ---- Typography -----------------------------------------------------------
 
 /// Text in one of the four token sizes, with matching leading.
@@ -19,6 +44,9 @@
   body
 }
 
+/// Text in one of the four token sizes, with matching leading.
+/// - key: "small" | "body" | "large" | "display"
+/// - weight: "regular" (default) | "bold"
 #let type-size(key, weight: "regular", fill: auto, body) = context {
   type-size-with(theme.get(), key, weight: weight, fill: fill, body)
 }
@@ -40,6 +68,7 @@
 /// Full-width horizontal rule.
 ///   strength: "hair" (grey) | "regular" | "heavy", weights from tokens.stroke
 #let hrule-with(t, strength: "regular", color: auto, above: 0pt, below: 0pt) = {
+  one-of("hrule", "strength", strength, ("hair", "regular", "heavy"))
   let (w, c) = if strength == "hair" {
     (t.stroke.hair, t.rule)
   } else if strength == "heavy" {
@@ -51,6 +80,9 @@
   block(above: above, below: below, width: 100%, line(length: 100%, stroke: w + c))
 }
 
+/// Full-width horizontal rule, in a weight from the tokens.
+/// - strength: "regular" (default) | "hair" | "heavy". hair is grey
+/// - above, below: space around the rule
 #let hrule(strength: "regular", color: auto, above: 0pt, below: 0pt) = context {
   hrule-with(theme.get(), strength: strength, color: color, above: above, below: below)
 }
@@ -61,6 +93,7 @@
 /// The label is set bold by default and aligns on the content's first
 /// baseline (both use cap-height top edges).
 #let label-row-with(t, label, body, split: 3, label-style: "bold", gap: auto, breakable: true) = {
+  one-of("label-row", "label-style", label-style, ("bold", "muted", "accent", "plain"))
   let lab = if label-style == "bold" {
     text(weight: "bold", label)
   } else if label-style == "muted" {
@@ -80,6 +113,9 @@
   )
 }
 
+/// Label in the first grid columns, content in the rest, on one baseline.
+/// - split: grid columns of the label (default 3)
+/// - label-style: "bold" (default) | "muted" | "accent" | "plain"
 #let label-row(label, body, split: 3, label-style: "bold", gap: auto) = context {
   label-row-with(theme.get(), label, body, split: split, label-style: label-style, gap: gap)
 }
@@ -107,14 +143,19 @@
   text(fill: t.gray, tags.map(x => [#x]).join(sep))
 }
 
-/// Stop with a clear message when a choice setting has an unknown value:
-/// `one-of("thesis", "footnotes", footnotes, ("margin", "page"))`.
-#let one-of(who, name, value, allowed) = {
-  if value not in allowed {
-    let names = allowed.map(repr)
-    let list = if names.len() > 1 { names.slice(0, -1).join(", ") + " or " + names.last() } else { names.first() }
-    panic(who + ": " + name + " must be " + list + ", got " + repr(value))
+/// Label and value pairs from a dictionary (label: value, ..), a list of
+/// (label:, value:) entries or a list of (label, value) pairs.
+#let pairs-of(who, name, value) = {
+  if value == none { return () }
+  if type(value) == dictionary { return value.pairs() }
+  if type(value) != array {
+    panic(who + ": " + name + " must be (label: value, ..) or a list of (label:, value:), got " + repr(value))
   }
+  value.map(c => {
+    if type(c) == dictionary and "label" in c and "value" in c { (c.label, c.value) }
+    else if type(c) == array and c.len() == 2 { c }
+    else { panic(who + ": each entry of " + name + " needs a label and a value, got " + repr(c)) }
+  })
 }
 
 /// Stop at a setting given under the name it had before 0.4.0, with its

@@ -5,13 +5,12 @@
 // on the outside of each spread (right on odd pages, left on even pages).
 // Heading numbers, captions, sidenotes and running heads use that column.
 
-#import "tokens.typ": theme, u, pitch, leading, line-gap
-#import "grid.typ": span-row-with, span-width, hang-relative, hang-width, page-width, page-height
-#import "components.typ": hrule-with, type-size-with, md, label-row-with
+#import "tokens.typ": theme, u, leading, line-gap
+#import "grid.typ": span-width, hang-relative, hang-width, page-width, page-height
+#import "components.typ": hrule-with, type-size-with, md, label-row-with, one-of
 #import "band.typ": band, on-page, number, chapter
 #import "i18n.typ": str-for, format-date
 #import "blocks.typ": chapter-number
-#import "components.typ": one-of
 
 // Active long-form layout, written by the templates on entry.
 //   hang: columns of the margin column (0 = none)
@@ -72,6 +71,14 @@
   }
   t.margin.left += offset
   t
+}
+
+/// Stop unless the margin column is a whole number of grid columns, 0 to 8:
+/// the text column keeps at least 4 of the 12.
+#let check-hang(who, hang) = {
+  if type(hang) != int or hang < 0 or hang > 8 {
+    panic(who + ": hang is the margin column in whole grid columns, 0 to 8, got " + repr(hang))
+  }
 }
 
 #let page-margin(t, hang, two-sided) = {
@@ -188,6 +195,14 @@
 // Number marker in the text and in the note.
 #let _note-number(t, n) = text(weight: "bold", fill: t.accent, n)
 
+// The number in the text, the note beside it in the margin column: a
+// sidenote, and a footnote with footnotes: "margin".
+#let _margin-footnote(t, body) = context {
+  let n = counter(footnote).display()
+  super(_note-number(t, n))
+  _margin-place(t, [#_note-number(t, n)#h(0.5em)#body], fallback: false)
+}
+
 /// Numbered note in the margin column. Shares its numbering with
 /// footnotes, so mixing both keeps one sequence.
 #let sidenote(body) = context {
@@ -196,20 +211,13 @@
   // counted once, like any other footnote.
   if geometry(t, layout.get()).hang == 0pt { return footnote(body) }
   counter(footnote).step()
-  context {
-    let n = counter(footnote).display()
-    super(_note-number(t, n))
-    _margin-place(t, [#_note-number(t, n)#h(0.5em)#body], fallback: false)
-  }
+  _margin-footnote(t, body)
 }
 
 /// Unnumbered note in the margin column.
 #let margin-note(body) = context _margin-place(theme.get(), body)
 
-/// A to-do note: shown in the margin in draft mode, invisible otherwise.
-/// Every todo leaves a marker, so a hidden one is not forgotten: `swiss
-/// build` reports them, and `todos: "error"` stops the build.
-/// The equations with a label (the ones a reader can be pointed to), for
+// The equations with a label (the ones a reader can be pointed to), for
 /// equations-list: those without a label are not listed.
 #let _labelled-equation(e) = (
   e.numbering != none and e.has("label") and e.label != <swiss-unnumbered>
@@ -223,6 +231,9 @@
   outline(title: str-for(t, "equations"), target: math.equation.where(block: true))
 }
 
+/// A to-do note: shown in the margin in draft mode, invisible otherwise.
+/// Every todo leaves a marker, so a hidden one is not forgotten: `swiss
+/// build` reports them, and `todos: "error"` stops the build.
 #let todo(body) = context {
   let t = theme.get()
   let shown = layout.get().draft
@@ -830,11 +841,7 @@
 
   // Footnotes in the margin column
   show footnote: it => if cfg.footnotes == "margin" and cfg.hang > 0 {
-    context {
-      let n = counter(footnote).display()
-      super(_note-number(t, n))
-      _margin-place(t, [#_note-number(t, n)#h(0.5em)#it.body], fallback: false)
-    }
+    _margin-footnote(t, it.body)
   } else { it }
   show footnote.entry: it => if cfg.footnotes == "margin" and cfg.hang > 0 { none } else { it }
   set footnote.entry(separator: none) if cfg.footnotes == "margin" and cfg.hang > 0

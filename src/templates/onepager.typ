@@ -3,9 +3,9 @@
 // Head (kicker, title, lead), then either a sidebar + main column or the
 // main text in grid-aligned columns, and a footer row.
 
-#import "../tokens.typ": resolve, theme, u, line-gap, leading
-#import "../grid.typ": span-row-with
-#import "../components.typ": old-name, names, author-meta, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
+#import "../tokens.typ": resolve, u, leading
+#import "../grid.typ": span-row-with, check-columns
+#import "../components.typ": old-name, fill-of, one-of, base, content-rules, hrule-with, type-size-with, md
 #import "../band.typ": slots, page-band, logo-image
 #import "../i18n.typ": format-date
 
@@ -69,6 +69,7 @@
   if type(sidebar-columns) != int or sidebar-columns < 2 or sidebar-columns > 6 {
     panic("onepager: sidebar-columns must be 2–6, got " + repr(sidebar-columns))
   }
+  check-columns("onepager", columns)
   let filled = head-fill in ("accent", "ink")
   let t = resolve(tokens, accent: accent, logo: logo)
   one-of("onepager", "equation-numbering", equation-numbering, ("all", "labelled", none))

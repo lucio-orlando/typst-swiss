@@ -43,7 +43,7 @@ columns with numbered sections, footer row for contact and references.
 | `logo` | `none` | top left; also `logo` in a header or footer |
 | `paper` | `"a1"` | `"a3"`, `"a2"`, `"a1"`, `"a0"` |
 | `landscape` | `false` | |
-| `columns` | `3` | 2, 3, 4 or 6 stay on the 12-column grid |
+| `columns` | `3` | 1, 2, 3, 4 or 6, so they stay on the 12-column grid |
 | `footer` | `none` | the bottom row: `[content]` (contact, URL, QR code), or [slots](../header-footer.md) |
 | `head-fill` | `none` | `"accent"` or `"ink"`: the head in white on a colour field |
 | `numbering` | `"01"` | section numbers; `none` for plain headings |

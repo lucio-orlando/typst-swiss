@@ -48,7 +48,7 @@ fields, and answer space. The same source gives the solution sheet:
 | `title`, `subject`, `course` | `none` | |
 | `date`, `duration` | `auto`, `none` | top right |
 | `instructions` | `none` | small note under the head |
-| `fields` | `auto` | fields to fill in; default name and class |
+| `fields` | `auto` | fields to fill in; default name and class; one alone may be a string |
 | `points-table` | `true` | points per exercise, total, empty score row |
 | `grade` | `false` | grade column in the points table |
 | `solutions` | `auto` | `auto` reads `--input solutions=true` |

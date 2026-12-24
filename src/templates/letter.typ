@@ -3,9 +3,9 @@
 // The recipient block snaps to the grid column that lies inside the
 // envelope window: column 7 for a right window, column 1 for a left one.
 
-#import "../tokens.typ": resolve, theme, u, pitch, leading, line-gap
+#import "../tokens.typ": resolve, u, leading, line-gap
 #import "../grid.typ": span-row-with, span-width, page-width
-#import "../components.typ": base, hrule-with, type-size-with, md, auto-link
+#import "../components.typ": base, hrule-with, type-size-with, md, auto-link, one-of, check-flags, as-list, pairs-of
 #import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": str-for, format-date
 
@@ -24,11 +24,7 @@
   else { (value,) }
 }
 
-#let _contact-pairs(contact) = {
-  if contact == none { () }
-  else if type(contact) == dictionary { contact.pairs() }
-  else { contact.map(c => (c.label, c.value)) }
-}
+#let _contact-pairs(contact) = pairs-of("letter", "contact", contact)
 
 // Letterhead: an accent bar over columns 1–3 and the name (or logo).
 #let _letterhead(t, sender, logo) = {
@@ -59,7 +55,7 @@
   }
 }
 
-#let _address(t, win, recipient, return-address) = {
+#let _address(t, recipient, return-address) = {
   set text(hyphenate: false)
   if return-address != none {
     block(below: u(t, 1), text(size: t.size.small, fill: t.gray, return-address))
@@ -71,22 +67,24 @@
 ///
 /// - sender: (name:, address: lines, contact: dict | list of {label, value})
 /// - recipient: lines (array or string with newlines) or content
-/// - place, date: "Zurich", auto (today) | datetime | content
+/// - place: none (default) | content, e.g. "Zurich"
+/// - date: auto (default, today) | datetime | content | none
 /// - subject: bold subject line
-/// - closing: e.g. "Kind regards"
-/// - signature: none | image(..) | content (space above the name)
-/// - signer: name under the closing (defaults to sender.name)
-/// - enclosures: array of strings
+/// - closing: none (default) | auto | content. auto: the usual closing of
+///   the document language; or e.g. "Kind regards"
+/// - signature: none (default) | image(..) | content, or an array of them for
+///   several signers side by side (space above the name)
+/// - signer: auto (default, sender.name) | content; an array of names stands side by side
+/// - enclosures: array of strings (one alone may be a string)
 /// - cc: array of strings: who gets a copy, listed after the enclosures
 /// - references: ((label, value), ..) or (label: value, ..): reference line
 ///   above the subject ("Your reference", "Our reference"); the date joins it
 /// - logo: none | path(..) | image(..). Replaces the name in the letterhead;
 ///   also `logo` in a header or footer slot
-/// - signer, signature: an array for several signers side by side
-/// - window: "right" | "left"
+/// - window: "right" (default) | "left"
 /// - window-geometry: dictionary overriding entries of `windows.at(window)`
 /// - return-address: auto (built from sender) | none | content
-/// - fold-marks: bool
+/// - fold-marks: true (default) | false. Marks on the left edge for folding
 /// - header: auto (follow-up pages: recipient, date and page x/y) | none |
 ///   (left:, middle:, right:, first:) slots | content; from the second page
 ///   (the first has the letterhead)
@@ -121,8 +119,18 @@
 ) = {
   let t = resolve(tokens, accent: accent, logo: logo)
   let logo = t.logo
-  assert(window in windows, message: "letter: window must be \"right\" or \"left\"")
+  one-of("letter", "window", window, windows.keys())
+  check-flags("letter", (fold-marks: fold-marks,))
+  for key in window-geometry.keys() {
+    if key not in windows.right {
+      panic("letter: window-geometry has no " + repr(key) + "; use " + windows.right.keys().map(repr).join(", "))
+    }
+  }
   let win = windows.at(window) + window-geometry
+  let enclosures = as-list("letter", "enclosures", enclosures)
+  let cc = as-list("letter", "cc", cc)
+  // auto: the usual closing of the document language, as in the dossier
+  let closing = if closing == auto { str-for(t, "closing") } else { closing }
   let name = sender.at("name", default: none)
 
   set document(title: if type(subject) in (str, content) { subject } else { none })
@@ -175,7 +183,7 @@
     std.place(top + left,
       dx: col-x(win.column),
       dy: win.top - m.top + u(t, 1),
-      block(width: span-width(t, 6, total), _address(t, win, recipient, ret)),
+      block(width: span-width(t, 6, total), _address(t, recipient, ret)),
     )
     // Move the flow to the reference line.
     v(win.ref - m.top)

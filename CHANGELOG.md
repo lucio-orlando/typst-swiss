@@ -66,6 +66,26 @@ look are marked **Look**.
   build, keeps `_` in link addresses, and refuses unknown arguments. The
   Universe package takes only `.typ` files from `src/`, and its reported
   size now includes the top-level files.
+- Wrong values stop the build with a message that names the setting and
+  says what to write, instead of an error deep inside the library:
+  - tokens of the wrong kind (`accent: "red"`, `unit: 4`, a size without
+    a unit), and `tokens` that is not a dictionary;
+  - `hang` that is not a whole number of grid columns from 0 to 8;
+  - `columns` that does not divide the 12 grid columns, in `swiss`,
+    `summary` and `onepager` too (the poster already checked it);
+  - true/false settings given as text (`two-sided: "yes"`), and
+    `solutions` in the worksheet;
+  - an unknown `strength` of `hrule`, `label-style` of `label-row` or key
+    of the letter's `window-geometry`; a contact entry without a value.
+- A list setting with one entry may be a plain string: `keywords: "grid"`,
+  and in the letter `enclosures: "CV"`, `cc: "Max Muster"`; the worksheet's
+  `fields: "Name"` too. A contact may also be a list of `(label, value)`
+  pairs.
+- `letter(closing: auto)` writes the usual closing of the document
+  language, as the dossier already did.
+- `swiss ui` and `swiss edit` show the right descriptions for the letter's
+  `signer`, `signature`, `place` and `date`, and offer only real values
+  for `paper` in `swiss` and `place` in the dossier.
 
 ## 0.6.0 — 2026-12-24
 

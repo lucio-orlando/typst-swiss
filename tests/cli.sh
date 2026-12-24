@@ -353,6 +353,20 @@ expect_out "slot error names the slots" "use left, middle, right or first"
 bad "footer value"           'letter.with(footer: 3)'
 bad "logo as string"         'slides.with(title: "X", logo: "logo.svg")'
 expect_out "logo error asks for path()" 'path("logo.svg")'
+bad "token of the wrong kind" 'report.with(title: "T", tokens: (accent: "red"))';  expect_out "names the token" "accent must be a colour"
+bad "tokens not a dictionary"  'report.with(title: "T", tokens: "x")'
+bad "a size as a number"       'report.with(title: "T", tokens: (size: (body: 10)))'
+bad "hang off the grid"        'report.with(title: "T", hang: 2.5)';             expect_out "says whole columns" "whole grid columns"
+bad "thesis hang too wide"     'thesis.with(title: "T", hang: 11)'
+bad "two-sided as text"        'report.with(title: "T", two-sided: "yes")'
+bad "swiss columns off grid"   'swiss.with(title: "T", columns: 5)';             expect_out "lists the ones that fit" "1, 2, 3, 4, 6 or 12"
+bad "summary columns off grid" 'summary.with(title: "T", columns: 5)'
+bad "onepager columns off grid" 'onepager.with(title: "T", columns: 5)'
+bad "worksheet solutions text" 'worksheet.with(title: "T", solutions: "true")'
+bad "letter window-geometry"   'letter.with(window-geometry: (lft: 10mm))'
+bad "hrule strength"           'swiss.with(title: "T"); #hrule(strength: "thin")'
+bad "label-row style"          'swiss.with(title: "T"); #label-row(label-style: "grey")[a][b]'
+bad "contact entry"            'letter.with(sender: (name: "X", contact: ((label: "Phone"),)))'
 
 echo "dossier"
 mkdir -p "$TMP/pages/documents/.hidden" "$TMP/cv"

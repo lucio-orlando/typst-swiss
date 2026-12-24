@@ -7,6 +7,16 @@
 
 #import "tokens.typ": theme
 
+/// Stop unless `columns` text columns sit on whole grid columns:
+/// a number that divides 12 (1, 2, 3, 4, 6 or 12).
+#let check-columns(who, columns, total: 12) = {
+  if type(columns) != int or columns < 1 or calc.rem(total, columns) != 0 {
+    let fits = range(1, total + 1).filter(n => calc.rem(total, n) == 0).map(str)
+    panic(who + ": columns must divide the " + str(total) + " grid columns (" + fits.slice(0, -1).join(", ")
+      + " or " + fits.last() + "), got " + repr(columns))
+  }
+}
+
 /// Column track list for a grid with `t.columns` equal columns.
 #let tracks(t) = (1fr,) * t.columns
 
