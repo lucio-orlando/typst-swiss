@@ -147,6 +147,11 @@ printf '#import "%s/lib.typ": *\n#show: report.with(title: "T", title-page: fals
 OUT="$(typst eval --root / --font-path "$REPO/fonts" 'query(heading).map(h => h.location().page())' --in "$TMP/chapters.typ" 2>&1)"; CODE=$?
 check "chapter-pagebreak starts chapters on new pages" '[ "$OUT" = "[1,2]" ]'
 
+# hang: 0 has no margin column: a sidenote is a footnote, counted once.
+printf '#import "%s/lib.typ": *\n#show: report.with(title: "T", title-page: false, toc: false, hang: 0)\n= A\nOne.#sidenote[a] Two.#sidenote[b]\n' "$REPO" > "$TMP/notes.typ"
+OUT="$(typst eval --root / --font-path "$REPO/fonts" 'query(footnote).map(f => counter(footnote).at(f.location()).first())' --in "$TMP/notes.typ" 2>&1)"; CODE=$?
+check "sidenotes without margin count once" '[ "$OUT" = "[1,2]" ]'
+
 # Generated lists are left out while empty: no heading, no page.
 printf '#import "%s/lib.typ": *\n#show: report.with(title: "T", title-page: false, toc: false, index: true, glossary: (:), symbols: ())\n= A\nText\n' "$REPO" > "$TMP/empty.typ"
 OUT="$(typst eval --root / --font-path "$REPO/fonts" 'query(heading).map(h => h.body.text)' --in "$TMP/empty.typ" 2>&1)"; CODE=$?

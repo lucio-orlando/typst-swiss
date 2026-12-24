@@ -168,13 +168,16 @@
 
 /// Numbered note in the margin column. Shares its numbering with
 /// footnotes, so mixing both keeps one sequence.
-#let sidenote(body) = {
+#let sidenote(body) = context {
+  let t = theme.get()
+  // Without a margin column (hang: 0) the note is a footnote: one number,
+  // counted once, like any other footnote.
+  if geometry(t, layout.get()).hang == 0pt { return footnote(body) }
   counter(footnote).step()
   context {
-    let t = theme.get()
     let n = counter(footnote).display()
     super(_note-number(t, n))
-    _margin-place(t, [#_note-number(t, n)#h(0.5em)#body])
+    _margin-place(t, [#_note-number(t, n)#h(0.5em)#body], fallback: false)
   }
 }
 

@@ -9,6 +9,8 @@ look are marked **Look**.
 
 ## Unreleased
 
+- **Look** (report, thesis): with `hang: 0` a sidenote is a plain
+  footnote, with one number; it showed two and counted twice.
 - `part[Title]` in the report and the thesis groups the chapters after
   it: "Part I" and the title on a page of its own, in the style of the
   chapter opening, listed in the contents; chapter numbers run on.
