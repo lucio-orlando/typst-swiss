@@ -15,22 +15,30 @@
 A *vector space* over a field $K$ is a set $V$ with addition and scalar
 multiplication that satisfies the usual axioms. #lorem(25)
 
-#callout(title: "Definition: basis")[
+#definition(title: "Basis")[
   A family $(v_1, dots, v_n)$ is a _basis_ of $V$ if it is linearly
   independent and spans $V$.
-]
+] <basis>
 
 == Linear independence
 
 $ sum_(i=1)^n lambda_i v_i = 0 quad => quad lambda_1 = dots = lambda_n = 0 $
 
-- Every subfamily of an independent family is independent.
-- #lorem(10)
-- #lorem(8)
+#lemma[Every subfamily of an independent family is independent.] <sub>
+
+#proof[A relation $sum lambda_i v_i = 0$ in the subfamily is a relation in
+  the whole family, with the other coefficients 0; so every $lambda_i = 0$.]
+
+#example[The unit vectors $e_1, dots, e_n$ are a basis of $K^n$
+  (@basis): $sum lambda_i e_i = (lambda_1, dots, lambda_n)$ is 0 only
+  when every $lambda_i$ is.]
 
 == Dimension
 
-#lorem(40)
+#theorem(title: "Steinitz")[Any two bases of $V$ have the same number of
+  vectors, the _dimension_ $dim V$.] <steinitz>
+
+#lorem(25)
 
 = Linear maps
 
@@ -39,9 +47,15 @@ $f(lambda x + mu y) = lambda f(x) + mu f(y)$ for all $x, y in V$.
 
 == Kernel and image
 
-$ dim V = dim ker f + dim im f $
+#theorem(title: "Rank–nullity")[For a linear map $f: V -> W$ with $dim V < infinity$,
+  $ dim V = dim ker f + dim im f. $] <rank>
 
-#lorem(35)
+#proof[Extend a basis $(u_1, dots, u_k)$ of $ker f$ to a basis
+  $(u_1, dots, u_k, v_1, dots, v_r)$ of $V$ (@steinitz). The images
+  $f(v_1), dots, f(v_r)$ span $im f$ and are independent by @sub, so
+  $dim im f = r = dim V - k$.]
+
+#lorem(20)
 
 #figure(
   table(
@@ -66,11 +80,15 @@ $ det mat(a, b; c, d) = a d - b c $
 
 = Eigenvalues
 
+#definition[$lambda in K$ is an _eigenvalue_ of $A$ if $A v = lambda v$ for
+  some $v != 0$, an _eigenvector_.]
+
 #callout(title: "Remember")[
-  $lambda$ is an eigenvalue of $A$ if and only if $det(A - lambda I) = 0$.
+  $lambda$ is an eigenvalue of $A$ if and only if $det(A - lambda I) = 0$:
+  by @rank, $A - lambda I$ has a kernel exactly when it is not invertible.
 ]
 
-#lorem(60)
+#lorem(40)
 
 == Diagonalisation
 
@@ -89,6 +107,13 @@ w, v = np.linalg.eig(A)   # eigenvalues, eigenvectors
 
 == Gram-Schmidt
 
-#lorem(60)
+#theorem[Every finite-dimensional inner product space has an orthonormal
+  basis.]
+
+#proof[Apply Gram-Schmidt to any basis: $w_k = v_k - sum_(i<k) chevron.l v_k, e_i chevron.r e_i$,
+  then $e_k = w_k \/ norm(w_k)$; no $w_k$ is 0, as the $v_k$ are
+  independent.]
+
+#lorem(30)
 
 #lorem(90)
