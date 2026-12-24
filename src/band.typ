@@ -52,7 +52,8 @@
 /// The title of the current chapter (the last level-1 heading so far).
 #let chapter = context {
   let pg = here().page()
-  let all = query(heading.where(level: 1)).filter(h => h.outlined)
+  // parts (`part[..]`) group chapters; the running head names the chapter
+  let all = query(heading.where(level: 1)).filter(h => h.outlined and not (h.has("label") and h.label == <swiss-part>))
   let on-page = all.filter(h => h.location().page() == pg)
   let before = all.filter(h => h.location().page() < pg)
   if on-page.len() > 0 { on-page.first().body }

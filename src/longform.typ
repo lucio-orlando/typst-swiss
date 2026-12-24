@@ -294,6 +294,24 @@
 // True between the appendix title and the first heading after it.
 #let _after-part = state("swiss-after-part", false)
 
+#let _part-counter = counter("swiss-part")
+
+/// A part, which groups the chapters after it: `#part[Foundations]`.
+/// It opens a page of its own, in the style of a chapter opening, with
+/// "Part I" above its title; chapters keep their numbers across parts.
+#let part(title) = {
+  if type(title) not in (str, content) {
+    panic("part: give the title as text, e.g. #part[Foundations], got " + repr(type(title)))
+  }
+  _part-counter.step()
+  [#heading(level: 1, numbering: none, outlined: true, title)<swiss-part>]
+}
+
+#let is-part(it) = it.func() == heading and it.has("label") and it.label == <swiss-part>
+
+/// "Part II" (needs context).
+#let part-label(t, loc) = str-for(t, "part") + " " + numbering("I", .._part-counter.at(loc))
+
 /// `style`: "rule" (report: rule + hanging number) or "opening" (thesis:
 /// chapters start on a new page with a large number).
 #let heading-layout(t, it, style: "rule", inline: false, two-sided: false) = {
@@ -310,7 +328,20 @@
     side-row(t, n, title)
   }
 
-  if it.level == 1 and style == "opening" {
+  if it.level == 1 and is-part(it) {
+    // A page of its own: on the right in a two-sided document, the page
+    // behind it left blank. "Part I" stands above the title in every
+    // layout: as a word, it may not fit the margin column.
+    break-to(if two-sided { "odd" })
+    block(above: 0pt, below: 0pt, {
+      v(u(t, 6))
+      full(t, hrule-with(t, strength: "heavy", color: t.accent), below: u(t, 2))
+      block(above: 0pt, below: u(t, 1),
+        type-size-with(t, "display", weight: "bold", fill: t.accent, context part-label(t, here())))
+      block(above: 0pt, below: 0pt, type-size-with(t, "display", weight: "bold", it.body))
+    })
+    break-to(if two-sided { "odd" })
+  } else if it.level == 1 and style == "opening" {
     break-to(if two-sided { "odd" })
     block(above: 0pt, below: u(t, 5), sticky: true, {
       v(u(t, 6))
@@ -368,7 +399,9 @@
   let is-heading = it.element.func() == heading
   let top = is-heading and it.level == 1
   let weight = if top { "bold" } else { "regular" }
-  let num = text(weight: weight, fill: if top { t.accent } else { t.gray }, it.prefix())
+  let part = is-heading and is-part(it.element)
+  let num = text(weight: weight, fill: if top { t.accent } else { t.gray },
+    if part { part-label(t, it.element.location()) } else { it.prefix() })
   let rest = grid(
     columns: (1fr, 3em),
     column-gutter: t.gutter,
@@ -383,7 +416,10 @@
   block(above: if top { u(t, 1.5) } else { line-gap(t, 0) }, below: 0pt,
     link(it.element.location(), context {
       let g = geometry(t, layout.get())
-      if g.hang > 0pt { side-row(t, num, rest) } else {
+      if g.hang > 0pt { side-row(t, num, rest) }
+      // "Part I" is too wide to hang left of the text: it leads the line
+      else if part { grid(columns: (auto, 1fr), column-gutter: t.gutter, num, rest) }
+      else {
         let w = if is-heading { 3em } else { 6em }
         pad(left: -w, grid(columns: (w, 1fr), num, rest))
       }
@@ -438,7 +474,9 @@
     if not on-page(s) { return }
     if blank-page() { return }
     let pg = here().page()
-    if hide-on-chapter and query(heading.where(level: 1)).any(h => h.location().page() == pg) { return }
+    let openings = query(heading.where(level: 1)).filter(h => h.location().page() == pg)
+    if openings.any(is-part) { return }
+    if hide-on-chapter and openings.len() > 0 { return }
     let l = layout.get()
     let g = geometry(t, l)
     // A chapter at the top of the page brings its own rule: the header

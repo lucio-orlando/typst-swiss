@@ -9,6 +9,9 @@ look are marked **Look**.
 
 ## Unreleased
 
+- `part[Title]` in the report and the thesis groups the chapters after
+  it: "Part I" and the title on a page of its own, in the style of the
+  chapter opening, listed in the contents; chapter numbers run on.
 - `mini-toc: true` in the report and the thesis: the sections of each
   numbered chapter, with their pages, under its heading.
 - `chapter-pagebreak: true` in the report starts every chapter on a new

@@ -354,6 +354,20 @@ The glossary works like the abbreviations: a list on the grid after the
 contents, sorted without regard to case and accents, each `term` linked
 to its definition. A `term` that is not in the glossary stops the build.
 
+### Group chapters into parts
+
+```typst
+#part[Foundations]
+= Grid
+= Type
+#part[Application]
+= Colour            // chapter 3: chapter numbers run on
+```
+
+Each part opens a page of its own, in the style of a chapter opening, with
+"Part I" above its title; in a two-sided document on the right, the page
+behind it left blank. The contents list the parts with their chapters.
+
 ### Make an index
 
 ```typst

@@ -26,7 +26,7 @@ with its own inset, such as a callout, the row divides the box's width.
 | `callout(title: .., type: ..)[..]` | box with an accent bar; `type: "note" \| "tip" \| "example"` (regular bar) or `"important" \| "warning"` (heavy bar) adds a bold label in the document language |
 | `stat("48", [label])` | key figure: large accent number with a label |
 | `split(6)[a][b]` | two columns: 6 grid columns, then the rest |
-| `sidenote[..]`, `margin-note[..]`, `todo[..]`, `wide[..]`, `abbr("KEY")` | long-form helpers (`report`, `thesis`) |
+| `sidenote[..]`, `margin-note[..]`, `todo[..]`, `wide[..]`, `abbr("KEY")`, `term("Term")`, `index("Term")`, `part[..]` | long-form helpers (`report`, `thesis`) |
 | `exercise`, `solution`, `blank`, `choice`, `lines(n)`, `squares(h)` | worksheet helpers |
 | `type-size("large")[..]` | text in one of the four token sizes |
 | `muted[..]`, `accent[..]`, `marker()`, `tag-line(("a", "b"))` | small highlights |

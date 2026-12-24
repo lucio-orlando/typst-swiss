@@ -116,6 +116,7 @@ Text#margin-note[An unnumbered note, e.g. a definition.] continues.
 The #abbr("UI") of …              // first use: "User Interface (UI)", then "UI"
 On the #term("Baseline grid") …   // a glossary term, linked to its definition
 #index("Grid")                    // an entry of the index (index: true)
+#part[Foundations]                // Part I, on a page of its own
 
 #wide(figure(image("wide.png"), caption: [Uses the margin column too.]))
 #figure(placement: bottom, ..)    // float a single figure
