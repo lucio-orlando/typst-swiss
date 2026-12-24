@@ -313,8 +313,8 @@
 /// Highlighted box with an accent bar, e.g. for definitions or key facts.
 ///   #callout(title: "Definition")[...]
 ///   #callout(type: "warning", title: "Back up first")[...]
-/// - type: none (default) | "note" | "tip" | "warning" | "important" |
-///   "example". A bold label in the accent colour, in the document
+/// - type: none (default) | "note" | "tip" | "warning" | "important" | "example"
+///   A bold label in the accent colour, in the document
 ///   language; note, tip and example take the regular bar, important and
 ///   warning the heavy one. No icons, no colour per type
 #let callout(title: none, type: none, fill: auto, body) = context {

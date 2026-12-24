@@ -80,8 +80,8 @@
 
 /// Subfigures side by side on the grid columns, under one numbered figure:
 ///   #subfigures(caption: [Two views.], subfigure(..), subfigure(..)) <fig-views>
-/// - columns: auto (default: the columns split evenly) | grid columns per
-///   subfigure, e.g. (5, 3)
+/// - columns: auto (default). The columns split evenly, or the grid columns
+///   of each subfigure, e.g. (5, 3)
 #let subfigures(caption: none, columns: auto, ..cells) = {
   let cells = cells.pos()
   if cells.len() == 0 { panic("subfigures: give at least one subfigure(..)") }
@@ -145,8 +145,8 @@
 /// 1 000,50 in French, 1,000.50 in English; a real minus sign, a narrow
 /// space before the unit.
 ///   #format-number(1234.5, decimals: 2, unit: "CHF")
-/// - decimals: auto (default: as given) | a whole number of decimal places
-/// - unit: none (default) | a unit after the number, e.g. "kg" or "%"
+/// - decimals: auto (default). As given, or a whole number of decimal places
+/// - unit: none (default). A unit after the number, e.g. "kg" or "%"
 #let format-number(value, decimals: auto, unit: none) = context {
   let t = theme.get()
   if type(value) not in (int, float, decimal) {
@@ -185,8 +185,8 @@
 ///   #quote-block(source: [Max Bill])[Good form is …]
 /// - style: "large" (default) | "bold". The quotation in the large size, or
 ///   bold in the body size; never italic
-/// - indent: 1 (default) | grid columns to indent by, from 0
-/// - source: none (default) | who said it, small and grey underneath
+/// - indent: 1 (default). Grid columns to indent by, from 0
+/// - source: none (default). Who said it, small and grey underneath
 #let quote-block(body, source: none, style: "large", indent: 1) = context {
   let t = theme.get()
   one-of("quote-block", "style", style, ("large", "bold"))
@@ -219,7 +219,7 @@
 
 /// Events in order on label rows, the dates bold in the accent colour:
 ///   #timeline(("2019", [Founded in Zurich]), ("2024", [The second office]))
-/// - split: 3 (default) | grid columns for the dates
+/// - split: 3 (default). Grid columns for the dates
 #let timeline(..entries, split: 3) = context {
   let t = theme.get()
   // one block, so the text around it keeps the spacing of a block; the
@@ -232,7 +232,7 @@
 /// Numbered steps on label rows, the numbers bold in the accent colour:
 ///   #steps([Install Typst], ([Set up], [Run `swiss new report`.]))
 /// An entry is content, or (title, content) for a bold title above it.
-/// - split: 1 (default) | grid columns for the numbers
+/// - split: 1 (default). Grid columns for the numbers
 #let steps(..items, split: 1) = context {
   let t = theme.get()
   let rows = ()
@@ -283,7 +283,7 @@
 /// A terminal session: the prompt grey, the commands bold, the output as
 /// it is.
 ///   #terminal("$ swiss new report\nCreated report/main.typ")
-/// - prompt: "$" (default) | the prompt that starts a command line
+/// - prompt: "$" (default). The prompt that starts a command line
 #let terminal(body, prompt: "$") = context {
   let t = theme.get()
   let lines = _mono("terminal", body)
@@ -357,7 +357,7 @@
 /// An API endpoint: the method bold and the path in mono on the tint, an
 /// optional description and parameters underneath.
 ///   #api-endpoint("GET", "/v1/users/{id}", [One user.], params: (("id", [The user id]),))
-/// - params: () (default) | (name, description) pairs, the names in mono
+/// - params: () (default). (name, description) pairs, the names in mono
 #let api-endpoint(method, path, description, params: ()) = context {
   let t = theme.get()
   if type(method) != str or type(path) != str {
@@ -381,7 +381,7 @@
 
 /// A QR code in ink, as wide as whole grid columns:
 ///   #qr-code("https://example.com")
-/// - width: 2 (default) | grid columns, or a length
+/// - width: 2 (default). Grid columns, or a length
 #let qr-code(data, width: 2) = context {
   // imported here: only documents with a QR code need the package
   import "@preview/tiaoma:0.4.0"
