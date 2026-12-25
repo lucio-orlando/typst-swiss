@@ -23,6 +23,7 @@ import re
 import secrets
 import shutil
 import signal
+import socketserver
 import subprocess
 import sys
 import tempfile
@@ -1007,14 +1008,24 @@ def _store(session, name, data):
         target, i = session.resolve("%s-%d%s" % (stem, i, ext)), i + 1
 
 
+class _Server(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+
+    def server_bind(self):
+        # http.server looks up the full host name here (socket.getfqdn), a
+        # reverse DNS lookup that can stall the start for many seconds; this
+        # server answers on 127.0.0.1 only and never needs the name.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def serve(session, repo, port=0, quiet=True):
     token = secrets.token_urlsafe(24)
     handler = type("H", (Handler,), {
         "session": session, "token": token, "repo": repo, "quiet": quiet,
         "ui_dir": os.path.join(repo, "ui"),
     })
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
-    httpd.daemon_threads = True
+    httpd = _Server(("127.0.0.1", port), handler)
     url = "http://127.0.0.1:%d/" % httpd.server_address[1]
     return httpd, url, token
 

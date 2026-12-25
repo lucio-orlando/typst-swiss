@@ -9,6 +9,9 @@ look are marked **Look**.
 
 ## Unreleased
 
+- swiss ui starts without looking up the computer's network name, a
+  lookup that can stall the start for many seconds on a Mac without
+  reverse DNS (as on the CI machines).
 - swiss ui: the preview pages and the PDF build at the same time; a save of
   a 300-page thesis takes 3 seconds instead of 4.5.
 - swiss ui: after an edit the preview loads only the pages that changed (one

@@ -375,6 +375,23 @@ class ApiTest(unittest.TestCase):
             s.close()
 
 
+class ServeTest(unittest.TestCase):
+    def test_starts_without_looking_up_the_host_name(self):
+        # the lookup can hang for seconds on a Mac without reverse DNS
+        def slow(*_):
+            raise AssertionError("socket.getfqdn was called")
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        session = su.Session(LIB, os.path.join(REPO, "fonts"), "swiss", tmp)
+        self.addCleanup(session.close)
+        with unittest.mock.patch("socket.getfqdn", slow):
+            httpd, url, _ = su.serve(session, REPO, 0)
+        self.addCleanup(httpd.server_close)
+        self.assertTrue(httpd.daemon_threads)
+        self.assertEqual(httpd.server_name, "127.0.0.1")
+        self.assertTrue(url.startswith("http://127.0.0.1:"))
+
+
 class RunAllTest(unittest.TestCase):
     """The pages and the PDF build at the same time."""
 

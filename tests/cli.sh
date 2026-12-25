@@ -207,7 +207,8 @@ run ui --bogus;                 expect_fail "ui rejects unknown options"
 run ui nowhere/main.typ;        expect_fail "ui refuses a missing file"
 "$SWISS" ui "$TMP/docs/cv" --no-open > "$TMP/ui.log" 2>&1 < /dev/null &
 UIPID=$!
-for _ in $(seq 1 100); do grep -q "http://" "$TMP/ui.log" && break; sleep 0.1; done
+# a slow CI machine gets time; here it takes a fraction of a second
+for _ in $(seq 1 300); do grep -q "http://" "$TMP/ui.log" && break; sleep 0.1; done
 # Used inside the check '…' conditions, which shellcheck cannot see.
 # shellcheck disable=SC2034
 URL="$(grep -o 'http://[^ ]*' "$TMP/ui.log" | head -n1)"
