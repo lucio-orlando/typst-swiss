@@ -70,6 +70,9 @@ stays on one page; a worksheet can be an exam in two variants.
   `choice(shuffle: false)` keeps an order. Labels in English, German,
   French and Italian. B reorders the exercises only within their part,
   between two headings; headings and text stay where they are.
+- **Look**: a `callout` on a dark fill (`"accent"`, `"ink"`, `"gray"` or a
+  dark palette colour) sets its label, title and text in white; they were
+  black and could not be read.
 - **Look** (worksheet): a heading has four units above it, more than
   between two exercises, so a part stands apart from the exercise before
   it; it sat one unit under that exercise.

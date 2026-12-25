@@ -97,6 +97,9 @@ document stays with the colours of its tokens:
 #callout(fill: none)[…]   // no tint behind the text
 ```
 
+On a dark fill (`"accent"`, `"ink"`, `"gray"`) a callout sets its text
+in white.
+
 The names are `"accent"`, `"ink"`, `"gray"`, `"rule"` and `"tint"`. A
 colour of its own (`rgb("#00ff00")`) stops the build. More than one
 accent breaks the design on purpose: name the colours in a palette and

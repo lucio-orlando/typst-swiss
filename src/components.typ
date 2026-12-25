@@ -447,13 +447,17 @@
 ///   language; note, tip and example take the regular bar, important and
 ///   warning the heavy one. No icons, no colour per type
 /// - fill: auto (default, tint) | none | "accent" | … a colour name of the
-///   tokens or the palette
+///   tokens or the palette; on a dark fill (accent, ink, gray) the text is
+///   white
 #let callout(title: none, type: none, fill: auto, body) = context {
   let t = theme.get()
   one-of("callout", "type", type, (none, "note", "tip", "warning", "important", "example"))
   let fill = if fill in (auto, none) { fill } else { colour-of(t, "callout", "fill", fill) }
   let bar = if type in ("note", "tip", "example") { t.stroke.regular } else { t.stroke.heavy }
-  let label = if type != none { text(weight: "bold", fill: t.accent, str-for(t, "callout-" + type)) }
+  // White text on a dark fill, as on the one-pager's coloured head: black
+  // on accent, ink or a dark palette colour cannot be read.
+  let dark = fill not in (auto, none) and luma(fill).components().first() < 50%
+  let label = if type != none { text(weight: "bold", fill: if dark { white } else { t.accent }, str-for(t, "callout-" + type)) }
   let head = (label, if title != none { text(weight: "bold", title) }).filter(x => x != none)
   block(
     width: 100%,
@@ -463,6 +467,7 @@
     inset: (left: u(t, 1), right: u(t, 1), y: u(t, 1)),
     {
       set par(spacing: leading(t, "body") + u(t, 0.5))
+      set text(fill: white) if dark
       if head.len() > 0 { head.join([ · ]); linebreak() }
       body
     },
