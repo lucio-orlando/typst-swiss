@@ -99,6 +99,9 @@ class LibraryTest(unittest.TestCase):
             self.assertIs(LIB.for_document('#import "@local/%s:%s": *' % (LIB.name, LIB.version)), LIB)
             self.assertIs(LIB.for_document('#import "@local/%s:9.9.9": *' % LIB.name), LIB)  # not installed
             self.assertIs(LIB.for_document('#import "../../lib.typ": *'), LIB)
+            # the examples name the release in a comment and import the repo
+            self.assertIs(LIB.for_document('//   #import "@local/%s:0.0.1": *\n#import "../../lib.typ": *' % LIB.name), LIB)
+            self.assertEqual(LIB.for_document('  #import "@local/%s:0.0.1": *' % LIB.name).version, "0.0.1")
 
     def test_snippets(self):
         self.assertEqual(LIB.funcs["sidenote"].snippet(True), "sidenote[" + se.CURSOR + "]")

@@ -473,7 +473,8 @@ class Library:
         (an older template may take unknown settings without a word). This
         library when the document imports it, no release or one that is not
         installed."""
-        m = re.search(r'#import\s+"@local/%s:([0-9]+\.[0-9]+\.[0-9]+)"' % re.escape(self.name), src)
+        # an import line of its own: not one in a comment ("//   #import ..")
+        m = re.search(r'(?m)^[ \t]*#import\s+"@local/%s:([0-9]+\.[0-9]+\.[0-9]+)"' % re.escape(self.name), src)
         if not m or m.group(1) == self.version:
             return self
         cache = self.__dict__.setdefault("_releases", {})

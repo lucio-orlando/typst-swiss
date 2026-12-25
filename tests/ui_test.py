@@ -388,6 +388,8 @@ class LibraryJsonTest(unittest.TestCase):
             self.assertNotIn(name, blocks)
         self.assertEqual(blocks["statement"]["templates"], ["slides"])
         self.assertEqual(blocks["sidenote"]["templates"], ["report", "thesis"])
+        self.assertEqual(blocks["action"]["templates"], ["minutes"])
+        self.assertEqual(blocks["cv-entry"]["templates"], ["cv", "dossier"])
         self.assertIsNone(blocks["callout"]["templates"])
         # a summary is one whole sentence, the example stands apart
         for b in blocks.values():

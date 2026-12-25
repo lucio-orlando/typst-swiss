@@ -683,6 +683,8 @@ BLOCK_TEMPLATES = {
     "src/longform.typ": ["report", "thesis"],
     "src/templates/slides.typ": ["slides"],
     "src/templates/worksheet.typ": ["worksheet"],
+    "src/templates/minutes.typ": ["minutes"],
+    "src/templates/cv.typ": ["cv", "dossier"],
 }
 
 
