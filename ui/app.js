@@ -1594,10 +1594,10 @@ function moveActive(dir) {
 const KEY_LABELS = {
   name: "Name", role: "Role", photo: "Photo", contact: "Contact", profile: "Profile", "profile-title": "Profile heading",
   sections: "Sections", sidebar: "Sidebar", title: "Title", text: "Text", entries: "Entries", date: "Date", label: "Label",
-  org: "Organisation", location: "Location", bullets: "Bullet points", tags: "Tags",
+  org: "Organisation", location: "Location", bullets: "Bullet points", tags: "Tags", level: "Level",
 };
 const keyLabel = (k) => KEY_LABELS[k] || String(k);
-const ENTRY_ORDER = ["date", "label", "title", "org", "location", "text", "bullets", "tags"];
+const ENTRY_ORDER = ["date", "label", "title", "org", "location", "level", "text", "bullets", "tags"];
 
 function dataChanged() {
   S.dataDirty = true;
@@ -1801,13 +1801,21 @@ function entryCard(list, en, i, rerender) {
   for (const k of Object.keys(en).sort((a, b) => rank(a) - rank(b))) {
     if (k === "bullets" && Array.isArray(en[k])) body.append(bulletsRow(en, rerender, refresh));
     else if (k === "tags" && Array.isArray(en[k])) body.append(tagsRow(en, rerender));
+    else if (k === "level") body.append(levelRow(en, rerender, refresh));
     else if (en[k] !== null && typeof en[k] === "object") body.append(genericBlock(en, k, en[k], rerender));
     else body.append(kvRow(en, k, rerender, { long: k === "text", onInput: refresh }));
   }
   const missing = ENTRY_ORDER.filter((k) => !(k in en) && !(k === "label" && "date" in en) && !(k === "date" && "label" in en));
-  body.append(addFieldRow(en, missing, rerender, (k) => (k === "bullets" ? [""] : k === "tags" ? [] : ""), false));
+  body.append(addFieldRow(en, missing, rerender, (k) => (k === "bullets" ? [""] : k === "tags" ? [] : k === "level" ? 3 : ""), false));
   card.append(body);
   return card;
+}
+
+// A skill level: five buttons that write a whole number, as the CV wants it.
+function levelRow(en, rerender, refresh) {
+  const seg = segmented(["1", "2", "3", "4", "5"], String(en.level), (v) => { en.level = Number(v); refresh(); dataChanged(); }, (v) => v);
+  return el("div.kv", {}, el("div.k", {}, "Level", el("span.k-doc", { text: "1 to 5; shown as squares with skills-style \"squares\"" })), seg,
+    delBtn("Remove the level", () => { delete en.level; dataChanged(); rerender(); }));
 }
 
 function bulletsRow(en, rerender, refresh) {

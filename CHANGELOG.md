@@ -9,6 +9,8 @@ look are marked **Look**.
 
 ## Unreleased
 
+- swiss ui: the CV data form sets a skill `level` with five buttons, 1 to
+  5, shown as squares with `skills-style: "squares"`.
 - swiss ui: every block of the insert menu inserts a call that builds as it
   is, from the `Example:` line of its doc comment, and shows that call
   under its name and summary; blocks of one template (sidenote, exercise,

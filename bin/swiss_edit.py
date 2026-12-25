@@ -499,6 +499,7 @@ YAML_ENTRY = [
     ("title", "Bold line: position, degree, …"),
     ("org", "Grey line: company, school, …"),
     ("location", "Joined to org with a comma"),
+    ("level", "Skill level, a whole number from 1 to 5 (squares with skills-style: \"squares\")"),
     ("text", "Paragraph"),
     ("bullets", "List of points"),
     ("tags", "Short tags, joined with ·"),

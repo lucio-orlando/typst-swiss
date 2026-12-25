@@ -471,6 +471,16 @@ class BuildsTest(unittest.TestCase):
         self.assertGreater(len(jobs), 150)
         self.assertEqual(self.run_all(jobs), [])
 
+    def test_a_skill_level_from_the_form_builds(self):
+        d, src = self.starter("cv")
+        data = su.yaml_dump({"name": "Max Muster", "sections": [{"title": "Languages", "entries": [
+            {"label": "German", "level": 5, "text": "Native"}, {"label": "French", "level": 3}]}]})
+        self.assertIn("level: 5", data)
+        with open(os.path.join(d, "data.yaml"), "w", encoding="utf-8") as f:
+            f.write(data)
+        src = su.set_arg(src, TEMPLATES, "skills-style", '"squares"')
+        self.assertEqual(self.run_all([(d, "levels", src)]), [])
+
 
 if __name__ == "__main__":
     unittest.main()
