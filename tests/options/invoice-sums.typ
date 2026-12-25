@@ -61,5 +61,17 @@
 #let zero = invoice-totals(items((description: "a", price: 20, vat: 0), (description: "b", price: 10)))
 #assert.eq(zero.groups.map(g => g.vat), (d("0"), d("0.81")))
 
+// An amount discount with a rate whose items are free: the largest rate
+// takes the remainder, no rate goes below 0.
+#let free = invoice-totals(items(
+  (description: "a", price: 10, vat: 2.6), (description: "b", price: 10, vat: 3.8),
+  (description: "c", price: 10, vat: 0), (description: "d", price: 0)), discount: 10)
+#assert(free.groups.all(g => g.base >= d("0")))
+#assert.eq(free.groups.map(g => g.base).sum(), d("20"))
+#assert.eq(free.discount, d("10"))
+
+// The step as a decimal, as the rates are.
+#assert.eq(invoice-totals(items((description: "x", price: "10.02")), rounding: d("0.05")).total, d("10.85"))
+
 #show: swiss.with(title: "Invoice sums")
 All invoice sums are right.

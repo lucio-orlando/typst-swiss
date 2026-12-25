@@ -139,15 +139,9 @@
   else { (",", ".") }
 }
 
-/// A number with the separators of the document's region and language:
-/// 1’000.50 in Switzerland (`tokens: (region: "ch")`), 1.000,50 in German,
-/// 1 000,50 in French, 1,000.50 in English; a real minus sign, a narrow
-/// space before the unit.
-///   #format-number(1234.5, decimals: 2, unit: "CHF")
-/// - decimals: auto (default). As given, or a whole number of decimal places
-/// - unit: none (default). A unit after the number, e.g. "kg" or "%"
-#let format-number(value, decimals: auto, unit: none) = context {
-  let t = theme.get()
+/// format-number with the tokens given (for templates); a string when
+/// there is no unit.
+#let format-number-with(t, value, decimals: auto, unit: none) = {
   if type(value) not in (int, float, decimal) {
     panic("format-number: the value must be a number, got " + repr(value))
   }
@@ -174,6 +168,15 @@
   else if unit == "%" and t.lang == "en" { out + "%" }
   else [#out#"\u{202F}"#unit]
 }
+
+/// A number with the separators of the document's region and language:
+/// 1’000.50 in Switzerland (`tokens: (region: "ch")`), 1.000,50 in German,
+/// 1 000,50 in French, 1,000.50 in English; a real minus sign, a narrow
+/// space before the unit.
+///   #format-number(1234.5, decimals: 2, unit: "CHF")
+/// - decimals: auto (default). As given, or a whole number of decimal places
+/// - unit: none (default). A unit after the number, e.g. "kg" or "%"
+#let format-number(value, decimals: auto, unit: none) = context format-number-with(theme.get(), value, decimals: decimals, unit: unit)
 
 // ---- Text blocks ----------------------------------------------------------
 

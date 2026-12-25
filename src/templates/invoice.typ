@@ -8,10 +8,10 @@
 // the rounding step (5 Rappen for CHF).
 
 #import "../tokens.typ": resolve, u, leading, line-gap
-#import "../grid.typ": span-width, page-width
+#import "../grid.typ": span-width
 #import "../components.typ": one-of, md, content-rules, pairs-of
 #import "../i18n.typ": str-for, format-date
-#import "../blocks.typ": _separators
+#import "../blocks.typ": format-number-with
 #import "letter.typ": letter
 #import "../qr-bill.typ" as qr
 
@@ -35,33 +35,33 @@
 // To a multiple of `step` (0.05: 5 Rappen), half away from zero.
 #let _round-to(v, step) = calc.round(v / step) * step
 
-// The digits of a decimal, without a sign: ("1234", "5").
-#let _digits(v) = {
-  let s = str(calc.abs(v)).replace("\u{2212}", "").replace("-", "")
-  if s.contains(".") { s.split(".") } else { (s, "") }
+// A decimal without trailing zeros: 2.50 → 2.5, 3.0 → 3.
+#let _trim(v) = {
+  let s = str(v).replace("\u{2212}", "-")
+  if s.contains(".") { s = s.trim("0", at: end).trim(".", at: end) }
+  decimal(s)
 }
 
-// A number with the separators of the document: 1’234.50 in Switzerland.
-// `decimals`: auto keeps the digits it has (a quantity, a rate).
-#let _number(t, v, decimals: auto) = {
-  let (group, point) = _separators(t)
-  let (whole, frac) = _digits(if decimals == auto { v } else { calc.round(v, digits: decimals) })
-  if decimals != auto { frac = (frac + "0" * decimals).slice(0, decimals) }
-  else { frac = frac.trim("0", at: end) }
-  let digits = whole.clusters()
-  let parts = ()
-  while digits.len() > 3 {
-    parts.insert(0, digits.slice(-3).join())
-    digits = digits.slice(0, -3)
-  }
-  parts.insert(0, digits.join())
-  (if v < 0 { "\u{2212}" } else { "" }) + parts.join(group) + if frac != "" { point + frac } else { "" }
+// The decimal places a decimal needs: 0.125 → 3.
+#let _places(v) = {
+  let s = str(_trim(v))
+  if s.contains(".") { s.split(".").last().len() } else { 0 }
 }
+
+// A number with the separators of the document: 1’234.50 in Switzerland;
+// `decimals`: auto keeps the digits it needs (a quantity, a rate).
+#let _number(t, v, decimals: auto) = format-number-with(t, if decimals == auto { _trim(v) } else { v }, decimals: decimals)
 
 #let _money(t, v) = _number(t, v, decimals: 2)
 
+// A unit price: two decimals, more when it has them (0.125).
+#let _price(t, v) = _number(t, v, decimals: calc.max(2, _places(v)))
+
 // A VAT rate or a discount in per cent: "8.1 %", in English "8.1%".
-#let _percent(t, v) = _number(t, v) + if t.lang == "en" { "%" } else { "\u{202F}%" }
+#let _percent(t, v) = format-number-with(t, _trim(v), unit: "%")
+
+// A share as a decimal per cent: 5% → 5, 33.3% → 33.3.
+#let _share(r) = decimal(str(calc.round(float(r) * 100, digits: 6)))
 
 // ---- Items and sums -------------------------------------------------------------
 
@@ -120,6 +120,8 @@
 /// - discount: none | ratio (5%) | amount (50)
 /// - prices: "net" (default; VAT is added) | "gross" (VAT is included)
 /// - rounding: the step of the total, e.g. 0.05 or 0.01
+/// An amount discount is split in proportion to the rates; the largest
+/// takes what rounding leaves.
 #let invoice-totals(items, discount: none, prices: "net", rounding: 0.05, who: "invoice") = {
   one-of(who, "prices", prices, ("net", "gross"))
   let step = _dec(who, "rounding", rounding)
@@ -134,7 +136,7 @@
   // proportion to the rates, the last one taking what rounding leaves.
   let cut = if discount == none { sums.map(_ => decimal(0)) }
   else if type(discount) == ratio {
-    let p = decimal(str(calc.round(float(discount) * 100, digits: 6)))
+    let p = _share(discount)
     if p < decimal(0) or p > decimal(100) {
       panic(who + ": discount must be from 0% to 100%, got " + repr(discount))
     }
@@ -145,8 +147,11 @@
       panic(who + ": discount must be from 0 to the subtotal " + str(subtotal) + ", got " + str(d))
     }
     if subtotal == decimal(0) { sums.map(_ => decimal(0)) } else {
-      let parts = sums.slice(0, -1).map(s => _cents(d * s / subtotal))
-      parts + (d - parts.sum(default: decimal(0)),)
+      // the largest rate takes the remainder, so no rate goes below 0
+      let largest = sums.position(s => s == calc.max(..sums))
+      let parts = sums.map(s => _cents(d * s / subtotal))
+      parts.at(largest) += d - parts.sum(default: decimal(0))
+      parts
     }
   }
 
@@ -222,19 +227,17 @@
   }
   let b = qr.bill(who, iban: spec.at("iban", default: none), creditor: creditor, debtor: debtor,
     amount: amount, currency: currency, reference: spec.at("reference", default: auto),
-    number: if type(number) in (str, int) { str(number) }, message: message)
-  let lang = if t.lang in ("en", "de", "fr", "it") { t.lang } else { "en" }
-  // At the bottom edge of the page, 105 mm high, the note to cut along the
-  // line above it; a float, so it moves to a new page when the text
-  // leaves no room for it.
-  let height = 105mm - t.margin.bottom
+    number: number, message: message)
+  // At the bottom edge of the page, the note to cut along the line above
+  // it; a float, so it moves to a new page when the text leaves no room.
+  let height = qr.payment-part-height - t.margin.bottom
   place(bottom + left, float: true, clearance: u(t, 2), block(width: 100%, height: height, {
     [#metadata(b)<swiss-payment-part>]
     if lines {
-      place(top + left, dy: -u(t, 1), text(size: t.size.small, fill: t.gray, qr._labels.at(lang).separate))
+      place(top + left, dy: -u(t, 1), text(size: t.size.small, fill: t.gray, qr.labels(t.lang).separate))
     }
     place(bottom + left, dx: -t.margin.left, dy: t.margin.bottom,
-      qr.payment-part(b, lang: lang, font: font, lines: lines))
+      qr.payment-part(b, lang: t.lang, font: font, lines: lines))
   }))
 }
 
@@ -264,7 +267,7 @@
       str(k + 1),
       md(i.description),
       [#_number(t, i.quantity)#if i.unit != none [#"\u{202F}"#md(i.unit)]],
-      _money(t, i.price),
+      _price(t, i.price),
       ..if with-vat { (if i.vat == none { [–] } else { _percent(t, i.vat) },) },
       _money(t, i.amount),
     )).flatten(),
@@ -286,14 +289,15 @@
   if discount != none {
     lines.push(row(str-for(t, "subtotal"), _money(t, sums.subtotal)))
     let what = if type(discount) == ratio {
-      [#str-for(t, "discount") #_percent(t, decimal(str(calc.round(float(discount) * 100, digits: 6))))]
+      [#str-for(t, "discount") #_percent(t, _share(discount))]
     } else { str-for(t, "discount") }
     lines.push(row(what, _money(t, -sums.discount)))
   }
   if has-vat and prices == "net" {
     lines.push(row(str-for(t, "net-total"), _money(t, sums.net)))
   }
-  let vat-lines = sums.groups.filter(g => g.rate != none and g.rate > decimal(0)).map(g => (
+  // only rates with something to tax: a free item adds no VAT line
+  let vat-lines = sums.groups.filter(g => g.rate != none and g.rate > decimal(0) and g.base != decimal(0)).map(g => (
     [#if prices == "net" { str-for(t, "vat") } else { str-for(t, "vat-included") } #_percent(t, g.rate) #str-for(t, "vat-on") #_money(t, g.base)],
     _money(t, g.vat),
   ))
@@ -323,11 +327,11 @@
 /// - sender: (name:, address: lines, contact: dict | list, vat-number:)
 ///   as for the letter; vat-number joins the reference line
 /// - recipient: lines (array or string with newlines) or content
-/// - number: none (default) | content. The invoice number, in the
-///   subject and the reference line
+/// - number: none (default) | text | int. The invoice number, in the
+///   subject, the reference line and the QR-bill
 /// - date: auto (default, today) | datetime | content
-/// - due: 30 (default) | days after the date | datetime | none. The date to
-///   pay by, in the reference line
+/// - due: 30 (default) | int, days after the date | datetime | content |
+///   none. The date to pay by, in the reference line
 /// - place: none (default) | content, before the date
 /// - subject: auto (default, "Invoice" and the number) | content
 /// - references: () (default). More ((label, value), ..) or (label: value, ..)
@@ -381,7 +385,10 @@
 ) = {
   one-of("invoice", "currency", currency, ("CHF", "EUR"))
   one-of("invoice", "prices", prices, ("net", "gross"))
-  one-of("invoice", "rounding", rounding, (auto, 0.05, 0.01))
+  let rounding = if rounding == auto { auto } else { _dec("invoice", "rounding", rounding) }
+  if rounding not in (auto, decimal("0.05"), decimal("0.01")) {
+    panic("invoice: rounding must be auto, 0.05 or 0.01, got " + str(rounding))
+  }
   if discount != none and type(discount) not in (ratio, int, float, decimal, str) {
     panic("invoice: discount must be none, a share such as 5% or an amount such as 50, got " + repr(discount))
   }
@@ -391,7 +398,7 @@
   let vat-rate = if vat-rate == none { none } else { _dec("invoice", "vat-rate", vat-rate) }
   let rows = invoice-items(items, vat-rate: vat-rate)
   if rows.len() == 0 { panic("invoice: items is empty; add at least one (description:, price:)") }
-  let step = if rounding == auto { if currency == "CHF" { 0.05 } else { 0.01 } } else { rounding }
+  let step = if rounding == auto { if currency == "CHF" { decimal("0.05") } else { decimal("0.01") } } else { rounding }
   let sums = invoice-totals(rows, discount: discount, prices: prices, rounding: step)
 
   // The date to pay by: a number of days after the invoice date.
@@ -409,7 +416,7 @@
   let refs = if type(references) == dictionary { references.pairs() } else { references }
   let lead = ()
   if number != none { lead.push((str-for(t, "invoice-number"), number)) }
-  let tail = if pay-by != none { ((str-for(t, "payable-by"), format-date(t, pay-by)),) } else { () }
+  let tail = if pay-by != none { ((str-for(t, "due-date"), format-date(t, pay-by)),) } else { () }
   // The VAT number joins the sender's contact details, beside the window.
   let letter-sender = sender
   let vat-number = letter-sender.remove("vat-number", default: none)

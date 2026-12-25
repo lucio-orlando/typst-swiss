@@ -372,6 +372,10 @@ bad "qr-bill debtor content" 'invoice.with(sender: (name: "S", address: ("Weg 1"
 bad "qr-bill town"           'invoice.with(sender: (name: "S", address: ("Weg 1", "Zug")), recipient: ("R",), items: ((description: "a", price: 10),), qr-bill: (iban: "CH58 0079 1123 0008 8901 2", debtor: none))'
 bad "qr-bill zero"           'invoice.with(sender: (name: "S", address: ("Weg 1", "8000 Zug")), recipient: ("R", "Gasse 2", "3000 Bern"), number: "1", items: ((description: "a", price: 10),), discount: 100%, qr-bill: (iban: "CH58 0079 1123 0008 8901 2"))'
 bad "qr-bill not dict"       'invoice.with(sender: (name: "S", address: ("Weg 1", "8000 Zug")), recipient: ("R", "Gasse 2", "3000 Bern"), number: "1", items: ((description: "a", price: 10),), qr-bill: "CH58 0079 1123 0008 8901 2")'
+bad "qr-bill number letters" 'invoice.with(sender: (name: "S", address: ("Weg 1", "8000 Zug")), recipient: ("R", "Gasse 2", "3000 Bern"), number: "A-1", items: ((description: "a", price: 10),), qr-bill: (iban: "CH44 3199 9123 0008 8901 2"))'; expect_out "names the letters" '"A-1" has letters'
+bad "qr-bill reference int"  'invoice.with(sender: (name: "S", address: ("Weg 1", "8000 Zug")), recipient: ("R", "Gasse 2", "3000 Bern"), items: ((description: "a", price: 10),), qr-bill: (iban: "CH44 3199 9123 0008 8901 2", reference: 210000000003139471430009017))'; expect_out "asks for quotes" "text in quotes"
+bad "qr-bill soft hyphen"    'invoice.with(sender: (name: "S", address: ("Weg 1", "8000 Zug")), recipient: ("R\u{AD}X", "Gasse 2", "3000 Bern"), items: ((description: "a", price: 10),), qr-bill: (iban: "CH58 0079 1123 0008 8901 2"))'
+bad "qr-bill no country"     'invoice.with(sender: (name: "S", address: ("Weg 1", "8000 Zug")), recipient: ("R", "Gasse 2", "10115 Berlin"), items: ((description: "a", price: 10),), qr-bill: (iban: "CH58 0079 1123 0008 8901 2"))'; expect_out "suggests the prefix" "DE-10115"
 
 # The old setting names went in 0.4.0: each one stops the build and names
 # the new setting.

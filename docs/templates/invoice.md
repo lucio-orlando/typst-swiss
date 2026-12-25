@@ -52,7 +52,7 @@ payment part with receipt fills the bottom of the last page.
 |---|---|---|
 | `sender` | `(:)` | as for the [letter](letter.md#settings): `(name:, address:, contact:)`, plus `vat-number`, which joins the contact details |
 | `recipient` | `()` | lines as a list, a string with `\n` or content |
-| `number` | `none` | the invoice number, in the subject and the reference line |
+| `number` | `none` | the invoice number, text or a whole number, e.g. `"2027-014"`; in the subject, the reference line and the QR-bill |
 | `date` | `auto` | the invoice date; `auto` is today |
 | `due` | `30` | the date to pay by: a number of days after `date` (which must then be a `datetime`), a `datetime`, text, or `none` |
 | `place` | `none` | before the date: "Zurich, 12 February 2027" |
@@ -78,8 +78,8 @@ Each item is `(description:, quantity:, unit:, price:, vat:)`:
 | `description` | | what was done or delivered; text or content |
 | `quantity` | `1` | a number, e.g. `18` or `2.5` |
 | `unit` | `none` | after the quantity, e.g. `"h"` or `"pcs"` |
-| `price` | | the price of one unit, e.g. `140`, `86.40` or `"1680.00"` |
-| `vat` | `vat-rate` | the VAT rate of this item, e.g. `2.6`; `0` for an item without VAT |
+| `price` | | the price of one unit, e.g. `140`, `86.40` or `"1680.00"`; shown with two decimals, or more when it has them (`0.125`) |
+| `vat` | `vat-rate` | the VAT rate of this item, e.g. `2.6`; `0` for an item at 0 %, `none` for one outside VAT (shown as "–") |
 
 When the items have more than one rate, a VAT column says which item has
 which.
@@ -134,7 +134,7 @@ nothing changes ([the design](../design.md)).
 | Key | Default | What it does |
 |---|---|---|
 | `iban` | | the account, an IBAN or QR-IBAN of Switzerland or Liechtenstein, with or without spaces |
-| `reference` | `auto` | with a QR-IBAN: a QR reference (27 digits); `auto` makes one from the digits of the invoice number. With an IBAN: a Creditor Reference (`"RF.."`), or `auto`/`none` for none |
+| `reference` | `auto` | with a QR-IBAN: a QR reference (27 digits); `auto` makes one from the digits of the invoice number, which may then hold only digits, spaces, `-`, `.` and `/` (letters would let two numbers give the same reference). With an IBAN: a Creditor Reference (`"RF.."`), or `auto`/`none` for none |
 | `message` | `auto` | the "Additional information", at most 140 characters; `auto` is "Invoice" and the number, `none` leaves it out |
 | `amount` | `auto` | `auto` is the total of the invoice; `none` leaves a field for the payer to fill in |
 | `creditor` | `auto` | who is paid: `auto` reads it from `sender` (name, then the address lines); or `(name:, street:, building:, postcode:, town:, country:)` |
@@ -143,9 +143,14 @@ nothing changes ([the design](../design.md)).
 | `lines` | `true` | `false`: no lines to cut along |
 
 An address read from lines needs the postcode and town on the last line,
-such as `"8005 Zurich"` or `"LI-9490 Vaduz"`; when the lines say it
-otherwise (a country on a line of its own), give the dictionary. The
-country is `"CH"` unless the last line starts with another code.
+such as `"8005 Zurich"`, `"9490 Vaduz"` or `"DE-79539 Lörrach"`; the
+street and number on the line before, the name on the first. Lines in
+between, such as a contact person, are left out of the code. Four digits
+are Switzerland, or Liechtenstein for 9485 to 9498; other countries need
+their code before the postcode, as ISO (`DE-`, `AT-`) or the old letters
+(`D-`, `A-`, `F-`, `I-`, `FL-`), which become the ISO code. When the lines
+say it otherwise (a country on a line of its own, a PO box), give the
+dictionary.
 
 **What is checked.** The build stops with a message when:
 

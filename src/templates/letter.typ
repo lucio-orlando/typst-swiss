@@ -8,6 +8,7 @@
 #import "../components.typ": base, hrule-with, type-size-with, md, auto-link, one-of, check-flags, as-list, pairs-of
 #import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": str-for, format-date
+#import "../qr-bill.typ": payment-part-height
 
 // Window geometry measured from the top-left paper corner (KOMA-Script
 // SN.lco / SNleft.lco). `top` is the top edge of the window area,
@@ -27,11 +28,14 @@
 #let _contact-pairs(contact) = pairs-of("letter", "contact", contact)
 
 // Whether the current page holds a payment part (<swiss-payment-part>,
-// 105 mm high at the bottom edge) that reaches above `y`. In context.
-#let _reserved(y) = {
+// at the bottom edge). In context.
+#let _has-payment-part() = {
   let pg = here().page()
-  query(<swiss-payment-part>).any(m => m.location().page() == pg) and y >= page-height() - 105mm
+  query(<swiss-payment-part>).any(m => m.location().page() == pg)
 }
+
+// Whether height `y` of the current page lies in its payment part.
+#let _in-payment-part(y) = _has-payment-part() and y >= page-height() - payment-part-height
 
 // Letterhead: an accent bar over columns 1–3 and the name (or logo).
 #let _letterhead(t, sender, logo) = {
@@ -159,14 +163,14 @@
     ), who: "letter", kind: "header", keep: "right")),
     // Nothing may be printed on a payment part (the invoice's QR-bill):
     // no footer on its page, no fold mark inside it.
-    footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), when: () => not _reserved(page-height() - 105mm), slots(footer, (
+    footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), when: () => not _has-payment-part(), slots(footer, (
       left: md(name),
       middle: if subject != none { md(subject) },
     ), who: "letter")),
     background: if fold-marks {
       context if counter(page).get().first() == 1 {
         for y in (105mm, 210mm) {
-          if not _reserved(y) {
+          if not _in-payment-part(y) {
             std.place(dx: 4mm, dy: y, line(length: 4mm, stroke: t.stroke.hair + t.rule))
           }
         }

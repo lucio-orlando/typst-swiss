@@ -11,11 +11,15 @@
 
 // ---- Checks -------------------------------------------------------------------
 
+/// The height of the payment part with receipt, at the bottom of the page.
+#let payment-part-height = 105mm
+
 // The characters a Swiss QR Code may hold (IG 4.1.1): Basic Latin, Latin-1
-// Supplement, Latin Extended-A, Ș ș Ț ț and €.
+// Supplement, Latin Extended-A, Ș ș Ț ț and €. Not the soft hyphen
+// (U+00AD): it does not print, so the code would hold what nobody reads.
 #let _allowed(c) = {
   let n = str.to-unicode(c)
-  (0x20 <= n and n <= 0x7E) or (0xA0 <= n and n <= 0x17F) or (0x218 <= n and n <= 0x21B) or n == 0x20AC
+  ((0x20 <= n and n <= 0x7E) or (0xA0 <= n and n <= 0x17F) or (0x218 <= n and n <= 0x21B) or n == 0x20AC) and n != 0xAD
 }
 
 #let _text(who, name, value, max, required: false) = {
@@ -26,7 +30,9 @@
   if type(value) != str {
     panic(who + ": qr-bill " + name + " must be text (a string), got " + repr(value))
   }
-  let v = value.trim()
+  // No-break spaces and runs of spaces read as one space on paper: the
+  // code holds the same.
+  let v = value.replace("\u{A0}", " ").replace(regex(" {2,}"), " ").trim()
   for c in v.clusters() {
     for ch in c.codepoints() {
       if not _allowed(ch) {
@@ -53,8 +59,9 @@
 /// Switzerland or Liechtenstein (21 characters, check digits modulo 97).
 #let check-iban(who, value) = {
   if type(value) != str { panic(who + ": qr-bill iban must be text, e.g. \"CH93 0076 2011 6238 5295 7\", got " + repr(value)) }
-  let iban = upper(value.replace(" ", ""))
-  if iban.match(regex("^(CH|LI)[0-9]{2}[0-9A-Z]{17}$")) == none {
+  let iban = upper(value.replace(regex("[\\s\u{A0}]"), ""))
+  // country, check digits, the institution (5 digits), the account
+  if iban.match(regex("^(CH|LI)[0-9]{7}[0-9A-Z]{12}$")) == none {
     panic(who + ": qr-bill iban must be a Swiss or Liechtenstein IBAN of 21 characters (CH or LI, then 19 digits and letters), got " + repr(value))
   }
   let moved = iban.slice(4) + iban.slice(0, 4)
@@ -78,10 +85,18 @@
   calc.rem(10 - carry, 10)
 }
 
+// A reference as text, its spaces left out.
+#let _reference-text(who, value) = {
+  if type(value) != str {
+    panic(who + ": qr-bill reference must be text in quotes, e.g. \"21 00000 00003 13947 14300 09017\", got " + repr(value))
+  }
+  value.replace(regex("[\\s\u{A0}]"), "")
+}
+
 /// A QR reference (27 digits, the last the modulo 10 recursive check
 /// digit), checked; spaces are left out.
 #let check-qrr(who, value) = {
-  let r = value.replace(" ", "")
+  let r = _reference-text(who, value)
   if r.match(regex("^[0-9]{27}$")) == none {
     panic(who + ": qr-bill reference with a QR-IBAN must be a QR reference of 27 digits, got " + repr(value))
   }
@@ -92,13 +107,17 @@
   r
 }
 
-/// A QR reference from the digits of `number` (e.g. the invoice number):
-/// zeros in front up to 26 digits, then the check digit.
+/// A QR reference from the digits of `number` (e.g. the invoice number
+/// "2027-014"): spaces, hyphens, points and slashes left out, zeros in front
+/// up to 26 digits, then the check digit. A number with letters gives none:
+/// "A-1" and "B-1" would give the same reference.
 #let make-qrr(who, number) = {
-  let digits = str(number).clusters().filter(c => c.match(regex("[0-9]")) != none).join(default: "")
-  if digits == "" or digits.match(regex("^0+$")) != none {
-    panic(who + ": a QR-IBAN needs a QR reference; give qr-bill: (reference: \"..\") or an invoice number with digits")
-  }
+  let ask = who + ": a QR-IBAN needs a QR reference; give qr-bill: (reference: \"..\"), or an invoice number of digits as text, e.g. number: \"2027-014\""
+  if type(number) not in (str, int) { panic(ask) }
+  let n = str(number)
+  if n.match(regex("^[0-9 ./-]+$")) == none { panic(ask + " (" + repr(n) + " has letters or other signs)") }
+  let digits = n.replace(regex("[^0-9]"), "")
+  if digits == "" or digits.match(regex("^0+$")) != none { panic(ask) }
   if digits.len() > 26 { panic(who + ": the invoice number has more than 26 digits, too many for a QR reference") }
   let body = "0" * (26 - digits.len()) + digits
   body + str(mod10-check(body))
@@ -107,7 +126,7 @@
 /// A Creditor Reference (ISO 11649: RF, two check digits, 1 to 21 letters
 /// and digits), checked; spaces are left out, letters set in capitals.
 #let check-scor(who, value) = {
-  let r = upper(value.replace(" ", ""))
+  let r = upper(_reference-text(who, value))
   if r.match(regex("^RF[0-9]{2}[0-9A-Z]{1,21}$")) == none {
     panic(who + ": qr-bill reference with an IBAN must be a Creditor Reference, RF and 3 to 23 letters and digits, e.g. \"RF18 5390 0754 7034\", got " + repr(value))
   }
@@ -122,9 +141,13 @@
 
 #let _address-keys = ("name", "street", "building", "postcode", "town", "country")
 
+// The old country letters before a postcode ("FL-9490 Vaduz", "D-80331")
+// as ISO 3166 codes, which the code must hold.
+#let _country-prefixes = (FL: "LI", D: "DE", A: "AT", F: "FR", I: "IT", B: "BE", L: "LU", NL: "NL")
+
 /// A structured address (IG 4.3.1): name, street, building number,
 /// postcode, town and country, each checked against its length.
-/// `lines`: a dictionary with these keys, or address lines to read it from
+/// `value`: a dictionary with these keys, or address lines to read it from
 /// ("Name", .., "Street 12", "8000 Town").
 #let address(who, role, value) = {
   let a = if type(value) == dictionary {
@@ -135,14 +158,27 @@
     }
     value
   } else if type(value) == array and value.len() >= 2 and value.all(l => type(l) == str) {
-    // Read it from the address lines: the name first, the town last, the
-    // street with its number before it.
-    let last = value.last().trim().match(regex("^(?:([A-Z]{2})[- ])?([0-9]{4,5})\\s+(.+)$"))
+    // Read it from the address lines: the name first, the postcode and
+    // town last, the street with its number before them; lines in between
+    // (a contact person, "c/o") are not part of the structured address.
+    let ask = "; give the address as (name:, street:, building:, postcode:, town:, country:)"
+    let last = value.last().trim().match(regex("^(?:([A-Z]{1,2})[- ])?([0-9]{4,5})\\s+(.+)$"))
     if last == none {
       panic(who + ": qr-bill cannot read the " + role + "'s postcode and town from " + repr(value.last())
-        + "; give the address as (name:, street:, building:, postcode:, town:, country:)")
+        + " (the last line, e.g. \"8000 Zurich\" or \"DE-79539 Lörrach\")" + ask)
     }
-    let (country, postcode, town) = last.captures
+    let (prefix, postcode, town) = last.captures
+    let country = if prefix != none and prefix in _country-prefixes { _country-prefixes.at(prefix) }
+    else if prefix != none and prefix.len() == 2 { prefix }
+    else if prefix != none {
+      panic(who + ": qr-bill does not know the country " + repr(prefix) + " in " + repr(value.last()) + ask)
+    } else if postcode.len() == 4 {
+      // four digits: Switzerland, or Liechtenstein for 9485–9498
+      if 9485 <= int(postcode) and int(postcode) <= 9498 { "LI" } else { "CH" }
+    } else {
+      panic(who + ": qr-bill cannot tell the " + role + "'s country from " + repr(value.last())
+        + "; write it before the postcode, e.g. \"DE-" + postcode + " " + town + "\"" + ask)
+    }
     let street = none
     let building = none
     if value.len() >= 3 {
@@ -150,8 +186,7 @@
       let m = s.match(regex("^(.*\\S)\\s+([0-9]+\\s?[a-zA-Z]?)$"))
       if m != none { (street, building) = m.captures } else { street = s }
     }
-    (name: value.first(), street: street, building: building, postcode: postcode, town: town,
-      country: if country == none { "CH" } else { country })
+    (name: value.first(), street: street, building: building, postcode: postcode, town: town, country: country)
   } else {
     panic(who + ": qr-bill " + role + " must be (name:, street:, building:, postcode:, town:, country:) or address lines, got " + repr(value))
   }
@@ -246,7 +281,8 @@
     "EPD",
   )
   let data = lines.join("\n")
-  if data.clusters().len() > 997 { panic("qr-bill: the code would hold more than 997 characters") }
+  // the standard's limit; the fields' own limits keep a bill below it
+  if data.clusters().len() > 997 { panic("qr-bill: the code would hold more than 997 characters; shorten the message or the addresses") }
   data
 }
 
@@ -292,6 +328,10 @@
     currency: "Valuta", amount: "Importo", acceptance: "Punto di accettazione", separate: "Da staccare prima del versamento"),
 )
 
+/// The headings of the payment part in a language (IG Annex C):
+/// "en" | "de" | "fr" | "it"; another language gets the English ones.
+#let labels(lang) = _labels.at(lang, default: _labels.en)
+
 /// The fonts the standard allows (IG 3.4).
 #let fonts = ("Liberation Sans", "Arial", "Helvetica", "Frutiger")
 
@@ -335,13 +375,14 @@
 /// edge of an A4 page. Nothing of the document's design reaches it: the
 /// standard fixes its measures, fonts and sizes.
 /// - b: the checked data from `bill`
-/// - lang: "en" | "de" | "fr" | "it", the language of the headings
+/// - lang: "en" (default) | "de" | "fr" | "it", the language of the
+///   headings; another language gets the English ones
 /// - font: one of `fonts`
 /// - lines: true (default; a bill sent as PDF: a line above and between
 ///   receipt and payment part to cut along) | false (perforated paper)
 #let payment-part(b, lang: "en", font: "Liberation Sans", lines: true) = {
   import "@preview/tiaoma:0.4.0"
-  let l = _labels.at(lang, default: _labels.en)
+  let l = labels(lang)
   // no fallback: a missing font shows as boxes (and a warning), never as
   // another font the standard does not allow
   set text(font: font, fallback: false, fill: black, lang: lang, hyphenate: false, number-width: "proportional",
