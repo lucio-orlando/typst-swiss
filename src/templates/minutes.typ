@@ -116,6 +116,8 @@
 ///
 /// - title: auto (default, "Minutes" in the document language) | content,
 ///   e.g. "Steering committee, meeting 4"
+/// - short-title: auto (default, the title) | content; the title in the
+///   running head
 /// - date: auto (default, today) | datetime | content | none
 /// - time: none (default) | content, e.g. "14:00–15:30"
 /// - place: none (default) | content, e.g. "Zurich, room 3.14"
@@ -136,6 +138,7 @@
 /// - tokens, accent: design overrides
 #let minutes(
   title: auto,
+  short-title: auto,
   date: auto,
   time: none,
   place: none,
@@ -171,7 +174,7 @@
   show: base.with(t)
   set page(
     margin: page-margin(t, _hang, false),
-    header: running-header(t, slots(header, header-slots(t, title), who: "minutes", kind: "header")),
+    header: running-header(t, slots(header, header-slots(t, if short-title == auto { title } else { short-title }), who: "minutes", kind: "header")),
     footer: running-footer(t, slots(footer, footer-slots(t), who: "minutes", keep: "right")),
   )
   show: content-rules.with(t)

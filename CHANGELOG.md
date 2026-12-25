@@ -23,7 +23,7 @@ stays on one page; a worksheet can be an exam in two variants.
   the margin column, and a table at the end collects every action item
   with its agenda item, the person and the due date (`actions-list`).
   Labels in English, German, French and Italian; `swiss new minutes`
-  starts one.
+  starts one. `short-title` for the running head, as in the article.
 - New template `article`, for a paper: no title page, a title block over
   all 12 columns with the authors (name, affiliation, e-mail), the date,
   the abstract and the keywords; the text in one column beside the margin

@@ -45,6 +45,7 @@ Luca Rossi presented the budget.
 | Setting | Default | What it does |
 |---|---|---|
 | `title` | `auto` | the title over the head; `auto` is "Minutes" in the document language |
+| `short-title` | `auto` | the title in the running head from page 2; `auto` is the title |
 | `date` | `auto` | the date of the meeting; `auto` is today, `none` leaves the row out |
 | `time` | `none` | e.g. `"14:00–15:30"`, after the date |
 | `place` | `none` | where the meeting took place |
