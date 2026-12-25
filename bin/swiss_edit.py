@@ -373,6 +373,16 @@ class Library:
         self.version = "0.1.0"
         self.name = "swiss"
         self._load()
+        self.languages = self._languages()
+
+    def _languages(self):
+        """The languages of this release, as its label tables have them:
+        a release without Spanish labels does not offer "es"."""
+        try:
+            found = re.findall(r"(?m)^  ([a-z]{2}): \(", self._read(os.path.join("src", "i18n.typ")))
+        except OSError:
+            found = []
+        return found or ["en", "de", "fr", "it"]
 
     def _read(self, rel):
         with open(os.path.join(self.repo, rel), encoding="utf-8") as f:
@@ -523,7 +533,7 @@ BAND_SLOTS = [("left", "left slot: columns 1–3 (the margin column in report an
 BAND_VALUES = ["logo", "page-number", "page-count", "chapter", "doc-title", "today", "none"]
 
 TOKEN_VALUES = {
-    "lang": ['"en"', '"de"', '"fr"', '"it"'],
+    "lang": ['"en"', '"de"', '"fr"', '"it"', '"es"'],
     "region": ["none", '"ch"', '"de"', '"at"', '"fr"', '"it"'],
     "paper": ['"a4"', '"a5"', '"a3"', '"us-letter"'],
     "hyphenate": ["true", "false"],
@@ -841,6 +851,8 @@ def value_items(lib, fname, func, pname, path):
         doc, values = BUILTINS[fname][2][pname]
     if path == ["tokens"]:
         values = TOKEN_VALUES.get(pname, [])
+        if pname == "lang":
+            values = ['"%s"' % lang for lang in lib.languages]
         doc = lib.tokens.get(pname, ("", "", []))[1]
     if path in (["header"], ["footer"]):
         values = ["true", "false"] if pname == "first" else BAND_VALUES

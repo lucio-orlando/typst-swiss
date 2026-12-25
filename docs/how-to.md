@@ -230,10 +230,10 @@ Title and section slides stay without it.
 
 ## Language and dates
 
-### Write in German, French or Italian
+### Write in German, French, Italian or Spanish
 
 ```typst
-#show: letter.with(…, tokens: (lang: "de"))      // "fr", "it"; "en" is the default
+#show: letter.with(…, tokens: (lang: "de"))      // "fr", "it", "es"; "en" is the default
 ```
 
 Labels ("Inhalt", "Seite", "Beilagen"), dates ("14. März 2026"), quotes and

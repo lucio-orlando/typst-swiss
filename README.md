@@ -118,7 +118,7 @@ anywhere on your computer and points to the library with one line.
 | `minutes` | minutes of meetings | attendees, an agenda that lists itself, decisions and action items, all action items in one table at the end |
 | `blank` (`swiss`) | anything else: programmes, invitations, price lists, notes | the design without a fixed structure; you arrange the page from [building blocks](docs/building-blocks.md) |
 
-All of them can be in **English, German, French or Italian**. Labels like
+All of them can be in **English, German, French, Italian or Spanish**. Labels like
 "Contents", "Page" or "Enclosures", dates and hyphenation follow the
 language you set.
 
@@ -270,7 +270,7 @@ Where to look, by what you want to do. On the
 | do something specific: change the colour, add a photo, cite sources, make a German CV, hand in a PDF/A … | [How do I …?](docs/how-to.md) |
 | know what you can change, and where | [Change a setting](docs/configure.md) |
 | put a logo, your company or page numbers in the header or footer | [Header and footer](docs/header-footer.md) |
-| write in German, French or Italian | [Language and dates](docs/language.md) |
+| write in German, French, Italian or Spanish | [Language and dates](docs/language.md) |
 | set your colour, logo and language once for every new document | [House style](docs/house-style.md) |
 | move a document to a newer release | [`swiss upgrade`](docs/cli.md#swiss-upgrade--move-a-document-to-a-newer-version) |
 | find the right template, or every setting of one | [Templates](docs/README.md#templates) |

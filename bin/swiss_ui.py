@@ -785,7 +785,7 @@ def library_json(lib, repo, base=None):
                  "entry": [e for e in se.YAML_ENTRY if e[0] != "level" or "cv" not in lib.funcs
                            or any(p.name == "skills-style" for p in lib.funcs["cv"].params)],
                  "contact": [k for k, _ in se.YAML_CONTACT]},
-        "languages": ["en", "de", "fr", "it"],
+        "languages": lib.languages,  # those of the release the document uses
         "accent": _hex(lib.tokens.get("accent", ("",))[0]) or "#e2001a",
         "tokens": {k: {"default": d, "doc": doc} for k, (d, doc, _) in lib.tokens.items()},
     }

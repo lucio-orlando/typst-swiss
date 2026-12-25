@@ -96,7 +96,7 @@ Three settings work the same in every template:
 `header:` and `footer:` take three slots, `left`, `middle` and `right`,
 and the values `logo`, `page-number`, `page-count`, `chapter`, `doc-title`
 and `today`. Pass a logo as `logo: path("logo.svg")`. Labels and dates
-exist in English, German, French and Italian.
+exist in English, German, French, Italian and Spanish.
 
 Everything else, from building blocks such as `span-row`, `stat` and
 `callout` to the design rules, is in the

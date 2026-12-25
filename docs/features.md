@@ -54,8 +54,8 @@ it.
   address or "Page 3 of 12" in three slots on the grid.
 - **[Colour, type and spacing](look.md)**: type sizes, margins, font, line
   weights and more, the same way in every template.
-- **[Language and dates](language.md)**: English, German, French or
-  Italian labels and dates, and Swiss quotes «…».
+- **[Language and dates](language.md)**: English, German, French, Italian
+  or Spanish labels and dates, and Swiss quotes «…».
 - **[A second colour](look.md#colours-by-name)**: more colours by name in
   a palette, when you break the design on purpose.
 - **[Design rules](look.md#when-the-design-says-no)**: a setting that

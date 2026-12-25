@@ -34,7 +34,7 @@ For example:
 | the text size | `size: (body: 10pt)` | also `small`, `large`, `display`; each larger than the one before |
 | the margins | `margin: (left: 30mm)` | the others stay; left and right must differ |
 | the font | `font: ("Helvetica Neue",), cap: 0.717` | an installed font, and its cap height |
-| the language | `lang: "de"` | `"en"`, `"de"`, `"fr"`, `"it"` |
+| the language | `lang: "de"` | `"en"`, `"de"`, `"fr"`, `"it"`, `"es"` |
 | Swiss quotes «…» | `region: "ch"` | together with `lang` |
 | how _highlights_ look | `emphasis: "bold"` | default `"accent"` (colour) |
 | how links look | `links: "accent"` | `"plain"` (default), `"accent"`, `"underline"` |

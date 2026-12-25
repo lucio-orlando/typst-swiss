@@ -174,6 +174,7 @@ class CompletionTest(unittest.TestCase):
         self.assertEqual(labels, ["small", "body", "large", "display"])
         _, labels = complete("#show: cv.with(\n  tokens: (lang: ")
         self.assertIn('"de"', labels)
+        self.assertIn('"es"', labels)
 
     def test_markup_brackets_and_quotes_do_not_confuse(self):
         self.assertEqual(complete("Item 1) first (see 2 #foc")[1], ["focus"])

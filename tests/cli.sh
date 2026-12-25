@@ -493,6 +493,11 @@ check "apply enables the photo" 'grep -q "^  photo: path(data.photo)," "$D/main.
 check "apply copies and enables the signature" '[ -f "$D/signature.svg" ] && grep -q "^  signature: image(\"signature.svg\"" "$D/main.typ"'
 run apply "Müller & Co AG" --cv cv/data-de.yaml; expect_fail "apply refuses an existing folder"
 run apply "X" --cv cv/data-de.yaml --lang xx;     expect_fail "apply rejects an unknown language"
+cp cv/data-de.yaml cv/data-es.yaml
+run apply "Peñarol Ríos SA" --cv cv/data-es.yaml; expect_ok "apply with Spanish data"
+check "apply names the folder without ñ and í" '[ -f "$TMP/application-penarol-rios-sa/main.typ" ]'
+check "apply takes Spanish from data-es.yaml" 'grep -q "lang: \"es\"" "$TMP/application-penarol-rios-sa/main.typ"'
+run build "$TMP/application-penarol-rios-sa"; expect_ok "a Spanish application builds"
 cp "$REPO/examples/worksheet/worksheet.pdf" "$D/documents/diploma.pdf"
 sed 's#^    // (title: "Diploma"#    (title: "Diploma"#' "$D/main.typ" > "$D/main.tmp" && mv "$D/main.tmp" "$D/main.typ"
 run build "$D";             expect_ok "dossier builds with counted pages"
@@ -522,7 +527,7 @@ HS="$TYPST_PACKAGE_PATH/local/house-style/1.0.0"
 run style;                                    expect_ok "style without one";   expect_out "style says how to make one" "swiss style --accent"
 run style --accent red;                       expect_fail "style rejects a colour name"
 run style --logo "$TMP/nope.svg";             expect_fail "style rejects a missing logo"
-run style --lang es;                          expect_fail "style rejects an unknown language"
+run style --lang xx;                          expect_fail "style rejects an unknown language"
 run style --region "$(printf 'ch\nzz')";       expect_fail "style rejects a value with a line break"
 check "nothing made by failed calls" '[ ! -e "$HS" ]'
 run style --accent "#007A5E" --logo "$REPO/examples/poster/logo.svg" --lang de --region ch

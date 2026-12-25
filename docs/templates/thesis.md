@@ -7,7 +7,7 @@ programme, supervisors and examiners; roman-numbered front matter
 (abstracts in several languages, acknowledgements, contents, lists,
 abbreviations); chapters that open on a new page with a large number;
 sidenotes by default; floating figures; bibliography; appendix A, B, …; and
-a declaration of originality with signature lines (texts in en/de/fr/it).
+a declaration of originality with signature lines (texts in en/de/fr/it/es).
 Like the [`report`](report.md#long-documents), it
 also has a preface, a revision history, a status (draft, in review,
 final), a glossary, a list of symbols, an index, parts, mini-tocs,

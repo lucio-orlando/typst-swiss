@@ -2,9 +2,9 @@
 
 # Language and dates
 
-<!-- search: german, deutsch, french, italian, swiss quotes, guillemets, date format, hyphenation, translation, labels -->
+<!-- search: german, deutsch, french, italian, spanish, español, swiss quotes, guillemets, date format, hyphenation, translation, labels -->
 
-Every template writes English, German, French or Italian. The language
+Every template writes English, German, French, Italian or Spanish. The language
 changes everything the template generates; your own text stays as you
 write it.
 
@@ -14,12 +14,12 @@ write it.
 
 ## The document language
 
-`tokens: (lang: "de")` (or `"fr"`, `"it"`; `"en"` is the default) changes:
+`tokens: (lang: "de")` (or `"fr"`, `"it"`, `"es"`; `"en"` is the default) changes:
 
-| | `en` | `de` | `fr` | `it` |
-|---|---|---|---|---|
-| labels | Contents, Page, Enclosures | Inhalt, Seite, Beilagen | Table des matières, Page, Annexes | Indice, Pagina, Allegati |
-| dates | 14 March 2026 | 14. März 2026 | 14 mars 2026 | 14 marzo 2026 |
+| | `en` | `de` | `fr` | `it` | `es` |
+|---|---|---|---|---|---|
+| labels | Contents, Page, Enclosures | Inhalt, Seite, Beilagen | Table des matières, Page, Annexes | Indice, Pagina, Allegati | Índice, Página, Anexos |
+| dates | 14 March 2026 | 14. März 2026 | 14 mars 2026 | 14 marzo 2026 | 14 de marzo de 2026 |
 
 and the quotation marks and the hyphenation. Add `region: "ch"` for Swiss
 quotes («…»).
@@ -27,7 +27,7 @@ quotes («…»).
 For every new document at once, set the language in your
 [house style](house-style.md): `swiss style --lang de --region ch`.
 `swiss apply` takes it from the data file's name (`data-de.yaml`,
-`data-fr.yaml`, `data-it.yaml`) or `--lang`. A German version of a CV: [Make a German version of my
+`data-fr.yaml`, `data-it.yaml`, `data-es.yaml`) or `--lang`. A German version of a CV: [Make a German version of my
 CV](how-to.md#make-a-german-version-of-my-cv).
 
 ## Dates

@@ -13,7 +13,7 @@ typst-swiss/
 │   ├── grid.typ          12-column grid, margin column, overlay
 │   ├── components.typ    base setup, rules, label rows, small elements
 │   ├── band.typ          headers and footers: slots, logo, page numbers
-│   ├── i18n.typ          labels, declarations, date format (en/de/fr/it)
+│   ├── i18n.typ          labels, declarations, date format (en/de/fr/it/es)
 │   ├── longform.typ      sidenotes, floats, running heads, two-sided, draft
 │   └── templates/        swiss (free), cv, dossier, letter, onepager, poster,
 │                         report, slides, summary, thesis, worksheet

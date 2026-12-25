@@ -135,13 +135,14 @@
   if here == none { str(local) } else { here + "." + str(local) }
 }
 
-// Separators by region and language: Switzerland 1’000.50, German and
-// Italian 1.000,50, French 1 000,50 (narrow spaces), English 1,000.50.
+// Separators by region and language: Switzerland 1’000.50, German,
+// Italian and Spanish 1.000,50, French 1 000,50 (narrow spaces), English
+// 1,000.50.
 #let _separators(t) = {
   let region = if t.region == none { none } else { lower(t.region) }
   if region == "ch" { ("\u{2019}", ".") }
   else if t.lang == "fr" { ("\u{202F}", ",") }
-  else if t.lang in ("de", "it") { (".", ",") }
+  else if t.lang in ("de", "it", "es") { (".", ",") }
   else { (",", ".") }
 }
 
@@ -177,7 +178,7 @@
 
 /// A number with the separators of the document's region and language:
 /// 1’000.50 in Switzerland (`tokens: (region: "ch")`), 1.000,50 in German,
-/// 1 000,50 in French, 1,000.50 in English; a real minus sign, a narrow
+/// Italian and Spanish, 1 000,50 in French, 1,000.50 in English; a real minus sign, a narrow
 /// space before the unit.
 ///   #format-number(1234.5, decimals: 2, unit: "CHF")
 /// - decimals: auto (default). As given, or a whole number of decimal places

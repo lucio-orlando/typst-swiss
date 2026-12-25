@@ -196,7 +196,7 @@ ${B}swiss update${N}
 EOF
     ;;
     apply) cat <<EOF
-${B}swiss apply${N} <company> [--cv <file|dir>] [--position <job title>] [--lang en|de|fr|it] [--dev] [--no-style] [<dir>]
+${B}swiss apply${N} <company> [--cv <file|dir>] [--position <job title>] [--lang en|de|fr|it|es] [--dev] [--no-style] [<dir>]
   Start a job application dossier: cover letter, contents, CV and your
   documents (references, diplomas) in one PDF. Copies the CV data and photo
   from --cv (a data*.yaml, or a folder with data.yaml; default: this folder)
@@ -215,7 +215,7 @@ ${B}swiss new${N} [--dev] [--no-style] [<template>] [<dir>]
 EOF
     ;;
     style) cat <<EOF
-${B}swiss style${N} [--accent <#hex>] [--logo <file>] [--no-logo] [--lang en|de|fr|it] [--region <cc>|none] [--edit] [--remove]
+${B}swiss style${N} [--accent <#hex>] [--logo <file>] [--no-logo] [--lang en|de|fr|it|es] [--region <cc>|none] [--edit] [--remove]
   Your house style: colour, logo and language once, for every new
   document (swiss new and swiss apply add it as tokens: house). Without
   options it shows the style. --edit opens it in \$EDITOR for any other
@@ -670,7 +670,7 @@ cmd_style() {
       --accent) [ $# -ge 2 ] || die "--accent needs a colour like \"#007a5e\""; accent="$2"; shift ;;
       --logo) [ $# -ge 2 ] || die "--logo needs an image file (svg, png or jpg)"; logo="$2"; shift ;;
       --no-logo) nologo=1 ;;
-      --lang) [ $# -ge 2 ] || die "--lang needs en, de, fr or it"; lang="$2"; shift ;;
+      --lang) [ $# -ge 2 ] || die "--lang needs en, de, fr, it or es"; lang="$2"; shift ;;
       --region) [ $# -ge 2 ] || die "--region needs a country code like ch, or none"; region="$2"; shift ;;
       --edit) edit=1 ;;
       --remove) remove=1 ;;
@@ -703,7 +703,7 @@ cmd_style() {
       *) die "--logo: use an SVG, PNG or JPG file (SVG stays sharp at every size)." ;;
     esac
   fi
-  case "$lang" in ""|en|de|fr|it) ;; *) die "--lang: use en, de, fr or it." ;; esac
+  case "$lang" in ""|en|de|fr|it|es) ;; *) die "--lang: use en, de, fr, it or es." ;; esac
   if [ -n "$region" ] && [ "$region" != none ]; then
     is_one_line "$region" && grep -Eq '^[a-zA-Z]{2}$' <<<"$region" \
       || die "--region: use a two-letter country code like ch, or none."
@@ -1221,7 +1221,7 @@ cmd_apply() {
       -h|--help) usage apply; return ;;
       --cv) [ $# -ge 2 ] || die "--cv needs a file or folder"; cv="$2"; shift ;;
       --position) [ $# -ge 2 ] || die "--position needs a job title"; position="$2"; shift ;;
-      --lang) [ $# -ge 2 ] || die "--lang needs en, de, fr or it"; lang="$2"; shift ;;
+      --lang) [ $# -ge 2 ] || die "--lang needs en, de, fr, it or es"; lang="$2"; shift ;;
       --dev) export SWISS_DEV=1 ;;
       --no-style) export SWISS_NO_STYLE=1 ;;
       -*) die "unknown option '$1' for swiss apply (see: swiss help apply)" ;;
@@ -1245,17 +1245,17 @@ cmd_apply() {
   # the house style's, else English.
   if [ -z "$lang" ]; then
     case "$(basename "$data")" in
-      *-de.y*ml) lang=de ;; *-fr.y*ml) lang=fr ;; *-it.y*ml) lang=it ;;
+      *-de.y*ml) lang=de ;; *-fr.y*ml) lang=fr ;; *-it.y*ml) lang=it ;; *-es.y*ml) lang=es ;;
       *)
         if [ "${SWISS_NO_STYLE:-}" != 1 ] && has_style; then lang="$(style_get lang | tr -d '"')"; fi
         lang="${lang:-en}" ;;
     esac
   fi
-  case "$lang" in en|de|fr|it) ;; *) die "unknown language '$lang' — use en, de, fr or it." ;; esac
+  case "$lang" in en|de|fr|it|es) ;; *) die "unknown language '$lang' — use en, de, fr, it or es." ;; esac
 
   slug="$(printf '%s' "$company" | LC_ALL=C sed -e 's/ä/ae/g; s/ö/oe/g; s/ü/ue/g; s/Ä/ae/g; s/Ö/oe/g; s/Ü/ue/g; s/ß/ss/g' \
-    -e 's/é/e/g; s/è/e/g; s/ê/e/g; s/ë/e/g; s/à/a/g; s/â/a/g; s/á/a/g; s/î/i/g; s/ï/i/g' \
-    -e 's/ô/o/g; s/ó/o/g; s/ù/u/g; s/û/u/g; s/ú/u/g; s/ç/c/g' \
+    -e 's/é/e/g; s/è/e/g; s/ê/e/g; s/ë/e/g; s/à/a/g; s/â/a/g; s/á/a/g; s/î/i/g; s/ï/i/g; s/í/i/g' \
+    -e 's/ô/o/g; s/ó/o/g; s/ù/u/g; s/û/u/g; s/ú/u/g; s/ç/c/g; s/ñ/n/g; s/Ñ/n/g' \
     | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C sed -e 's/[^a-z0-9]\{1,\}/-/g' -e 's/^-//' -e 's/-$//')"
   dest="${dest:-application-${slug:-company}}"
   cmd_new dossier "$dest" >/dev/null
@@ -1735,12 +1735,12 @@ _swiss() {
     apply)
       if [[ $words[CURRENT-1] == --cv ]]; then _files -g '*.(yaml|yml)(-.)' -g '*(-/)'
       elif [[ $PREFIX == -* ]]; then compadd -- --cv --position --lang --dev --no-style
-      elif [[ $words[CURRENT-1] == --lang ]]; then compadd en de fr it
+      elif [[ $words[CURRENT-1] == --lang ]]; then compadd en de fr it es
       else _files -/; fi ;;
     style)
       case $words[CURRENT-1] in
         --logo) _files -g '*.(svg|png|jpg|jpeg|gif|webp)' ;;
-        --lang) compadd en de fr it ;;
+        --lang) compadd en de fr it es ;;
         --region) compadd ch de at fr it none ;;
         *) compadd -- --accent --logo --no-logo --lang --region --edit --remove ;;
       esac ;;
@@ -1802,13 +1802,13 @@ _swiss() {
     apply)
       case "\${COMP_WORDS[COMP_CWORD-1]}" in
         --cv) _swiss_paths '!*.y*ml' ;;
-        --lang) COMPREPLY=( \$(compgen -W "en de fr it" -- "\$cur") ) ;;
+        --lang) COMPREPLY=( \$(compgen -W "en de fr it es" -- "\$cur") ) ;;
         *) case "\$cur" in -*) COMPREPLY=( \$(compgen -W "--cv --position --lang --dev --no-style" -- "\$cur") ) ;; *) _swiss_paths ;; esac ;;
       esac ;;
     style)
       case "\${COMP_WORDS[COMP_CWORD-1]}" in
         --logo) _swiss_paths '' ;;
-        --lang) COMPREPLY=( \$(compgen -W "en de fr it" -- "\$cur") ) ;;
+        --lang) COMPREPLY=( \$(compgen -W "en de fr it es" -- "\$cur") ) ;;
         --region) COMPREPLY=( \$(compgen -W "ch de at fr it none" -- "\$cur") ) ;;
         *) COMPREPLY=( \$(compgen -W "--accent --logo --no-logo --lang --region --edit --remove" -- "\$cur") ) ;;
       esac ;;

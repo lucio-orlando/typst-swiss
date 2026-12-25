@@ -38,7 +38,7 @@ Every feature, before it counts as finished:
   `- name: "a" (default) | "b". …` line per setting), so `swiss ui` and
   `swiss edit` offer it.
 - Invalid values stop the build with a clear message (`one-of`).
-- New labels exist in en, de, fr and it (`src/i18n.typ`).
+- New labels exist in en, de, fr, it and es (`src/i18n.typ`).
 - A test in `tests/options/`, an entry in the docs and in the changelog.
 - One name per setting across all templates; reuse existing names.
 - Render the changed pages to PNG and look at them, also with the grid
@@ -64,7 +64,7 @@ python3 site/build.py                                     # documentation site
 
 ## Writing and commits
 
-- Everything in the repo is in English; German, French and Italian only
-  in the i18n tables.
+- Everything in the repo is in English; German, French, Italian and
+  Spanish only in the i18n tables.
 - Commit messages: one short line, `type(scope): description`, no
   `Co-Authored-By` or other trailer.

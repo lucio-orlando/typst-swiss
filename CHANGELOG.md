@@ -9,6 +9,14 @@ look are marked **Look**.
 
 ## Unreleased
 
+- Spanish: `tokens: (lang: "es")` sets every label in Spanish (Índice,
+  Página, Anexos, the declaration of originality …), dates as "14 de marzo
+  de 2026" and numbers as 1.000,50; `swiss style` and `swiss apply` take
+  `--lang es`, and `swiss apply` reads it from `data-es.yaml`; swiss ui and
+  swiss edit offer it. The QR-bill keeps the English texts: the Swiss
+  standard has none in Spanish.
+- `swiss apply`: a company name with ñ or í gets a folder name without
+  them (`Peñarol` → `application-penarol`).
 - swiss ui starts without looking up the computer's network name, a
   lookup that can stall the start for many seconds on a Mac without
   reverse DNS (as on the CI machines).

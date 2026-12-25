@@ -25,8 +25,8 @@ every setting of every template.
   numbers.
 - **[Colour, type and spacing](look.md)**: the accent colour, sizes,
   margins, font, and every design token.
-- **[Language and dates](language.md)**: German, French, Italian, Swiss
-  quotes.
+- **[Language and dates](language.md)**: German, French, Italian, Spanish,
+  Swiss quotes.
 - **[House style](house-style.md)**: one look for all your documents.
 
 ## Templates

@@ -981,7 +981,7 @@ function languageOf() {
 }
 
 function languageControl() {
-  const names = { en: "English", de: "Deutsch", fr: "Français", it: "Italiano" };
+  const names = { en: "English", de: "Deutsch", fr: "Français", it: "Italiano", es: "Español" };
   const seg = segmented(S.lib.languages, languageOf() || "en", (lang) => {
     if (!setTokens([[["lang"], lang === "en" ? undefined : toStringLit(lang)]])) {
       toast("The tokens are written as code: change the language under Advanced");

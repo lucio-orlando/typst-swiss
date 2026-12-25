@@ -487,6 +487,8 @@ class OlderReleaseTest(unittest.TestCase):
                 path = os.path.join(root, n)
                 with open(path, encoding="utf-8") as f:
                     text = re.sub(r"(?m)^/// Example:.*\n", "", f.read())
+                if n == "i18n.typ":  # and no Spanish yet
+                    text = re.sub(r"(?ms)^  es: \(.*?^  \),\n", "", text)
                 if n == "cv.typ":
                     text = re.sub(r"(?m)^/// - anonymous:.*\n(///   .*\n)*", "", text)
                     text = re.sub(r"(?m)^  anonymous: false,\n", "", text)
@@ -505,6 +507,9 @@ class OlderReleaseTest(unittest.TestCase):
         self.assertNotIn("anonymous", names)
         self.assertIn("skills-style", names)
         self.assertIn("level", [k for k, _ in j["yaml"]["entry"]])
+        # the languages of that release, not those of this version
+        self.assertEqual(j["languages"], ["en", "de", "fr", "it"])
+        self.assertIn("es", su.library_json(LIB, REPO)["languages"])
         # this version's examples serve the old release's blocks
         blocks = {b["name"]: b for b in j["blocks"]}
         self.assertEqual(blocks["callout"]["snippet"], LIB.funcs["callout"].example)

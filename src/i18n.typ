@@ -1,4 +1,4 @@
-// Strings and date formatting for the supported languages (en, de, fr, it).
+// Strings and date formatting for the supported languages (en, de, fr, it, es).
 
 #let strings = (
   en: (
@@ -453,12 +453,126 @@
     months: ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
       "agosto", "settembre", "ottobre", "novembre", "dicembre"),
   ),
+  es: (
+    profile: "Perfil",
+    contents: "Índice",
+    figures: "Figuras",
+    tables: "Tablas",
+    listings: "Listados",
+    equations: "Ecuaciones",
+    source: "Fuente:",
+    appendix: "Apéndice",
+    bibliography: "Bibliografía",
+    authors: "Autores",
+    author: "Autor",
+    institution: "Institución",
+    date: "Fecha",
+    page: "Página",
+    enclosures: "Anexos",
+    abstract: "Resumen",
+    acknowledgements: "Agradecimientos",
+    preface: "Prefacio",
+    management-summary: "Resumen ejecutivo",
+    abbreviations: "Abreviaturas",
+    glossary: "Glosario",
+    part: "Parte",
+    index: "Índice alfabético",
+    symbols: "Símbolos",
+    symbol: "Símbolo",
+    unit: "Unidad",
+    meaning: "Significado",
+    callout-note: "Nota",
+    callout-tip: "Consejo",
+    callout-warning: "Advertencia",
+    callout-important: "Importante",
+    callout-example: "Ejemplo",
+    todos: "Por hacer",
+    theorem: "Teorema",
+    definition: "Definición",
+    lemma: "Lema",
+    proof: "Demostración",
+    example: "Ejemplo",
+    ai-tools: "Herramientas de IA",
+    ai-tool: "Herramienta",
+    ai-purpose: "Finalidad",
+    ai-sections: "Secciones",
+    declaration: "Declaración de originalidad",
+    declaration-1: "Declaro que he redactado este trabajo de forma independiente y sin ayuda de terceros, utilizando únicamente las fuentes y los medios indicados. Todos los pasajes tomados literalmente o en esencia de otras fuentes están señalados como tales. Todo uso de herramientas basadas en IA se declara en el trabajo. Este trabajo no se ha presentado, ni en la misma forma ni en una similar, ante ninguna otra instancia examinadora.",
+    declaration-n: "Declaramos que hemos redactado este trabajo de forma independiente y sin ayuda de terceros, utilizando únicamente las fuentes y los medios indicados. Todos los pasajes tomados literalmente o en esencia de otras fuentes están señalados como tales. Todo uso de herramientas basadas en IA se declara en el trabajo. Este trabajo no se ha presentado, ni en la misma forma ni en una similar, ante ninguna otra instancia examinadora.",
+    place-date: "Lugar, fecha",
+    signature: "Firma",
+    supervisor: "Tutoría",
+    supervisors: "Tutoría",
+    examiner: "Experto/a",
+    programme: "Programa de estudios",
+    submitted: "Presentado",
+    confidential: "Confidencial",
+    exercise: "Ejercicio",
+    solution: "Solución",
+    variant: "Variante",
+    points: "Puntos",
+    points-short: "pts",
+    name: "Nombre",
+    class: "Clase",
+    total: "Total",
+    score: "Puntuación",
+    grade: "Nota",
+    keywords: "Palabras clave",
+    version: "Versión",
+    status: "Estado",
+    status-draft: "Borrador",
+    status-review: "En revisión",
+    status-final: "Final",
+    revision-history: "Historial de revisiones",
+    change: "Cambio",
+    copy: "Copia a",
+    application: "Candidatura",
+    application-as: "Candidatura como",
+    application-as-short: "como",
+    application-at: "en",
+    application-documents: "Documentos de candidatura",
+    cover-letter: "Carta de presentación",
+    cv: "Currículum vitae",
+    closing: "Saludos cordiales",
+    minutes: "Acta",
+    time: "Hora",
+    place: "Lugar",
+    attendees: "Presentes",
+    absent: "Ausentes",
+    agenda: "Orden del día",
+    decision: "Decisión",
+    action: "Acción",
+    actions: "Acciones",
+    item: "Punto",
+    task: "Tarea",
+    responsible: "Responsable",
+    due: "Plazo",
+    invoice: "Factura",
+    invoice-number: "N.º de factura",
+    due-date: "Vencimiento",
+    position: "Pos.",
+    description: "Descripción",
+    quantity: "Cant.",
+    unit-price: "Precio",
+    vat: "IVA",
+    vat-number: "N.º de IVA",
+    amount: "Importe",
+    subtotal: "Subtotal",
+    discount: "Descuento",
+    net-total: "Total sin IVA",
+    vat-on: "sobre",
+    vat-included: "IVA incluido",
+    rounding: "Redondeo",
+    months: ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+      "agosto", "septiembre", "octubre", "noviembre", "diciembre"),
+  ),
 )
 
 /// Localised string for the document language (falls back to English).
 #let str-for(t, key) = strings.at(t.lang, default: strings.en).at(key)
 
-/// Format a date: datetime -> "21 December 2026" / "21. Dezember 2026";
+/// Format a date: datetime -> "21 December 2026" / "21. Dezember 2026" /
+/// "21 de diciembre de 2026";
 /// strings/content pass through unchanged; auto -> today; none -> none.
 #let format-date(t, d) = {
   if d == none { return none }
@@ -467,6 +581,8 @@
   let m = str-for(t, "months").at(d.month() - 1)
   if t.lang == "de" {
     [#d.day(). #m #d.year()]
+  } else if t.lang == "es" {
+    [#d.day() de #m de #d.year()]
   } else {
     [#d.day() #m #d.year()]
   }
