@@ -7,6 +7,8 @@ its import line. To move a document to a newer release, run
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
+## Unreleased
+
 ## 0.8.0 — 2026-12-25
 
 Meetings and business: minutes with agenda, decisions and action items;
