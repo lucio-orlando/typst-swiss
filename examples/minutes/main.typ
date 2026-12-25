@@ -1,5 +1,5 @@
 // Example: minutes of a meeting. In your own projects use
-//   #import "@local/swiss:0.9.0": *
+//   #import "@local/swiss:0.10.0": *
 #import "../../lib.typ": *
 
 #show: minutes.with(

@@ -1,5 +1,5 @@
 // swiss:minutes — meeting minutes: agenda, decisions, action items
-#import "@local/swiss:0.9.0": *
+#import "@local/swiss:0.10.0": *
 
 #show: minutes.with(
   title: "Team meeting",

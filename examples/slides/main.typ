@@ -1,6 +1,6 @@
 // screenshots: 1,4,6,7
 // Example: slides. In your own projects use
-//   #import "@local/swiss:0.9.0": *
+//   #import "@local/swiss:0.10.0": *
 #import "../../lib.typ": *
 
 #show: slides.with(

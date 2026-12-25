@@ -7,7 +7,11 @@ its import line. To move a document to a newer release, run
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
-## Unreleased
+## 0.10.0 — 2026-12-25
+
+Spanish joins English, German, French and Italian, and swiss ui keeps up
+with long documents: the preview and the PDF build at the same time, and
+after an edit only the changed pages load again.
 
 - Spanish: `tokens: (lang: "es")` sets every label in Spanish (Índice,
   Página, Anexos, the declaration of originality …), dates as "14 de marzo
@@ -29,6 +33,7 @@ look are marked **Look**.
   only when a newer release is installed, and names it; a document on the
   newest release got it too, because it was compared with the development
   version.
+
 ## 0.9.0 — 2026-12-25
 
 The editors catch up with the library: swiss ui and swiss edit offer what
