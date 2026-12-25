@@ -10,25 +10,53 @@ worksheets, exam summaries, or anything else, all in one design: a
 You write the content. The design and spacing are already done, and every
 document you make looks like it belongs to the same family.
 
+**[Documentation](https://lucio-orlando.github.io/typst-swiss/)** · [How it works](#how-it-works) ·
+[Quick start](#quick-start) · [Templates](#what-you-can-make) ·
+[Changelog](CHANGELOG.md)
+
+> **Read the documentation at [lucio-orlando.github.io/typst-swiss](https://lucio-orlando.github.io/typst-swiss/).**
+> Every template with every setting, short answers for everyday tasks,
+> search on every page, and the docs of the release your document uses.
+> The same pages are in [`docs/`](docs/README.md), as Markdown.
+
 ![swiss ui: the settings on the left, the CV as a form in the middle, and the page with its grid on the right](docs/screens/swiss-ui.jpg)
 
 **`swiss ui`**, the editor in the browser: every setting a form field, the
 CV as a form, and the pages next to it, updated as you type. Here with the
 grid shown. Prefer a text editor? Every document is a plain `.typ` file.
 
-**Documentation:** [lucio-orlando.github.io/typst-swiss](https://lucio-orlando.github.io/typst-swiss/),
-with search. The same pages are in [`docs/`](docs/README.md).
-
 **Contents**
 
-1. [What is this?](#what-is-this)
-2. [What you can make](#what-you-can-make)
-3. [Quick start](#quick-start)
-4. [Find your way](#find-your-way)
-5. [Templates](#templates)
-6. [The `swiss` command](#the-swiss-command)
-7. [More](#more): every setting, building blocks, the design, the editors,
+1. [How it works](#how-it-works)
+2. [What is this?](#what-is-this)
+3. [What you can make](#what-you-can-make)
+4. [Quick start](#quick-start)
+5. [Find your way](#find-your-way)
+6. [Templates](#templates)
+7. [The `swiss` command](#the-swiss-command)
+8. [More](#more): every setting, building blocks, the design, the editors,
    installation, troubleshooting, contributing
+
+---
+
+## How it works
+
+![How it works: swiss new cv in the terminal, the data.yaml with name, contact and experience, and the CV page it makes](docs/banner-how.png)
+
+1. **Start:** `swiss new cv ~/Documents/cv` makes a folder with a
+   filled-in starter: a text file to change, never an empty page. There
+   are [14 templates](#what-you-can-make), from a letter to a thesis.
+2. **Write:** change the name, the dates and the text in any text editor.
+   A CV keeps its content in `data.yaml`, the other documents in
+   `main.typ`. Prefer forms? `swiss ui` shows every setting as a field.
+3. **Read:** `swiss watch --open` opens the PDF and updates it each time
+   you save. The grid, the type and the spacing are done for you.
+
+Install it once in about ten minutes: [Quick start](#quick-start). Then
+look up what you need in the [documentation](https://lucio-orlando.github.io/typst-swiss/): the
+[template pages](docs/README.md#templates) list every setting, and
+[How do I …?](docs/how-to.md) answers everyday tasks, from "change the
+colour" to "hand in a PDF/A".
 
 ---
 
@@ -93,6 +121,31 @@ anywhere on your computer and points to the library with one line.
 All of them can be in **English, German, French or Italian**. Labels like
 "Contents", "Page" or "Enclosures", dates and hyphenation follow the
 language you set.
+
+![CV and job application: the CV from one data file, with a side column, and the application with cover letter, contents, CV and references](docs/banner-cv.png)
+
+**[CV and job application](docs/templates/cv.md):** the CV from one data
+file, with a photo, one or two columns, anonymous for job portals; with
+[`swiss apply "Company"`](docs/templates/dossier.md) the same data makes
+the whole application in one PDF.
+
+![Reports and theses: title pages, contents, chapter openings, figures and the index of a thesis and a report](docs/banner-long.png)
+
+**[Reports](docs/templates/report.md) and [theses](docs/templates/thesis.md):**
+title page, contents, numbered chapters, figures, sources and appendix;
+glossary, abbreviations, symbols and index; parts, landscape pages,
+two-sided printing and a PDF/A to hand in
+([everything for long documents](docs/how-to.md#reports-and-theses)).
+
+![Letters, invoices, meetings: a letter, an invoice with its Swiss QR-bill, and minutes with action items](docs/banner-business.png)
+
+**[Letters](docs/templates/letter.md), [invoices](docs/templates/invoice.md)
+and [minutes](docs/templates/minutes.md):** for Swiss window envelopes,
+with VAT per rate, totals exact to the cent and the
+[Swiss QR-bill](docs/templates/invoice.md#swiss-qr-bill); minutes with
+decisions and a table of every action item.
+
+Every template, page by page:
 
 | CV | Report | | Letter | Summary |
 |---|---|---|---|---|
@@ -205,6 +258,10 @@ lets you pick a template first. See [`swiss ui`](docs/cli.md#swiss-ui--editor-in
 ---
 
 ## Find your way
+
+Where to look, by what you want to do. On the
+[documentation site](https://lucio-orlando.github.io/typst-swiss/), press
+`/` to search every page.
 
 | You want to … | Read |
 |---|---|

@@ -1528,7 +1528,7 @@ cmd_examples() {
   need_typst
   # Fixed timestamp so rebuilt PDFs only change when their content does.
   export SOURCE_DATE_EPOCH=1767225600
-  local d name pages suffix vargs
+  local d name pages suffix vargs banner
   mkdir -p "$REPO/docs"
   rm -f "$REPO"/docs/*.png
   # Sample documents for the dossier example, built from their sources.
@@ -1558,6 +1558,12 @@ cmd_examples() {
   typst compile --root "$REPO" --font-path "$FONTS" --ppi 180 \
     "$REPO/docs/hero.typ" "$REPO/docs/hero.png"
   info "docs/hero.png"
+  # The banners further down the README, in the same language.
+  for banner in how cv long business; do
+    typst compile --root "$REPO" --font-path "$FONTS" --ppi 180 --input banner="$banner" \
+      "$REPO/docs/banners.typ" "$REPO/docs/banner-$banner.png"
+    info "docs/banner-$banner.png"
+  done
 }
 
 cmd_fonts() {

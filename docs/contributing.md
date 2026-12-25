@@ -19,8 +19,8 @@ typst-swiss/
 │                         report, slides, summary, thesis, worksheet
 ├── scaffolds/            starter files per template (for swiss new)
 ├── examples/             examples with fictional data + rendered PDFs
-├── docs/                 reference pages (templates/, cli, design …), hero.typ banner,
-│                         page screenshots (swiss examples)
+├── docs/                 reference pages (templates/, cli, design …), the README
+│                         banners (hero.typ, banners.typ), page screenshots
 ├── fonts/                Inter + OFL licence
 ├── bin/swiss             CLI
 ├── bin/swiss_edit.py     swiss edit (terminal editor)
@@ -35,8 +35,9 @@ typst-swiss/
 
 The examples import the library relatively (`../../lib.typ`) so they build
 without installation; `swiss examples` rebuilds them, the page
-screenshots, and the banner at the top of the README (`docs/hero.typ`,
-set from the example PDFs). The `swiss ui` screenshots in `docs/screens/`
+screenshots, and the banners of the README (`docs/hero.typ` at the top,
+`docs/banners.typ` further down: how it works, the CV, long documents,
+letters and invoices), set from the example PDFs. The `swiss ui` screenshots in `docs/screens/`
 are taken by hand, at 1440 × 820 and 2× pixel density.
 Documents of your own always use `@local/swiss:<version>`.
 
