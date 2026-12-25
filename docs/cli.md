@@ -90,7 +90,7 @@ swiss ui ~/Documents/cv  # or any document folder
 swiss ui ~/Documents/new # a new folder: choose a template first
 ```
 
-![swiss ui with a report: settings on the left, the text with coloured headings in the middle, the title page on the right](screens/swiss-ui-text.jpg)
+![swiss ui with a report: settings on the left, the text with coloured headings and the Insert menu open in the middle, each block with the call it inserts, the title page on the right](screens/swiss-ui-text.jpg)
 
 The CV form with the grid shown is at the [top of the README](../README.md).
 
