@@ -124,7 +124,7 @@ const isDirty = () => S.dirtyArgs.size > 0 || S.bodyDirty || S.dataDirty;
 // ============================================================================
 
 const NICE_TEMPLATES = { swiss: "Free document", blank: "Blank", cv: "CV", dossier: "Application", letter: "Letter", onepager: "One-pager",
-  poster: "Poster", report: "Report", slides: "Slides", summary: "Summary", thesis: "Thesis", worksheet: "Worksheet", minutes: "Minutes", article: "Article" };
+  poster: "Poster", report: "Report", slides: "Slides", summary: "Summary", thesis: "Thesis", worksheet: "Worksheet", minutes: "Minutes", article: "Article", invoice: "Invoice" };
 
 const LABELS = {
   accent: "Accent colour", tokens: "Design tokens (code)", data: "Data source", toc: "Table of contents",
@@ -142,6 +142,7 @@ const LABELS = {
   head: "Title block", meta: "Facts", lead: "Lead text", band: "Coloured head",
   landscape: "Landscape", hang: "Margin column width", draft: "Draft mode",
   bibliography: "Bibliography file", agenda: "Agenda", progress: "Progress bar", aspect: "Format",
+  number: "Invoice number", due: "Payable by", "vat-rate": "VAT rate (%)", prices: "Prices", discount: "Discount", rounding: "Round the total to",
   signer: "Signed by", signature: "Signature image", references: "Reference line", language: "Language",
 };
 const label = (name) => LABELS[name] || (name[0].toUpperCase() + name.slice(1)).replace(/-/g, " ");

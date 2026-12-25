@@ -39,6 +39,7 @@ whose structure fits.
 | a CV, one page or more, with a photo | [`cv`](templates/cv.md) | `swiss new cv ~/Documents/cv` |
 | a job application in one PDF: letter, contents, CV, references | [`dossier`](templates/dossier.md) | `swiss apply "Company"` (in your CV folder) |
 | a letter for a Swiss window envelope | [`letter`](templates/letter.md) | `swiss new letter ~/Documents/letter` |
+| an invoice with VAT and totals, for a window envelope | [`invoice`](templates/invoice.md) | `swiss new invoice ~/Documents/invoice` |
 | a report or project paper, with title page, contents and sources | [`report`](templates/report.md) | `swiss new report ~/Documents/report` |
 | a Bachelor, Master or Matura thesis | [`thesis`](templates/thesis.md) | `swiss new thesis ~/Documents/thesis` |
 | an article or paper, in one or two columns, without a title page | [`article`](templates/article.md) | `swiss new article ~/Documents/article` |
@@ -58,9 +59,9 @@ whose structure fits.
 |---|---|---|---|---|
 | [![slides: a content slide](slides-4.png)](templates/slides.md) | [![A1 poster](poster-1.png)](templates/poster.md) | [![one-pager: key figures beside the text](onepager-1.png)](templates/onepager.md) | [![worksheet with exercises and answer space](worksheet-1.png)](templates/worksheet.md) | [![free layout: a blank page on the grid](blank-1.png)](templates/swiss.md) |
 
-| Article | Minutes |
-|---|---|
-| [![article: title block, abstract and two columns](article-1.png)](templates/article.md) | [![minutes: head, agenda, decisions and action items](minutes-1.png)](templates/minutes.md) |
+| Article | Minutes | Invoice |
+|---|---|---|
+| [![article: title block, abstract and two columns](article-1.png)](templates/article.md) | [![minutes: head, agenda, decisions and action items](minutes-1.png)](templates/minutes.md) | [![an invoice: items, VAT per rate and the total](invoice-1.png)](templates/invoice.md) |
 
 ## Reference
 

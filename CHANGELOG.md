@@ -24,6 +24,17 @@ look are marked **Look**.
   column of the report, or in two columns of six grid columns
   (`columns: 2`); a bibliography at the end, in any citation style.
   `swiss new article` starts one, with a `refs.bib`.
+- New template `invoice`, for an invoice in a Swiss window envelope:
+  sender, recipient and the reference line as in the letter (invoice
+  number, your references, the date to pay by), then the items over all
+  12 columns with right-aligned, tabular figures, the discount (a share
+  or an amount), the VAT per rate and the total. Net or gross prices
+  (`prices`), no VAT (`vat-rate: none`), CHF or EUR. Every sum is
+  computed with decimals and rounded half away from zero: each line and
+  each VAT amount to the cent, the total to 5 Rappen in CHF (`rounding`).
+  `invoice-items` and `invoice-totals` do the arithmetic and are tested
+  in `tests/options/invoice-sums.typ`. Labels in English, German, French
+  and Italian; `swiss new invoice` starts one.
 - **Look** (report, thesis): with `hang: 0` (no margin column) figures
   and tables lost their caption; it now stands under the figure and above
   the table, on one line with its number.

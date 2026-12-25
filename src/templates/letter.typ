@@ -93,6 +93,9 @@
 /// - tokens, accent: design overrides
 /// - before: (internal) content placed at the start of the first page (the
 ///   dossier puts its bookmark there)
+/// - wide: (internal) the body over all 12 columns instead of 9 (the invoice)
+/// - after: (internal) content after the body, over all 12 columns (the
+///   payment part of the invoice)
 #let letter(
   sender: (:),
   recipient: (),
@@ -115,6 +118,8 @@
   tokens: (:),
   accent: auto,
   before: none,
+  wide: false,
+  after: none,
   body,
 ) = {
   let t = resolve(tokens, accent: accent, logo: logo)
@@ -216,7 +221,7 @@
   // ---- Body in columns 1–9 for a comfortable line length
   context {
     let total = page-width() - t.margin.left - t.margin.right
-    block(width: span-width(t, 9, total), {
+    block(width: if wide { total } else { span-width(t, 9, total) }, {
       body
       if closing != none {
         block(above: line-gap(t, 1), sticky: true, md(closing))
@@ -254,4 +259,5 @@
       }
     })
   }
+  after
 }

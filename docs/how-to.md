@@ -836,6 +836,28 @@ item each one belongs to; `actions-list: false` leaves it out. More rows
 for the head, such as the chair: `meta: (Chair: "Anna Meier")`. See
 [minutes](templates/minutes.md).
 
+### Write an invoice
+<!-- search: bill, Rechnung, facture, VAT, MWST, totals -->
+
+```sh
+swiss new invoice ~/Documents/invoice
+```
+
+List what you charge; the template adds it up, VAT per rate included:
+
+```typst
+items: (
+  (description: "Design", quantity: 18, unit: "h", price: 140),
+  (description: "Book", price: 48.50, vat: 2.6),
+),
+discount: 5%,
+```
+
+Prices that already include the VAT: `prices: "gross"`. No VAT at all:
+`vat-rate: none`. The total is rounded to 5 Rappen in CHF and to the cent
+in EUR (`rounding: 0.01` for CHF to the cent). See
+[invoice](templates/invoice.md).
+
 ## Slides, posters, worksheets
 
 ### Make 4:3 slides

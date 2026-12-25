@@ -78,6 +78,7 @@ anywhere on your computer and points to the library with one line.
 | `cv` | curriculum vitae | content in a simple `data.yaml` file; photo; one or two columns; several pages |
 | `dossier` | job applications | cover letter, contents, CV and your references and diplomas in **one PDF**, from the CV's `data.yaml`; `swiss apply "Company"` sets it up |
 | `letter` | letters, cover letters | address fits Swiss C5/C6 window envelopes (left or right window); fold marks; reference line; several signers |
+| `invoice` | invoices | the letter's window envelope; items, VAT per rate, a discount, totals exact to the cent and rounded to 5 Rappen |
 | `report` | reports, project papers | title page, contents, numbered chapters, figures, tables, footnotes, bibliography, appendix; for long documents a revision history, status, glossary, symbols, index, parts and landscape pages |
 | `article` | papers for journals, conferences, courses | a title block instead of a title page, abstract and keywords, one or two columns, bibliography |
 | `thesis` | Bachelor, Master, Matura thesis | everything in `report`, plus abstracts in several languages, notes in the margin, a declaration of originality |
@@ -101,9 +102,9 @@ language you set.
 |---|---|---|---|---|---|
 | ![thesis: title page](docs/thesis-1.png) | ![thesis: a chapter opening](docs/thesis-11.png) | ![thesis: a figure across the margin column](docs/thesis-14.png) | ![A1 poster](docs/poster-1.png) | ![one-pager: key figures beside the text](docs/onepager-1.png) | ![worksheet with exercises and answer space](docs/worksheet-1.png) |
 
-| Application dossier | | | Article | Minutes |
-|---|---|---|---|---|
-| ![job application: the cover letter](docs/dossier-1.png) | ![job application: the contents page](docs/dossier-2.png) | ![job application: the CV](docs/dossier-3.png) | ![article: title block, abstract and two columns](docs/article-1.png) | ![minutes: head, agenda, decisions and action items](docs/minutes-1.png) |
+| Application dossier | | | Article | Minutes | Invoice |
+|---|---|---|---|---|---|
+| ![job application: the cover letter](docs/dossier-1.png) | ![job application: the contents page](docs/dossier-2.png) | ![job application: the CV](docs/dossier-3.png) | ![article: title block, abstract and two columns](docs/article-1.png) | ![minutes: head, agenda, decisions and action items](docs/minutes-1.png) | ![an invoice: items, VAT per rate and the total](docs/invoice-1.png) |
 
 | Slides | | | | Your own layout |
 |---|---|---|---|---|
@@ -244,6 +245,7 @@ passed as `path("…")`.
 | `thesis` | Bachelor, Master or Matura thesis | [all settings](docs/templates/thesis.md) |
 | `article` | article, paper | [all settings](docs/templates/article.md) |
 | `letter` | letter, Swiss format | [all settings](docs/templates/letter.md) |
+| `invoice` | invoice, Swiss format | [all settings](docs/templates/invoice.md) |
 | `summary` | exam summary | [all settings](docs/templates/summary.md) |
 | `slides` | presentation, 16:9 or 4:3 | [all settings](docs/templates/slides.md) |
 | `poster` | A3 to A0 | [all settings](docs/templates/poster.md) |

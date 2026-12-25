@@ -26,6 +26,7 @@
 #import "src/longform.typ": sidenote, margin-note, todo, comment, added, removed, wide, abbr, term, index, part, landscape-page, appendix
 #import "src/templates/report.typ": report
 #import "src/templates/letter.typ": letter
+#import "src/templates/invoice.typ": invoice
 #import "src/templates/dossier.typ": dossier
 #import "src/templates/summary.typ": summary
 #import "src/templates/thesis.typ": thesis

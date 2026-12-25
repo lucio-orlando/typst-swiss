@@ -335,6 +335,21 @@ bad "article author name"    'article.with(title: "T", authors: ((affiliation: "
 bad "article author field"   'article.with(title: "T", authors: ((name: "A", role: "X"),))'
 bad "article numbering"      'article.with(title: "T", numbering: 1)'
 bad "article footnotes"      'article.with(title: "T", footnotes: "end")'
+bad "invoice currency"       'invoice.with(sender: (name: "S"), items: ((description: "a", price: 1),), currency: "USD")'
+bad "invoice prices"         'invoice.with(sender: (name: "S"), items: ((description: "a", price: 1),), prices: "brutto")'
+bad "invoice rounding"       'invoice.with(sender: (name: "S"), items: ((description: "a", price: 1),), rounding: 0.1)'
+bad "invoice item key"       'invoice.with(sender: (name: "S"), items: ((description: "a", price: 1, cost: 2),))'; expect_out "names the keys" '"quantity"'
+bad "invoice item price"     'invoice.with(sender: (name: "S"), items: ((description: "a"),))'
+bad "invoice price text"     'invoice.with(sender: (name: "S"), items: ((description: "a", price: "12,50"),))'; expect_out "shows a number" '"12.50"'
+bad "invoice vat no rate"    'invoice.with(sender: (name: "S"), items: ((description: "a", price: 1, vat: 2.6),), vat-rate: none)'
+bad "invoice vat rate"       'invoice.with(sender: (name: "S"), items: ((description: "a", price: 1),), vat-rate: 108)'
+bad "invoice discount high"  'invoice.with(sender: (name: "S"), items: ((description: "a", price: 10),), discount: 20)'; expect_out "names the subtotal" "subtotal 10"
+bad "invoice discount share" 'invoice.with(sender: (name: "S"), items: ((description: "a", price: 10),), discount: 120%)'
+bad "invoice discount type"  'invoice.with(sender: (name: "S"), items: ((description: "a", price: 10),), discount: (5,))'
+bad "invoice no items"       'invoice.with(sender: (name: "S"), items: ())'
+bad "invoice due days"       'invoice.with(sender: (name: "S"), date: [today], items: ((description: "a", price: 1),), due: 30)'; expect_out "asks for a datetime" "datetime(year:"
+bad "invoice due type"       'invoice.with(sender: (name: "S"), items: ((description: "a", price: 1),), due: 2.5)'
+bad "invoice sender"         'invoice.with(sender: "S", items: ((description: "a", price: 1),))'
 
 # The old setting names went in 0.4.0: each one stops the build and names
 # the new setting.
