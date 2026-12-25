@@ -27,7 +27,11 @@ with its own inset, such as a callout, the row divides the box's width.
 | `stat("48", [label])` | key figure: large accent number with a label; `fill: "ink"` for a black one |
 | `split(6)[a][b]` | two columns: 6 grid columns, then the rest |
 | `sidenote[..]`, `margin-note[..]`, `todo[..]`, `wide[..]`, `abbr("KEY")`, `term("Term")`, `index("Term")`, `part[..]`, `landscape-page[..]` | long-form helpers (`report`, `thesis`), [below](#long-form-helpers) |
-| `exercise`, `solution`, `blank`, `choice`, `lines(n)`, `squares(h)` | worksheet helpers |
+| `exercise`, `solution`, `blank`, `choice`, `lines(n)`, `squares(h)`, `points-overview()`, `per-variant(a: .., b: ..)` | [worksheet helpers](templates/worksheet.md#exercises-and-answers) |
+| `decision[..]`, `action(person: .., due: ..)[..]` | [decisions and action items](templates/minutes.md#decisions-and-action-items) of the minutes, in any template |
+| `statement[..]`, `focus[..]`, `full-image(..)` | [slides of their own](templates/slides.md#slides-of-their-own) in the `slides` |
+| `theorem`, `definition`, `lemma`, `example`, `proof` | [below](#theorems-definitions-and-proofs) |
+| `code`, `quote-block`, `timeline`, `terminal`, `diff`, … | [below](#content-blocks) |
 | `type-size("large")[..]` | text in one of the four token sizes; `fill: "gray"` sets its colour |
 | `muted[..]`, `accent[..]`, `marker()`, `tag-line(("a", "b"))` | small highlights |
 | `vu(2)` | vertical space of 2u |
@@ -35,7 +39,8 @@ with its own inset, such as a callout, the row divides the box's width.
 | `appendix` | `#show: appendix` |
 | `logo`, `page-number`, `page-count`, `chapter`, `doc-title`, `today` | values for a [header or footer](header-footer.md#what-you-can-put-in-a-slot), or anywhere in the text |
 | `grid-overlay()` | column and baseline grid overlay: the lines are where body text sits |
-| `make-tokens(..)`, `merge(a, b)`, `scale-tokens(t, k)`, `defaults`, `theme` | tokens |
+| `make-tokens(..)`, `merge(a, b)`, `scale-tokens(t, k)`, `check-tokens(t)`, `defaults`, `theme` | tokens; `check-tokens` stops with a message when a token set breaks the rules |
+| `span-width`, `line-gap`, `pitch`, `leading`, `tracks`, `hang-width` | measures from the grid, [below](#measures-from-the-grid) |
 | `context format-date(theme.get(), datetime(..))` | a date in the document language |
 
 ## Long-form helpers
@@ -116,3 +121,29 @@ template with content rules (all but the CV, the letter and the dossier).
 All of them in one document: [examples/blocks](../examples/blocks/main.typ).
 
 [![the blocks example: timeline, steps, terminal and file tree](blocks-1.png)](../examples/blocks/blocks.pdf) [![code, equations, diff and API endpoints](blocks-2.png)](../examples/blocks/blocks.pdf) [![a table with a source, subfigures, a checklist and a QR code](blocks-3.png)](../examples/blocks/blocks.pdf)
+
+## Measures from the grid
+<!-- search: unit, baseline, column width, gutter, layout, measure, exact size -->
+
+For your own layouts when `span-row` is not enough: lengths that keep a
+box on the columns and the text on the baseline grid. They take the
+tokens, which `theme.get()` gives inside `context`.
+
+```typst
+#context {
+  let t = theme.get()
+  let text-width = page.width - t.margin.left - t.margin.right
+  block(width: span-width(t, 4, text-width))[Four columns wide.]
+}
+```
+
+| Function | |
+|---|---|
+| `span-width(t, n, total)` | the width of `n` columns and the gutters between them, in a row `total` wide |
+| `tracks(t)` | the column list of a 12-column `grid(columns: ..)`, for `grid(columns: tracks(t), gutter: t.gutter)` |
+| `hang-width(t, n, width)` | columns 1 to `n` and the gutter after them, on a page `width` wide: the indent of text that starts in column `n + 1` |
+| `line-gap(t, n)` | the space between two blocks of body text so that the next line is `n + 1` units further down: `0` for the next line, `1` for one empty line |
+| `pitch(t, "body")` | the distance from one baseline to the next in a size: `"small"`, `"body"`, `"large"` or `"display"` |
+| `leading(t, "body")` | the `par.leading` that gives this distance |
+
+`vu(n)` is the short form for vertical space in whole units: `#vu(2)`.

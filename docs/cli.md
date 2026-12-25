@@ -34,6 +34,24 @@ cd ~/Documents/cv
 swiss watch --open               # opens the PDF and updates it on every save
 ```
 
+## `swiss new` — start a document
+
+`swiss new` copies the scaffold from [`scaffolds/`](../scaffolds), pins the
+import to the current version, and checks everything before it writes: it
+refuses unknown templates (with a "did you mean"), non-empty folders, files
+in the way and folders inside the library repo. Typos in commands get a
+suggestion too, and every command that builds checks for Typst 0.15 or newer.
+
+`swiss apply "Company"`, run in your CV folder, starts a job application
+from your CV data instead: [Start an application](templates/dossier.md#start-an-application).
+
+## `swiss build` — build, watch and export
+
+`swiss watch` and `swiss png` take the same file or folder and the same
+extra arguments as `swiss build`, and all three add the bundled Inter
+fonts. `swiss open` opens the PDF, and builds it first when it is missing
+or older than the source.
+
 Extra arguments are passed straight to Typst, e.g.
 `swiss build main.typ out.pdf --pages 1` or `swiss png --ppi 300`.
 
@@ -45,12 +63,17 @@ Useful ones:
   insists on alt text for every image (`image(.., alt: "…")`) and equation
   (`math.equation(alt: "…", block: true, $ … $)`).
 - `swiss build main.typ solutions.pdf --input solutions=true` — the
-  solution sheet of a `worksheet`.
+  solution sheet of a `worksheet`; `--input variant=B` its
+  [second variant](templates/worksheet.md#two-variants).
+- `swiss watch --input swiss-grid=true` — the columns and the baseline
+  grid over every page ([See the grid](look.md#see-the-grid)).
 
 After a build, `swiss build` notes the `todo`s a report or thesis hides
 because it is not a draft: `note: 3 todos are hidden (draft: false), on
 pages 4, 9 of the PDF.` A document with `status: "final"` does not build
 while a todo is left ([status](how-to.md#mark-it-as-a-draft-in-review-or-final)).
+
+## `swiss count` — words and reading time
 
 `swiss count` gives the words, the characters with and without spaces
 and the reading time (at 230 words a minute), and says what it counted:
@@ -58,101 +81,6 @@ the main text of a report or thesis, the data of a CV, else the text after
 the `#show:` line. Headings, lists, tables, captions and footnotes count;
 code, equations, todos, comments and `removed` text do not.
 [How-to](how-to.md#count-the-words).
-
-`swiss new` copies the scaffold from [`scaffolds/`](../scaffolds), pins the
-import to the current version, and checks everything before it writes: it
-refuses unknown templates (with a "did you mean"), non-empty folders, files
-in the way and folders inside the library repo. Typos in commands get a
-suggestion too, and every command that builds checks for Typst 0.15 or newer.
-
-## `swiss style` — your house style
-
-Your colour, logo and language, set once for every new document:
-
-```sh
-swiss style --accent "#007a5e" --logo ~/logo.svg --lang de --region ch
-swiss style                      # show it
-swiss style --edit               # any other token: sizes, margins, font …
-swiss style --no-logo            # take the logo out again
-swiss style --remove             # delete it
-```
-
-`swiss new` and `swiss apply` then add two lines to the new `main.typ`:
-
-```typst
-#import "@local/house-style:1.0.0": house
-#show: letter.with(
-  tokens: house, // your house style (swiss style)
-```
-
-The logo goes wherever the template has a place for it (letterhead, title
-page, title slide) and into any header or footer slot as `logo`. Change the
-style later, and every document that uses it follows at the next build.
-`swiss new --no-style` starts one without it; `tokens: merge(house,
-(size: (body: 10pt)))` adds to it in one document.
-
-The style is a small Typst package next to the library
-(`@local/house-style:1.0.0`, in the folder `swiss help style` shows), so
-documents anywhere on your computer find it, and its logo with it. Each
-change is checked against the templates first: a value they would refuse
-changes nothing and says why. `swiss uninstall` leaves the style alone;
-after `swiss style --remove`, documents that import it no longer build
-until you take out the two lines.
-
-## `swiss upgrade` — move a document to a newer version
-
-A document keeps the version in its import line until you move it:
-
-```sh
-swiss upgrade --check            # what would change, without changing anything
-swiss upgrade                    # move it to the newest release
-swiss upgrade --to 0.1.0         # back again
-```
-
-```text
-▪ main.typ now imports @local/swiss:0.2.0 instead of 0.1.0
-  2 pages, changed: 1 (0.01%), 2 (0.10%)
-  compare: /tmp/swiss-upgrade.lKpPcF/compare  (before | changes in red | after)
-  Look changes, 0.2.0:
-    - letters longer than one page get a follow-up header from page 2:
-      recipient, date and page number. The page number moves there from
-      the footer, which keeps your name and the subject.
-```
-
-It renders every page on the old version and on the new one and compares
-them. For each page that differs it writes an image: the old page, the
-changes in red, and the new page (`--open` opens them). Below that, the
-[changelog](../CHANGELOG.md) entries marked **Look** between the two
-versions, for this template.
-
-All `.typ` files of the document move together (a thesis has chapters).
-If the document does not build on the new version, nothing changes and the
-error says where. `--to` picks any installed version, `--dev` the
-development version; `swiss help upgrade` lists the installed ones.
-
-## Environment variables
-
-| Variable | Effect |
-| --- | --- |
-| `SWISS_DEV=1` | `swiss new`, `swiss apply` and `swiss ui` start documents on the development version, as `--dev` does |
-| `SWISS_NO_STYLE=1` | new documents leave out the house style, as `--no-style` does |
-| `SWISS_MAX_MB=10` | the size above which `swiss build` warns about a job application PDF (default 5) |
-| `SWISS_FONT_DIR=…` | the folder `swiss fonts install` copies Inter into (default: your user font folder) |
-| `TYPST_PACKAGE_PATH=…` | where Typst, and so `swiss install`, keeps the packages |
-| `NO_COLOR=1` | output without colours |
-
-## Tab completion
-
-Add one line to your shell profile:
-
-```sh
-eval "$(swiss completions zsh)"     # ~/.zshrc
-eval "$(swiss completions bash)"    # ~/.bashrc
-```
-
-Tab then completes commands, template names after `swiss new`, `.typ`
-files and folders, and common Typst flags (`--open`, `--pages`, `--input`,
-`--pdf-standard`, …).
 
 ## `swiss ui` — editor in the browser
 
@@ -264,3 +192,99 @@ installed `@local/swiss` package, so typing `#show: thesis.with(` suggests its
 parameters and shows the documentation comments. Add the fonts in its
 settings (`tinymist.fontPaths`: the repo's `fonts/` folder), or run
 `swiss fonts install`, to get the same output as `swiss build`.
+
+## `swiss style` — your house style
+
+Your colour, logo and language, set once for every new document:
+
+```sh
+swiss style --accent "#007a5e" --logo ~/logo.svg --lang de --region ch
+swiss style                      # show it
+swiss style --edit               # any other token: sizes, margins, font …
+swiss style --no-logo            # take the logo out again
+swiss style --remove             # delete it
+```
+
+`swiss new` and `swiss apply` then add two lines to the new `main.typ`:
+
+```typst
+#import "@local/house-style:1.0.0": house
+#show: letter.with(
+  tokens: house, // your house style (swiss style)
+```
+
+The logo goes wherever the template has a place for it (letterhead, title
+page, title slide) and into any header or footer slot as `logo`. Change the
+style later, and every document that uses it follows at the next build.
+`swiss new --no-style` starts one without it; `tokens: merge(house,
+(size: (body: 10pt)))` adds to it in one document.
+
+The style is a small Typst package next to the library
+(`@local/house-style:1.0.0`, in the folder `swiss help style` shows), so
+documents anywhere on your computer find it, and its logo with it. Each
+change is checked against the templates first: a value they would refuse
+changes nothing and says why. `swiss uninstall` leaves the style alone;
+after `swiss style --remove`, documents that import it no longer build
+until you take out the two lines.
+
+## `swiss upgrade` — move a document to a newer version
+
+A document keeps the version in its import line until you move it:
+
+```sh
+swiss upgrade --check            # what would change, without changing anything
+swiss upgrade                    # move it to the newest release
+swiss upgrade --to 0.1.0         # back again
+```
+
+```text
+▪ main.typ now imports @local/swiss:0.2.0 instead of 0.1.0
+  2 pages, changed: 1 (0.01%), 2 (0.10%)
+  compare: /tmp/swiss-upgrade.lKpPcF/compare  (before | changes in red | after)
+  Look changes, 0.2.0:
+    - letters longer than one page get a follow-up header from page 2:
+      recipient, date and page number. The page number moves there from
+      the footer, which keeps your name and the subject.
+```
+
+It renders every page on the old version and on the new one and compares
+them. For each page that differs it writes an image: the old page, the
+changes in red, and the new page (`--open` opens them). Below that, the
+[changelog](../CHANGELOG.md) entries marked **Look** between the two
+versions, for this template.
+
+All `.typ` files of the document move together (a thesis has chapters).
+If the document does not build on the new version, nothing changes and the
+error says where. `--to` picks any installed version, `--dev` the
+development version; `swiss help upgrade` lists the installed ones.
+
+## Install, update and check
+
+`swiss install`, `swiss uninstall`, `swiss update` and `swiss fonts` are
+described in [Installation in detail](install.md); `swiss doctor`, which
+checks Typst, the fonts, the library and the CLI, in
+[Troubleshooting](troubleshooting.md).
+
+## Tab completion
+
+Add one line to your shell profile:
+
+```sh
+eval "$(swiss completions zsh)"     # ~/.zshrc
+eval "$(swiss completions bash)"    # ~/.bashrc
+```
+
+Tab then completes commands, template names after `swiss new`, `.typ`
+files and folders, and common Typst flags (`--open`, `--pages`, `--input`,
+`--pdf-standard`, …).
+
+## Environment variables
+
+| Variable | Effect |
+| --- | --- |
+| `SWISS_DEV=1` | `swiss new`, `swiss apply` and `swiss ui` start documents on the development version, as `--dev` does |
+| `SWISS_NO_STYLE=1` | new documents leave out the house style, as `--no-style` does |
+| `SWISS_MAX_MB=10` | the size above which `swiss build` warns about a job application PDF (default 5) |
+| `SWISS_FONT_DIR=…` | the folder `swiss fonts install` copies Inter into (default: your user font folder) |
+| `TYPST_PACKAGE_PATH=…` | where Typst, and so `swiss install`, keeps the packages |
+| `NO_COLOR=1` | output without colours |

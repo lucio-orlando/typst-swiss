@@ -49,7 +49,7 @@ fields, and answer space. The same source gives the solution sheet:
 | `date`, `duration` | `auto`, `none` | top right |
 | `instructions` | `none` | small note under the head |
 | `fields` | `auto` | fields to fill in; default name and class; one alone may be a string |
-| `points-table` | `true` | points per exercise, total, empty score row |
+| `points-table` | `true` | points per exercise, total, empty score row, on the first page; `false` leaves it out, or [place it yourself](#exercises-and-answers) |
 | `grade` | `false` | grade column in the points table |
 | `solutions` | `auto` | `auto` reads `--input solutions=true` |
 | `numbering` | `"1"` | exercise numbers: `"1"`, `"A"`, `"a"`, `"I"`, … |
@@ -60,6 +60,18 @@ fields, and answer space. The same source gives the solution sheet:
 | `logo` | `none` | for `logo` in a header or footer |
 | `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |
+
+## Exercises and answers
+
+| Function | What it does |
+|---|---|
+| `exercise(points: 4, title: [..])[..]` | a numbered exercise, the number in the label column; both settings are optional |
+| `solution(lines: 3)[..]` | the solution: shown on the solution sheet; in the student version it leaves `lines` writing lines, or the `space` you give, e.g. `space: squares(40mm)` |
+| `blank[12]` | a gap in a sentence: the answer on the solution sheet, an empty line otherwise; `width: 25mm` |
+| `choice([..], [..], correct: 1)` | multiple choice; `correct` is the index of the right option, from 0, or a list of them; ticked on the solution sheet; `columns: 2` sets the options side by side |
+| `lines(4)` | four empty writing lines, two units apart |
+| `squares(40mm)` | a field of 5 mm squares for calculations and sketches; `size: 4mm` |
+| `points-overview()` | the points table, where you place it; with `points-table: false` it stands only there; `grade: true` adds the grade column |
 
 ## Two variants
 

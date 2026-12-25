@@ -11,6 +11,10 @@ it.
   photo, in one column or [with a narrow side column](how-to.md#put-the-short-sections-in-a-narrow-column).
 - **[CV for job portals](templates/cv.md#upload-forms-ats)**: a version
   that application tracking systems read correctly.
+- **[Anonymous CV](templates/cv.md#anonymous-applications)**: without
+  photo, name and contact details;
+  [skill levels](templates/cv.md#skill-levels) as squares; a check that it
+  [stays on one page](templates/cv.md#one-page).
 - **[Job application](templates/dossier.md)**: cover letter, contents, CV
   and references in one PDF, made with one command.
 - **[Letter](templates/letter.md)**: for Swiss window envelopes, with a
@@ -30,9 +34,11 @@ it.
 - **[One-pager](templates/onepager.md)**: a fact sheet with key figures
   beside the text.
 - **[Worksheet](templates/worksheet.md)**: exercises with points, answer
-  lines or squares, and a solution sheet.
+  lines or squares, and a solution sheet;
+  [two variants](templates/worksheet.md#two-variants) of one exam, A and B.
 - **[Invoice](templates/invoice.md)**: the items, VAT per rate, a
-  discount and the total, exact to the cent, for a window envelope.
+  discount and the total, exact to the cent, for a window envelope; with a
+  [Swiss QR-bill](templates/invoice.md#swiss-qr-bill) as the payment part.
 - **[Minutes](templates/minutes.md)**: attendees, the agenda, decisions
   and action items, and a table of every action item at the end.
 - **[Free layout](templates/swiss.md)**: anything else on the same grid:
@@ -50,6 +56,8 @@ it.
   weights and more, the same way in every template.
 - **[Language and dates](language.md)**: English, German, French or
   Italian labels and dates, and Swiss quotes «…».
+- **[A second colour](look.md#colours-by-name)**: more colours by name in
+  a palette, when you break the design on purpose.
 - **[Design rules](look.md#when-the-design-says-no)**: a setting that
   would break the design stops the build and says what to change.
 
@@ -63,6 +71,10 @@ it.
 - **[Long documents in several files](how-to.md#split-a-long-document-into-several-files)**.
 - **[Building blocks](building-blocks.md)**: key figures, callouts, things
   side by side, for your own layouts.
+- **[Content blocks](building-blocks.md#content-blocks)**: code with line
+  numbers, terminal sessions, file trees, diffs, API endpoints, timelines,
+  steps, checklists, quotations, subfigures, QR codes and numbers with the
+  separators of the language.
 - **[Theorems and proofs](how-to.md#write-theorems-definitions-and-proofs)**:
   theorem, definition, lemma and example, numbered and referenced; a proof
   ends with a square.
