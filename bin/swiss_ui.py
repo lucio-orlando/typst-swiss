@@ -524,27 +524,28 @@ class Session:
                 root = repo
             base += se.page_inputs(self.main, root, repo)
             t0 = time.time()
+            pdf = os.path.splitext(self.main)[0] + ".pdf"
+            # typst would write through a link into another file
+            linked = os.path.islink(pdf)
+            # the PDF never shows the preview grid, so switching it skips this
+            want_pdf = not linked and ((force and not grid_only) or doc_sig != self.pdf_signature
+                                       or not os.path.exists(pdf))
+            preview = ["--input", "swiss-grid=true"] if self.grid else []
+            builds = [base + preview + ["--format", "svg", self.main, os.path.join(out_dir, "page-{0p}.svg")]]
+            if want_pdf:
+                builds.append(base + [self.main])
             try:
-                preview = ["--input", "swiss-grid=true"] if self.grid else []
-                p = subprocess.run(base + preview + ["--format", "svg", self.main,
-                                           os.path.join(out_dir, "page-{0p}.svg")],
-                                   capture_output=True, text=True, timeout=120, cwd=self.dir)
-                out, ok = p.stderr + p.stdout, p.returncode == 0
-                pdf = os.path.splitext(self.main)[0] + ".pdf"
-                if ok and os.path.islink(pdf):
-                    # typst would write through the link into another file
+                # the pages and the PDF at once: a long document waits for one build, not two
+                results = _run_all(builds, self.dir, 120)
+                out, ok = results[0][1], results[0][0] == 0
+                if ok and linked:
                     out, ok = ("error: %s is a link to another file; delete it, the PDF is written there"
                                % os.path.basename(pdf)), False
-                elif ok and ((force and not grid_only) or doc_sig != self.pdf_signature
-                             or not os.path.exists(pdf)):
-                    # the PDF never shows the preview grid, so switching it skips this
-                    q = subprocess.run(base + [self.main], capture_output=True, text=True,
-                                       timeout=120, cwd=self.dir)
-                    if q.returncode == 0:
-                        self.pdf_signature = doc_sig
-                    else:
-                        out = out + "\n" + (q.stderr or "error: the PDF could not be written")
-                        ok = False
+                if want_pdf and results[1][0] == 0:
+                    self.pdf_signature = doc_sig
+                elif want_pdf and ok:
+                    out = out + "\n" + (results[1][1] or "error: the PDF could not be written")
+                    ok = False
             except FileNotFoundError:
                 out, ok = "error: typst not found", False
             except subprocess.TimeoutExpired:
@@ -598,6 +599,32 @@ class Session:
         self.open_target(dest)
         self.signature = None
         return self.rel(self.main)
+
+
+def _run_all(commands, cwd, timeout):
+    """Run the commands at the same time; (returncode, output) for each. The
+    output goes to a file: a pipe nobody reads yet could fill and stop one."""
+    procs, logs = [], []
+    try:
+        for c in commands:
+            log = tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")
+            logs.append(log)
+            procs.append(subprocess.Popen(c, stdout=log, stderr=subprocess.STDOUT, cwd=cwd))
+        deadline = time.time() + timeout
+        for p in procs:
+            p.wait(timeout=max(0.1, deadline - time.time()))
+        results = []
+        for p, log in zip(procs, logs):
+            log.seek(0)
+            results.append((p.returncode, log.read()))
+        return results
+    finally:
+        for p in procs:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+        for log in logs:
+            log.close()
 
 
 def _first_message(out: str) -> str:

@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import types
 import unittest
 import unittest.mock
@@ -324,6 +325,25 @@ class ApiTest(unittest.TestCase):
         self.call("/api/grid", {"on": False})
         self.assertEqual(len(page()), len(plain))
 
+    def test_a_pdf_that_links_elsewhere_is_not_written_through(self):
+        target = os.path.join(self.tmp, "elsewhere.pdf")
+        with open(target, "wb") as f:
+            f.write(b"keep")
+        pdf = os.path.join(self.doc, "main.pdf")
+        self.session.compile(force=True)
+        os.replace(pdf, pdf + ".bak")
+        os.symlink(target, pdf)
+        try:
+            b = self.session.compile(force=True)
+            self.assertEqual(b["state"], "error")
+            self.assertTrue(any("link to another file" in e["message"] for e in b["errors"]), b["errors"])
+            with open(target, "rb") as f:
+                self.assertEqual(f.read(), b"keep")
+        finally:
+            os.remove(pdf)
+            os.replace(pdf + ".bak", pdf)
+            self.session.compile(force=True)
+
     def test_errors_are_reported(self):
         _, d = self.call("/api/doc?file=main.typ")
         code, r = self.call("/api/save", {"file": "main.typ", "mtime": d["mtime"], "body": d["body"] + "\n#nope\n"})
@@ -344,6 +364,29 @@ class ApiTest(unittest.TestCase):
             self.assertEqual(s.compile(force=True)["state"], "ok")
         finally:
             s.close()
+
+
+class RunAllTest(unittest.TestCase):
+    """The pages and the PDF build at the same time."""
+
+    PY = sys.executable
+
+    def test_at_the_same_time_with_all_their_output(self):
+        t = time.time()
+        r = su._run_all([[self.PY, "-c", "import time; time.sleep(1); print('a')"],
+                         # more than a pipe holds: it must not stop the build
+                         [self.PY, "-c", "import time; time.sleep(1); print('b' * 300000)"],
+                         [self.PY, "-c", "import sys; sys.exit(3)"]], tempfile.gettempdir(), 30)
+        self.assertLess(time.time() - t, 1.9)
+        self.assertEqual(r[0], (0, "a\n"))
+        self.assertEqual((r[1][0], len(r[1][1])), (0, 300001))
+        self.assertEqual(r[2][0], 3)
+
+    def test_a_build_that_takes_too_long_is_stopped(self):
+        t = time.time()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            su._run_all([[self.PY, "-c", "import time; time.sleep(30)"]], tempfile.gettempdir(), 0.5)
+        self.assertLess(time.time() - t, 5)
 
 
 class LibraryJsonTest(unittest.TestCase):
