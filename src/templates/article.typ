@@ -3,9 +3,9 @@
 // abstract and the keywords; the text follows in one column (with the
 // margin column for numbers and captions) or in two.
 
-#import "../tokens.typ": resolve, u, line-gap
+#import "../tokens.typ": resolve, u, leading
 #import "../grid.typ": span-row-with
-#import "../components.typ": one-of, base, content-rules, type-size-with, md, check-flags, as-list, count-mark, auto-link, hrule-with
+#import "../components.typ": one-of, base, content-rules, type-size-with, md, as-list, count-mark, auto-link, hrule-with
 #import "../i18n.typ": str-for, format-date
 #import "../longform.typ": longform, page-margin, full, running-header, running-footer, header-slots, footer-slots, _to-unit
 #import "../band.typ": slots
@@ -47,7 +47,6 @@
   hrule-with(t, strength: "heavy", color: t.accent, below: u(t, 2))
   span-row-with(t, (11, _on-grid(t, type-size-with(t, "display", weight: "bold", par(md(title))))))
   if subtitle != none {
-    v(u(t, 0))
     span-row-with(t, (9, _on-grid(t, type-size-with(t, "large", fill: t.gray, par(md(subtitle))))))
   }
   let d = format-date(t, date)
@@ -70,7 +69,8 @@
     if keywords.len() > 0 { (str-for(t, "keywords"), keywords.map(md).join(", ")) },
   ).filter(r => r != none)
   for (i, (label, value)) in rows.enumerate() {
-    v(if i == 0 { u(t, 1) } else { line-gap(t, 0) })
+    // the first a line below the people, the next on the following line
+    v(if i == 0 { u(t, 1) } else { leading(t, "body") })
     span-row-with(t, (3, text(weight: "bold", label)), (9, {
       set text(hyphenate: auto)
       value

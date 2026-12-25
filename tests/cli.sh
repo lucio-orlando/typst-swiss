@@ -376,6 +376,7 @@ bad "qr-bill number letters" 'invoice.with(sender: (name: "S", address: ("Weg 1"
 bad "qr-bill reference int"  'invoice.with(sender: (name: "S", address: ("Weg 1", "8000 Zug")), recipient: ("R", "Gasse 2", "3000 Bern"), items: ((description: "a", price: 10),), qr-bill: (iban: "CH44 3199 9123 0008 8901 2", reference: 210000000003139471430009017))'; expect_out "asks for quotes" "text in quotes"
 bad "qr-bill soft hyphen"    'invoice.with(sender: (name: "S", address: ("Weg 1", "8000 Zug")), recipient: ("R\u{AD}X", "Gasse 2", "3000 Bern"), items: ((description: "a", price: 10),), qr-bill: (iban: "CH58 0079 1123 0008 8901 2"))'
 bad "qr-bill no country"     'invoice.with(sender: (name: "S", address: ("Weg 1", "8000 Zug")), recipient: ("R", "Gasse 2", "10115 Berlin"), items: ((description: "a", price: 10),), qr-bill: (iban: "CH58 0079 1123 0008 8901 2"))'; expect_out "suggests the prefix" "DE-10115"
+bad "minutes agenda true"    'minutes.with(title: "M", agenda: true)'
 
 # The old setting names went in 0.4.0: each one stops the build and names
 # the new setting.

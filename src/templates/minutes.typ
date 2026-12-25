@@ -8,7 +8,7 @@
 
 #import "../tokens.typ": resolve, theme, u, leading, line-gap
 #import "../grid.typ": span-width
-#import "../components.typ": one-of, base, content-rules, type-size-with, md, check-flags, as-list, pairs-of
+#import "../components.typ": base, content-rules, type-size-with, md, check-flags, as-list, pairs-of
 #import "../i18n.typ": str-for, format-date
 #import "../longform.typ": longform, layout, geometry, side-row, full, page-margin, running-header, running-footer, header-slots, footer-slots, _to-unit
 #import "../band.typ": slots
@@ -123,7 +123,7 @@
 /// - absent: () (default). The people excused, a list of names
 /// - meta: () (default). More rows for the head, ((label, value), ..) or
 ///   (label: value, ..), e.g. (Chair: "A. Meier", Minutes: "B. Rossi")
-/// - agenda: auto (default, the level-1 headings) | none | array of items
+/// - agenda: auto (default, the level-1 headings) | none | false | array of items
 /// - actions-list: true (default) | false. The table of all action items
 ///   at the end
 /// - numbering: heading numbering, default "1.1"; the agenda items are the
@@ -153,8 +153,10 @@
   body,
 ) = {
   check-flags("minutes", (actions-list: actions-list,))
+  // false as in slides: no agenda
+  if agenda == false { agenda = none }
   if agenda not in (auto, none) and type(agenda) != array {
-    panic("minutes: agenda must be auto (the level-1 headings), none or a list of items, got " + repr(agenda))
+    panic("minutes: agenda must be auto (the level-1 headings), none (or false) or a list of items, got " + repr(agenda))
   }
   if type(numbering) not in (str, function) {
     panic("minutes: numbering must be a numbering pattern, e.g. \"1.1\", got " + repr(numbering))
