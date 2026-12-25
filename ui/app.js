@@ -124,7 +124,7 @@ const isDirty = () => S.dirtyArgs.size > 0 || S.bodyDirty || S.dataDirty;
 // ============================================================================
 
 const NICE_TEMPLATES = { swiss: "Free document", blank: "Blank", cv: "CV", dossier: "Application", letter: "Letter", onepager: "One-pager",
-  poster: "Poster", report: "Report", slides: "Slides", summary: "Summary", thesis: "Thesis", worksheet: "Worksheet", minutes: "Minutes" };
+  poster: "Poster", report: "Report", slides: "Slides", summary: "Summary", thesis: "Thesis", worksheet: "Worksheet", minutes: "Minutes", article: "Article" };
 
 const LABELS = {
   accent: "Accent colour", tokens: "Design tokens (code)", data: "Data source", toc: "Table of contents",

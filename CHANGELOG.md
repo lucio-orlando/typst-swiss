@@ -18,6 +18,12 @@ look are marked **Look**.
   with its agenda item, the person and the due date (`actions-list`).
   Labels in English, German, French and Italian; `swiss new minutes`
   starts one.
+- New template `article`, for a paper: no title page, a title block over
+  all 12 columns with the authors (name, affiliation, e-mail), the date,
+  the abstract and the keywords; the text in one column beside the margin
+  column of the report, or in two columns of six grid columns
+  (`columns: 2`); a bibliography at the end, in any citation style.
+  `swiss new article` starts one, with a `refs.bib`.
 - **Look** (report, thesis): with `hang: 0` (no margin column) figures
   and tables lost their caption; it now stands under the figure and above
   the table, on one line with its number.

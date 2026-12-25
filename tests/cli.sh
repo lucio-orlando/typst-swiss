@@ -328,6 +328,13 @@ bad "minutes attendees"      'minutes.with(attendees: 3)'
 bad "minutes meta"           'minutes.with(meta: ("Chair",))'
 bad "action person"          'minutes.with(); #action(person: 3)[x]'
 bad "action due"             'minutes.with(); #action(due: 2027)[x]'; expect_out "names a date" "datetime(year: 2027"
+bad "article columns"        'article.with(title: "T", columns: 3)'
+bad "article margin notes"   'article.with(title: "T", columns: 2, footnotes: "margin")'; expect_out "says why" "needs the margin column"
+bad "article bibliography"   'article.with(title: "T", bibliography: "refs.bib")'
+bad "article author name"    'article.with(title: "T", authors: ((affiliation: "X"),))'
+bad "article author field"   'article.with(title: "T", authors: ((name: "A", role: "X"),))'
+bad "article numbering"      'article.with(title: "T", numbering: 1)'
+bad "article footnotes"      'article.with(title: "T", footnotes: "end")'
 
 # The old setting names went in 0.4.0: each one stops the build and names
 # the new setting.

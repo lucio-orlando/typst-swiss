@@ -532,6 +532,23 @@ two-sided; a list or table stays out of the PDF while it is empty. Every
 setting: [`report`](templates/report.md#settings),
 [`thesis`](templates/thesis.md#settings).
 
+### Write an article in two columns
+<!-- search: paper, journal, conference, two columns, abstract -->
+
+```sh
+swiss new article ~/Documents/article
+```
+
+```typst
+#show: article.with(title: "…", abstract: […], columns: 2, bibliography: path("refs.bib"))
+```
+
+No title page: the title, the authors and the abstract open the first
+page, the text follows in two columns of six grid columns; `columns: 1`
+keeps one column with the margin column of the report. A figure across
+both columns takes `placement: top, scope: "parent"`. See
+[article](templates/article.md).
+
 ### Leave out the title page or the table of contents
 <!-- search: no title page, no contents, toc -->
 

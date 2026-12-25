@@ -53,6 +53,7 @@ Thank you for your time on Friday.
 | `poster` | A3 to A0 | [poster](https://lucio-orlando.github.io/typst-swiss/docs/templates/poster.html) |
 | `onepager` | fact sheets, flyers: a big title, key figures in a sidebar | [onepager](https://lucio-orlando.github.io/typst-swiss/docs/templates/onepager.html) |
 | `worksheet` | exercises with points, a points table, a solution sheet | [worksheet](https://lucio-orlando.github.io/typst-swiss/docs/templates/worksheet.html) |
+| `article` | papers: a title block with the abstract, one or two columns, bibliography | [article](https://lucio-orlando.github.io/typst-swiss/docs/templates/article.html) |
 | `minutes` | minutes of meetings: agenda, decisions, action items in one table | [minutes](https://lucio-orlando.github.io/typst-swiss/docs/templates/minutes.html) |
 | `summary` | exam summaries: small type in two or three columns | [summary](https://lucio-orlando.github.io/typst-swiss/docs/templates/summary.html) |
 | `swiss` | anything else: the grid and the type, you arrange the page | [swiss](https://lucio-orlando.github.io/typst-swiss/docs/templates/swiss.html) |

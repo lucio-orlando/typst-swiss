@@ -20,6 +20,8 @@ it.
   [Long documents](#long-documents).
 - **[Thesis](templates/thesis.md)**: chapter openings, abstracts in several
   languages, the declaration of originality, a PDF/A to hand in.
+- **[Article](templates/article.md)**: a title block with authors and
+  abstract instead of a title page, one or two columns, a bibliography.
 - **[Exam summary](templates/summary.md)**: small, dense columns on one or
   two pages.
 - **[Slides](templates/slides.md)**: title, section and statement slides,

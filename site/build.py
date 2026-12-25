@@ -30,8 +30,8 @@ TEMPLATE_NAMES = {"swiss": "Free layout", "cv": "CV", "dossier": "Job applicatio
                   "report": "Report", "thesis": "Thesis", "letter": "Letter",
                   "summary": "Exam summary", "slides": "Slides", "poster": "Poster",
                   "onepager": "One-pager", "worksheet": "Worksheet",
-                  "minutes": "Minutes"}
-NAV_ORDER = ["cv", "dossier", "letter", "report", "thesis", "summary", "slides",
+                  "article": "Article", "minutes": "Minutes"}
+NAV_ORDER = ["cv", "dossier", "letter", "report", "thesis", "article", "summary", "slides",
              "poster", "onepager", "worksheet", "minutes", "swiss"]
 # (group label, [(source, label in the navigation)]): grouped by what the
 # reader wants to do, so a feature is found by its name in the navigation.
