@@ -5,6 +5,7 @@ The API tests need typst on the PATH; they use a temporary package folder,
 so the installed @local/swiss is not touched.
 """
 
+import copy
 import json
 import os
 import re
@@ -439,6 +440,25 @@ class OlderReleaseTest(unittest.TestCase):
         blocks = {b["name"]: b for b in j["blocks"]}
         self.assertEqual(blocks["callout"]["snippet"], LIB.funcs["callout"].example)
         self.assertEqual(su.library_json(LIB, REPO)["current"], LIB.version)
+
+    def test_the_note_names_a_newer_release_and_only_then(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        root = os.path.join(tmp, "packages", "local", LIB.name)
+        for v in ("0.0.1", "0.0.2", "0.0.10"):
+            os.makedirs(os.path.join(root, v))
+            open(os.path.join(root, v, ".swiss-release"), "w").close()
+        os.makedirs(os.path.join(root, "0.0.30"))  # not a release: no mark
+        old, newest = copy.copy(LIB), copy.copy(LIB)
+        old.version, newest.version = "0.0.2", "0.0.10"
+        with unittest.mock.patch.dict(os.environ, {"TYPST_PACKAGE_PATH": os.path.join(tmp, "packages")}):
+            self.assertEqual(se.newest_release(LIB.name), "0.0.10")  # 10 after 2, not before
+            self.assertEqual(su.library_json(old, REPO, LIB)["upgrade"], "0.0.10")
+            # on the newest release: no note, though this version is newer still
+            self.assertIsNone(su.library_json(newest, REPO, LIB)["upgrade"])
+            self.assertIsNone(su.library_json(LIB, REPO)["upgrade"])
+        with unittest.mock.patch.dict(os.environ, {"TYPST_PACKAGE_PATH": os.path.join(tmp, "none")}):
+            self.assertIsNone(se.newest_release(LIB.name))
 
     def test_an_example_that_needs_newer_settings_is_left_out(self):
         new = types.SimpleNamespace(funcs={"callout": types.SimpleNamespace(params=[types.SimpleNamespace(name="type")]),

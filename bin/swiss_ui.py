@@ -702,6 +702,10 @@ def _fits(example, func, new):
     return True
 
 
+def _vt(version: str) -> tuple:
+    return tuple(int(x) for x in version.split("."))
+
+
 def library_json(lib, repo, base=None):
     """What the page needs to know of `lib`, the release the document uses;
     `base` is this version (its examples serve an older release too)."""
@@ -727,11 +731,14 @@ def library_json(lib, repo, base=None):
                 blocks.append({"name": name, "summary": f.summary or base.funcs.get(name, f).summary,
                                "signature": f.signature(), "snippet": example,
                                "templates": BLOCK_TEMPLATES.get(f.module)})
+    newest = se.newest_release(lib.name)
     shots = set(os.listdir(os.path.join(repo, "docs"))) if os.path.isdir(os.path.join(repo, "docs")) else set()
     return {
         "name": lib.name,
         "version": lib.version,
         "current": base.version,  # differs: the document is on an older release
+        # the release swiss upgrade moves it to, when there is a newer one
+        "upgrade": newest if newest and _vt(newest) > _vt(lib.version) else None,
         "templates": templates,
         "blocks": sorted(blocks, key=lambda b: b["name"]),
         "scaffolds": [{"name": n, "summary": s,

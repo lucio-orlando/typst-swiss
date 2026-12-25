@@ -585,11 +585,10 @@ function renderSettings() {
     });
     return d;
   }).filter(Boolean);
-  const older = S.lib.current && S.lib.version !== S.lib.current;
   box.replaceChildren(...[
     el("p.tpl-summary", { text: t.summary.charAt(0).toUpperCase() + t.summary.slice(1) + "." }),
-    older ? el("p.release-note", {}, "This document uses swiss " + S.lib.version + ": these are its settings. ",
-      el("code", { text: "swiss upgrade" }), " moves it to the newest release, with its new settings.") : null,
+    S.lib.upgrade ? el("p.release-note", {}, "This document uses swiss " + S.lib.version + ": these are its settings. ",
+      el("code", { text: "swiss upgrade" }), " moves it to " + S.lib.upgrade + ", with its new settings.") : null,
     ...groups,
     groups.length ? null : el("p.empty-note", { text: "No setting matches “" + q + "”." })].filter(Boolean));
 }

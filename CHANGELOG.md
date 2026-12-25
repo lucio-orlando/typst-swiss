@@ -9,6 +9,10 @@ look are marked **Look**.
 
 ## Unreleased
 
+- swiss ui: the note "swiss upgrade moves it to the newest release" shows
+  only when a newer release is installed, and names it; a document on the
+  newest release got it too, because it was compared with the development
+  version.
 ## 0.9.0 — 2026-12-25
 
 The editors catch up with the library: swiss ui and swiss edit offer what

@@ -502,6 +502,19 @@ def package_dir() -> str:
                         "typst", "packages")
 
 
+def newest_release(name: str):
+    """The newest release installed as a frozen copy (the folders swiss
+    install marks), the one swiss upgrade moves a document to; None if none."""
+    root = os.path.join(package_dir(), "local", name)
+    try:
+        found = [v for v in os.listdir(root)
+                 if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", v)
+                 and os.path.isfile(os.path.join(root, v, ".swiss-release"))]
+    except OSError:
+        return None
+    return max(found, key=lambda v: tuple(int(x) for x in v.split("."))) if found else None
+
+
 # Header and footer: their slots, and the values the library has for them.
 BAND_SLOTS = [("left", "left slot: columns 1–3 (the margin column in report and thesis)"),
               ("middle", "middle slot: the columns between left and right"),
