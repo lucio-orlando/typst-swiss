@@ -68,7 +68,11 @@ stays on one page; a worksheet can be an exam in two variants.
   `per-variant(a: .., b: ..)` gives content that differs, in an exercise
   and in its solution. The variant stands in the head and the footer.
   `choice(shuffle: false)` keeps an order. Labels in English, German,
-  French and Italian.
+  French and Italian. B reorders the exercises only within their part,
+  between two headings; headings and text stay where they are.
+- **Look** (worksheet): a heading has four units above it, more than
+  between two exercises, so a part stands apart from the exercise before
+  it; it sat one unit under that exercise.
 - **Look** (report, thesis): with `hang: 0` (no margin column) figures
   and tables lost their caption; it now stands under the figure and above
   the table, on one line with its number.

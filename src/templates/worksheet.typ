@@ -291,6 +291,9 @@
   set document(title: if type(title) == str { title } else { none })
   show: base.with(t)
   show: content-rules.with(t, equations: equation-numbering)
+  // A heading opens a part: more space above it than between two
+  // exercises, so it stands apart from the exercise before it.
+  show heading: set block(above: u(t, 4), below: u(t, 1))
   _solutions.update(show-solutions)
   one-of("worksheet", "answer-style", answer-style, ("lines", "squares"))
   check-flags("worksheet", (points-table: points-table, grade: grade))
