@@ -1,5 +1,5 @@
 // swiss:report — report / project paper
-#import "@local/swiss:0.8.0": *
+#import "@local/swiss:0.9.0": *
 
 #show: report.with(
   title: "Title of the paper",

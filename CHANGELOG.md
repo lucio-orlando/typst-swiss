@@ -1,14 +1,24 @@
 # Changelog
 
-Every release is a git tag (`v0.8.0`) and, after `swiss install`, a frozen
-package `@local/swiss:0.8.0`: a document keeps the look of the release in
+Every release is a git tag (`v0.9.0`) and, after `swiss install`, a frozen
+package `@local/swiss:0.9.0`: a document keeps the look of the release in
 its import line. To move a document to a newer release, run
 `swiss upgrade` in its folder: it changes that line and shows which pages
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
-## Unreleased
+## 0.9.0 — 2026-12-25
 
+The editors catch up with the library: swiss ui and swiss edit offer what
+each template and block takes, and a document on an older release gets the
+settings of that release. Every block of the insert menu builds as it is
+inserted, the CV data form sets skill levels, and the documentation has a
+version switch that reads as one.
+
+- Documentation site: the version picker is framed like a control, with an
+  arrow, and stacks under the name on narrow screens; the start page and
+  the README put the documentation first, with a short "How it works" and
+  pictures of the CV, long documents and business letters.
 - Documentation site: a link to a section further up lands at the start of
   the section; it ended at its bottom, where the sticky heading stood.
 - swiss ui and swiss edit: a document on an older release gets the
