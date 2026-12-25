@@ -343,11 +343,22 @@
     let e = e
     let _ = e.remove("level")
     if style == "squares" {
-      let text = e.at("text", default: none)
-      // The squares take two grid columns, the text starts on the third.
-      e.text = if text == none { _squares(t, level) } else {
-        context box(width: span-width(t, 2, page-width() - t.margin.left - t.margin.right) + t.gutter, _squares(t, level))
-        md(text)
+      let body = e.at("text", default: none)
+      // The squares take two grid columns, the text starts on the third and
+      // keeps to it when it wraps; the zero-width space puts the squares on
+      // the baseline of the text's first line. In a column of four or fewer
+      // (the sidebar) the squares stand above the text.
+      e.text = if body == none { _squares(t, level) } else {
+        context box(width: 1fr, layout(size => {
+          let column = span-width(t, 1, page-width() - t.margin.left - t.margin.right) + t.gutter
+          if size.width < 5 * column - t.gutter {
+            _squares(t, level)
+            linebreak()
+            md(body)
+          } else {
+            grid(columns: (2 * column, 1fr), [#_squares(t, level)#"\u{200B}"], md(body))
+          }
+        }))
       }
     }
     e
@@ -424,7 +435,7 @@
   one-of("cv", "anonymous", anonymous, (false, true))
   one-of("cv", "skills-style", skills-style, ("text", "squares"))
   one-of("cv", "one-page", one-page, (false, true))
-  if type(data) != dictionary { panic("cv: data must be a dictionary, usually yaml(\"data.yaml\"), got " + repr(type(data))) }
+  if type(data) != dictionary { panic("cv: data must be a dictionary, usually yaml(\"data.yaml\"), got " + repr(data)) }
   // Anonymous: no photo, no name, no contact; the role stands in for the
   // name, or "Curriculum vitae" without one.
   let data = data
