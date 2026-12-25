@@ -165,23 +165,29 @@
   })
 }<swiss-exercise-item>]
 
-// The body with its exercises in the order of the variant. Only the
-// exercises move: text between them moves with the exercise before it,
-// text before the first one stays first.
+// The body with its exercises in the order of the variant: they trade
+// places among themselves, within their section (between two headings);
+// text, headings and everything else stay where they are.
 #let _reorder(body, variant) = {
   if variant != "B" { return body }
+  let children = if body.has("children") { body.children } else { (body,) }
   let is-ex(c) = c.at("label", default: none) == <swiss-exercise-item>
-  let lead = ()
-  let units = ()
-  for c in if body.has("children") { body.children } else { (body,) } {
-    if is-ex(c) { units.push((c,)) }
-    else if units.len() == 0 { lead.push(c) }
-    else { units.last().push(c) }
+  // the places of the exercises, per section
+  let sections = ((),)
+  for (k, c) in children.enumerate() {
+    if c.func() == heading { sections.push(()) }
+    else if is-ex(c) { sections.last().push(k) }
   }
-  (lead + _order(units.len(), variant).map(k => units.at(k)).flatten()).join()
-  // Exercises inside other content (a block, a set rule's scope) cannot
-  // move: say so rather than hand out B in the order of A.
-  context if units.len() < 2 and query(<swiss-exercise>).len() > 1 {
+  let out = children
+  for (n, places) in sections.enumerate() {
+    let order = _order(places.len(), variant, seed: n)
+    for (slot, from) in order.enumerate() { out.at(places.at(slot)) = children.at(places.at(from)) }
+  }
+  out.join()
+  // Exercises inside other content (a block, the scope of a set rule)
+  // cannot move: say so rather than hand out B in the order of A.
+  let found = sections.map(p => p.len()).sum()
+  context if query(<swiss-exercise>).len() > found {
     panic("worksheet: variant B can only reorder exercises that stand at the top level of the document, not inside a block or after a set rule; move the set rules into the tokens, or above the #show line")
   }
 }
@@ -243,9 +249,10 @@
 /// - answer-style: "lines" (default) | "squares" for the space solutions leave
 /// - variant: auto (default; from `--input variant=A` or `B`, else none) |
 ///   none | "A" | "B". Two versions of one exam: A keeps the order as
-///   written, B has the exercises and the options of each choice in another
-///   order, the same on every build; per-variant(A:, B:) for content that
-///   differs. The variant stands in the head.
+///   written, B has the exercises (within each section) and the options of
+///   each choice in another order, the same on every build;
+///   per-variant(A:, B:) for content that differs. The variant stands in
+///   the head.
 /// - header: none (default) | (left:, middle:, right:, first:) slots |
 ///   content; from the second page unless first: true
 /// - footer: auto (title, page number) | none | slots | content

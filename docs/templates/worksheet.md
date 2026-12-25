@@ -94,8 +94,10 @@ solution:
 | `per-variant(A: .., B: ..)` | content per variant; without a variant, A |
 | `choice(.., shuffle: false)` | keeps the options of this choice in their order in B too, e.g. for "all of the above" |
 
-Only exercises at the top level of the document move; text between two
-exercises moves with the one before it. A `#set` rule after the `#show`
-line puts the rest of the document in its scope, where the exercises
-cannot move: B then stops with a message. Set the look in the tokens, or
+The exercises trade places only among themselves and within their section,
+between two headings: the headings, text between the exercises and
+anything after the last one stay where they are. Only exercises at the top
+level of the document move. A `#set` rule after the `#show` line puts the
+rest of the document in its scope, where the exercises cannot move: B then
+stops with a message. Set the look in the tokens, or
 above the `#show` line.
