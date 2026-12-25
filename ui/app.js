@@ -145,6 +145,10 @@ const LABELS = {
   variant: "Exam variant", anonymous: "Anonymous", "skills-style": "Skill levels", "one-page": "One page only",
   number: "Invoice number", due: "Payable by", "qr-bill": "QR-bill (code)", "vat-rate": "VAT rate (%)", prices: "Prices", discount: "Discount", rounding: "Round the total to",
   signer: "Signed by", signature: "Signature image", references: "Reference line", language: "Language",
+  "equation-numbering": "Equation numbers", "figure-numbering": "Figure numbers", "code-list": "List of code",
+  "equations-list": "List of equations", "ai-tools": "AI tools", "mini-toc": "Contents per chapter",
+  "binding-offset": "Binding offset", "revision-history": "Revision history", "management-summary": "Management summary",
+  todos: "Todos", "cv-options": "CV settings (code)",
 };
 const label = (name) => LABELS[name] || (name[0].toUpperCase() + name.slice(1)).replace(/-/g, " ");
 
@@ -153,10 +157,11 @@ const LOOK = new Set(["language", "accent", "head-fill", "heading-style", "secti
   "answer-style", "skills-style", "fold-marks", "progress", "page-numbers", "show-grid", "logo", "chapter-style", "watermark"]);
 const LAYOUT = new Set(["paper", "landscape", "columns", "aspect", "sidebar", "sidebar-columns", "sidebar-gap", "label-columns", "hang",
   "two-sided", "sidebar-side", "window", "figure-placement", "head", "chapter-pagebreak", "column-break",
-  "declaration-position", "one-page", "footnotes", "title-page", "header", "footer", "return-address"]);
+  "declaration-position", "one-page", "footnotes", "title-page", "header", "footer", "return-address", "binding-offset"]);
 const STRUCTURE = new Set(["toc", "toc-depth", "figures-list", "tables-list", "numbering", "bibliography", "citation-style",
   "appendix", "abbreviations", "declaration", "agenda", "points-table", "grade", "solutions", "variant", "draft", "fields",
-  "todos-list", "theorem-counter", "actions-list"]);
+  "todos-list", "theorem-counter", "actions-list", "equation-numbering", "figure-numbering", "code-list", "equations-list",
+  "todos", "glossary", "symbols", "index", "mini-toc"]);
 const ADVANCED = new Set(["data", "tokens", "window-geometry"]);
 function groupOf(name) {
   if (ADVANCED.has(name)) return "advanced";
@@ -1153,6 +1158,9 @@ const DESIGN = [
     check: (v) => (v.filter((x) => x !== null).every((x, i, a) => i === 0 || x >= a[i - 1]) ? "" : "Hair ≤ regular ≤ heavy.") },
   { sub: "Text" },
   { label: "Hyphenation", path: ["hyphenate"], kind: "bool", doc: "Break long words at the end of a line." },
+  { label: "Region", path: ["region"], kind: "choice", values: ["none", "ch", "de", "at", "fr", "it"],
+    names: ["None", "Switzerland", "Germany", "Austria", "France", "Italy"], unset: "none",
+    doc: "Quotes and numbers as written in that country: Switzerland sets 1’000.50 and «quotes»." },
   { label: "Figures", path: ["figures"], kind: "choice", values: ["proportional", "tabular"], names: ["Proportional", "Tabular"],
     doc: "Tabular figures all have the same width, so numbers line up in columns." },
   { label: "Emphasis", path: ["emphasis"], kind: "choice", values: ["accent", "bold"], names: ["Accent colour", "Bold"],
@@ -1240,7 +1248,7 @@ function designField(spec, model) {
     wrap.append(row, warn);
   } else if (spec.kind === "choice") {
     const val = typeof cur === "string" && isStringLit(cur) ? fromStringLit(cur) : (def && isStringLit(def) ? fromStringLit(def) : spec.values[0]);
-    const dflt = def && isStringLit(def) ? fromStringLit(def) : spec.values[0];
+    const dflt = def && isStringLit(def) ? fromStringLit(def) : spec.unset || spec.values[0];
     wrap.append(segmented(spec.values, val, (v) => write([[paths[0], v === dflt ? undefined : toStringLit(v)]]),
       (v) => spec.names[spec.values.indexOf(v)]));
   } else if (spec.kind === "bool") {
@@ -1266,7 +1274,14 @@ function designField(spec, model) {
       row.append(b);
     });
     row.append(el("label.picker", { title: "Any grey" }, "+",
-      el("input", { type: "color", value: current || dflt, "aria-label": "Any grey", oninput: (e) => pick(e.target.value.toLowerCase()) })));
+      el("input", { type: "color", value: current || dflt, "aria-label": "Any grey", oninput: (e) => {
+        // the rules know black, grey and one accent: a colour becomes its grey
+        const n = parseInt(e.target.value.slice(1), 16);
+        const l = Math.round(0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255));
+        const hex = "#" + l.toString(16).padStart(2, "0").repeat(3);
+        e.target.value = hex;
+        pick(hex);
+      } })));
     wrap.append(row);
   }
   if (spec.doc) wrap.append(el("div.field-doc", {}, richText(spec.doc)));

@@ -106,19 +106,22 @@ The CV form with the grid shown is at the [top of the README](../README.md).
   a slot blank. A red mark shows what is set in the file; "Reset"
   goes back to the default. **Design** edits the [tokens](look.md#all-tokens) as a
   form: the four type sizes, base unit, gutter, margins, grey, rule
-  weights (Light, Regular, Strong or your own), hyphenation, figures,
-  emphasis, links and the list marker. Values that break the rules
+  weights (Light, Regular, Strong or your own), hyphenation, the region
+  (Swiss numbers and quotes), figures, emphasis, links and the list marker. Values that break the rules
   (sizes that do not grow, equal left and right margins) are not saved
   and say why.
 - **Text** (middle): the content, coloured as you type (headings, bold,
   accent, functions, comments), with buttons for headings, bold, accent,
   lists, links, images, footnotes and page breaks, and an "Insert" menu
-  with a search over all [building blocks](building-blocks.md). Drop or paste
+  with a search over all [building blocks](building-blocks.md): each shows
+  the call it inserts, a whole one that builds as it is, and blocks of one
+  template (exercises, slides, margin notes) are offered there. Drop or paste
   an image to add it as a figure. Errors appear below the text and are
   underlined in it; click one to jump there.
 - **CV data**: for the CV, `data.yaml` as a form. Sections and entries fold
   to one line each (date, title, organisation), bullet points are a list
-  (Enter adds the next one), entries move up and down.
+  (Enter adds the next one), a skill level is five buttons, entries move
+  up and down.
 - **Preview** (right): the pages, rebuilt less than a second after you
   stop typing, with page arrows and zoom. **Grid** draws the document's 12
   columns and baseline grid over the pages, so you can see what lines up;

@@ -14,6 +14,11 @@ look are marked **Look**.
   note in swiss ui says so and points to `swiss upgrade`. Before, a 0.3.0
   CV was offered the settings of this version, and an old template took
   some of them without a word (`anonymous: true` did nothing).
+- swiss ui: Design has the `region` (Switzerland: 1’000.50 and «quotes»);
+  the grey picker turns any colour into its grey; settings added since
+  0.3.0 have plain names and sit in their group (equation and figure
+  numbers, lists of code and equations, glossary, symbols, index and the
+  contents per chapter under Structure).
 - swiss edit: `#show: ` completes the templates before the first letter;
   tokens offer their values (`figures`, `emphasis`, `links`, `marker`,
   `strict`); words of a doc line (`amount`, `slots`, `name`) are no longer
