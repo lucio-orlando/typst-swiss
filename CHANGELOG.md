@@ -9,6 +9,15 @@ look are marked **Look**.
 
 ## Unreleased
 
+- swiss ui: every block of the insert menu inserts a call that builds as it
+  is, from the `Example:` line of its doc comment, and shows that call
+  under its name and summary; blocks of one template (sidenote, exercise,
+  statement …) are offered only there. Helpers for code (tokens, measures,
+  values of a header or footer) are no longer in the menu.
+- swiss ui: settings offer only values the template takes: the invoice
+  `number` is a text field, `discount` and `qr-bill` are written as code
+  (`5%`, `(iban: ..)`), the dossier `window` and the worksheet `variant`
+  are choices.
 - **Look** (worksheet): when date, duration and variant do not fit on one
   line of the head, the variant stands on a line of its own, whole; it
   was hyphenated ("Vari-ant B"). Heads that fit look the same.

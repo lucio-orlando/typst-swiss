@@ -42,6 +42,7 @@
 
 /// A decision of the meeting, its label in the margin column.
 ///   #decision[The budget for 2027 is approved.]
+/// Example: #decision[The budget for 2027 is approved.]
 #let decision(body) = context {
   let t = theme.get()
   _labelled(t, str-for(t, "decision"), body)
@@ -52,6 +53,7 @@
 ///   #action(person: "A. Meier", due: datetime(year: 2027, month: 1, day: 31))[Send the offer.]
 /// - person: none (default) | name | array of names
 /// - due: none (default) | datetime | content
+/// Example: #action(person: "A. Meier", due: datetime(year: 2027, month: 1, day: 31))[Send the offer.]
 #let action(person: none, due: none, body) = {
   let people = _people("action", person)
   let due = _due("action", due)

@@ -119,11 +119,13 @@
 }
 
 /// One row of the 12-column grid using the active document tokens.
+/// Example: #span-row((8, [Text in eight columns]), (4, [A note in four]))
 #let span-row(..cells, row-gutter: 0pt, breakable: true) = context {
   span-row-with(theme.get(), ..cells, row-gutter: row-gutter, breakable: breakable)
 }
 
 /// Content restricted to columns `from`..`to` (inclusive).
+/// Example: #columns-from(4)[Content from column 4 on]
 #let columns-from(from, to: auto, body) = context {
   let t = theme.get()
   let end = if to == auto { t.columns } else { to }

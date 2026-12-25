@@ -57,6 +57,17 @@ Documents of your own always use `@local/swiss:<version>`.
    tables of the README and `docs/README.md`, and a screenshot in the
    README gallery.
 
+## Adding a block
+
+A function people write in their text (a callout, a timeline, an
+exercise) gets a `///` comment like a template: a summary sentence first,
+then its parameters. Its last line, `/// Example: #name(..)`, is what the
+insert menu of `swiss ui` puts into the text: a whole call that builds as
+it is, with short sample text. A function without an `Example:` line
+(tokens, measures, helpers for code) stays out of the menu. Blocks in a
+template's file are offered only in that template. `tests/ui_test.py`
+builds every example.
+
 ## The documentation site
 
 The site is made from the same Markdown files: `README.md` becomes the

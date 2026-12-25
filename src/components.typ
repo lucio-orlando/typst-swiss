@@ -70,6 +70,7 @@
 /// - weight: "regular" (default) | "bold"
 /// - fill: auto (default, ink) | "accent" | "gray" | … a colour name of the
 ///   tokens or the palette
+/// Example: #type-size("large")[Larger text]
 #let type-size(key, weight: "regular", fill: auto, body) = context {
   let t = theme.get()
   let c = if fill == auto { auto } else { colour-of(t, "type-size", "fill", fill) }
@@ -77,15 +78,18 @@
 }
 
 /// Small grey text, e.g. for meta labels.
+/// Example: #muted[A small grey note]
 #let muted(body) = context {
   let t = theme.get()
   text(fill: t.gray, body)
 }
 
 /// Text in the accent colour.
+/// Example: #accent[a word in the accent colour]
 #let accent(body) = context text(fill: theme.get().accent, body)
 
 /// Vertical space of `n` units.
+/// Example: #vu(2)
 #let vu(n, weak: false) = context v(theme.get().unit * n, weak: weak)
 
 // ---- Rules ----------------------------------------------------------------
@@ -110,6 +114,7 @@
 /// - color: auto (default: rule for hair, ink otherwise) | "accent" | … a
 ///   colour name of the tokens or the palette
 /// - above, below: space around the rule
+/// Example: #hrule()
 #let hrule(strength: "regular", color: auto, above: 0pt, below: 0pt) = context {
   let t = theme.get()
   let c = if color == auto { auto } else { colour-of(t, "hrule", "color", color) }
@@ -145,11 +150,13 @@
 /// Label in the first grid columns, content in the rest, on one baseline.
 /// - split: grid columns of the label (default 3)
 /// - label-style: "bold" (default) | "muted" | "accent" | "plain"
+/// Example: #label-row[Label][Content in the remaining columns.]
 #let label-row(label, body, split: 3, label-style: "bold", gap: auto) = context {
   label-row-with(theme.get(), label, body, split: split, label-style: label-style, gap: gap)
 }
 
 /// Key/value list laid out as label rows: `#meta-list(("City", [Zurich]), ...)`.
+/// Example: #meta-list(("City", [Zurich]), ("Date", [12 March 2027]))
 #let meta-list(..pairs, split: 3, label-style: "muted") = context {
   let t = theme.get()
   for (k, v) in pairs.pos() {
@@ -160,6 +167,7 @@
 // ---- Small elements -------------------------------------------------------
 
 /// A filled accent square — the Swiss "bullet".
+/// Example: #marker()
 #let marker(size: auto) = context {
   let t = theme.get()
   let s = if size == auto { t.size.body * t.cap } else { size }
@@ -167,6 +175,7 @@
 }
 
 /// Inline tags separated by a middle dot.
+/// Example: #tag-line(("Typst", "Grid", "Type"))
 #let tag-line(tags, sep: [ · ]) = context {
   let t = theme.get()
   text(fill: t.gray, tags.map(x => [#x]).join(sep))
@@ -449,6 +458,7 @@
 /// - fill: auto (default, tint) | none | "accent" | … a colour name of the
 ///   tokens or the palette; on a dark fill (accent, ink, gray) the text is
 ///   white
+/// Example: #callout(type: "note")[The text of the note.]
 #let callout(title: none, type: none, fill: auto, body) = context {
   let t = theme.get()
   one-of("callout", "type", type, (none, "note", "tip", "warning", "important", "example"))
@@ -478,6 +488,7 @@
 ///   #stat("87 %", [of readers preferred the grid layout])
 /// - fill: auto (default, accent) | "ink" | … a colour name of the tokens or
 ///   the palette
+/// Example: #stat("87 %", [of readers preferred the grid])
 #let stat(value, label, fill: auto) = context {
   let t = theme.get()
   let fill = if fill == auto { auto } else { colour-of(t, "stat", "fill", fill) }
@@ -492,6 +503,7 @@
 
 /// Two columns on the grid: `left` columns for the first part, the rest
 /// for the second. `#split(5)[Text][Image]`
+/// Example: #split(6)[The first part][The second part]
 #let split(left, a, b) = context {
   let t = theme.get()
   span-row-with(t, (left, a), (t.columns - left, b))

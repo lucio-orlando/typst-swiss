@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -362,6 +363,113 @@ class LibraryJsonTest(unittest.TestCase):
         self.assertEqual(j["tokens"]["size"]["default"], "(small: 7.5pt, body: 9pt, large: 13pt, display: 28pt)")
         for key in ("unit", "gutter", "margin", "gray", "stroke", "figures", "emphasis", "links", "marker", "strict"):
             self.assertIn(key, j["tokens"])
+
+    def test_fields_take_what_the_setting_takes(self):
+        j = su.library_json(LIB, REPO)
+        kind = lambda t, n: next((p["kind"], p["values"]) for p in j["templates"][t]["params"] if p["name"] == n)
+        # values from the doc comment that are types, not values, are not offered
+        self.assertEqual(kind("invoice", "discount"), ("code", []))      # 5% or 50
+        self.assertEqual(kind("invoice", "qr-bill"), ("code", []))       # (iban: ..)
+        self.assertEqual(kind("invoice", "number"), ("text", []))
+        self.assertEqual(kind("dossier", "window"), ("choice", ['"right"', '"left"']))
+        self.assertEqual(kind("worksheet", "variant"), ("choice", ["auto", "none", '"A"', '"B"']))
+
+    def test_the_insert_menu_has_blocks_for_the_text(self):
+        j = su.library_json(LIB, REPO)
+        blocks = {b["name"]: b for b in j["blocks"]}
+        for name in ("timeline", "terminal", "code", "theorem", "comment", "placeholder", "decision",
+                     "exercise", "statement", "stat", "callout", "span-row"):
+            self.assertIn(name, blocks)
+            self.assertTrue(blocks[name]["snippet"].startswith(("#" + name, "#show: " + name)), name)
+        # helpers for code and the values of a header and footer are no blocks
+        for name in ("leading", "span-width", "make-tokens", "check-tokens", "page-number", "logo", "md"):
+            self.assertNotIn(name, blocks)
+        self.assertEqual(blocks["statement"]["templates"], ["slides"])
+        self.assertEqual(blocks["sidenote"]["templates"], ["report", "thesis"])
+        self.assertIsNone(blocks["callout"]["templates"])
+        # a summary is one whole sentence, the example stands apart
+        for b in blocks.values():
+            self.assertFalse(b["summary"].endswith((":", "e.g", "i.e", ",")), b["name"])
+            self.assertNotIn("`#", b["summary"], b["name"])
+        self.assertEqual(blocks["callout"]["summary"], "Highlighted box with an accent bar")
+        self.assertEqual(blocks["appendix"]["summary"], "Switch to appendix numbering")
+
+
+@unittest.skipUnless(HAS_TYPST, "typst not on PATH")
+class BuildsTest(unittest.TestCase):
+    """What swiss ui writes builds: every block of the insert menu as it is
+    inserted, in a template that offers it, and every value a setting offers
+    (a choice, on and off), in the template's starter document."""
+
+    # Builds that need more than the library: a download, a picture.
+    NEEDS = {"qr-code", "full-image"}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        pkg = os.path.join(cls.tmp, "packages", "local", LIB.name)
+        os.makedirs(pkg)
+        os.symlink(REPO, os.path.join(pkg, LIB.version))
+        cls.env = dict(os.environ, TYPST_PACKAGE_PATH=os.path.join(cls.tmp, "packages"))
+        cls.lib = su.library_json(LIB, REPO)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp)
+
+    def starter(self, template):
+        d = os.path.join(self.tmp, template)
+        if not os.path.exists(d):
+            shutil.copytree(os.path.join(REPO, "scaffolds", "blank" if template == "swiss" else template), d)
+            # Every file pinned to the development version, as swiss new --dev does.
+            for root, _, files in os.walk(d):
+                for name in files:
+                    if name.endswith(".typ"):
+                        path = os.path.join(root, name)
+                        with open(path, encoding="utf-8") as f:
+                            text = re.sub(r"@local/%s:[0-9.]+" % LIB.name, "@local/%s:%s" % (LIB.name, LIB.version), f.read())
+                        with open(path, "w", encoding="utf-8") as f:
+                            f.write(text)
+        with open(os.path.join(d, "main.typ"), encoding="utf-8") as f:
+            return d, f.read()
+
+    def build(self, job):
+        d, name, src = job
+        path = os.path.join(d, name + ".typ")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(src)
+        p = subprocess.run(["typst", "compile", "--font-path", os.path.join(REPO, "fonts"), path, path[:-4] + ".pdf"],
+                           capture_output=True, text=True, env=self.env)
+        return name, p.returncode, p.stderr.strip().split("\n")[0]
+
+    def run_all(self, jobs):
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(8) as ex:
+            return [(n, err) for n, code, err in ex.map(self.build, jobs) if code != 0]
+
+    def test_every_block_builds_as_inserted(self):
+        jobs = []
+        for b in self.lib["blocks"]:
+            if b["name"] in self.NEEDS:
+                continue
+            t = (b["templates"] or ["swiss"])[0]
+            d, src = self.starter(t)
+            if t == "report":  # what abbr() and term() look up
+                src = su.set_arg(src, TEMPLATES, "abbreviations", '(UI: "User interface")')
+                src = su.set_arg(src, TEMPLATES, "glossary", "(Grid: [Columns and rows.])")
+            jobs.append((d, "block-" + b["name"], src + "\n\n" + b["snippet"] + "\n"))
+        self.assertEqual(self.run_all(jobs), [])
+
+    def test_every_offered_value_builds(self):
+        jobs = []
+        for t, info in self.lib["templates"].items():
+            d, src = self.starter(t)
+            for p in info["params"]:
+                values = p["values"] if p["kind"] == "choice" else ["true", "false"] if p["kind"] == "bool" else []
+                for k, v in enumerate(values):
+                    jobs.append((d, "%s-%d" % (p["name"], k), su.set_arg(src, TEMPLATES, p["name"], v)))
+        self.assertGreater(len(jobs), 150)
+        self.assertEqual(self.run_all(jobs), [])
 
 
 if __name__ == "__main__":

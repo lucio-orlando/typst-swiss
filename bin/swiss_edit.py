@@ -145,7 +145,8 @@ def split_top(s: str) -> list:
 VALUE_TOKEN = re.compile(r'\s*("[^"]*"|[\w.-]+(?:\([^)]*\))?)')
 # Words in doc comments that name a type rather than a value to insert.
 TYPE_WORDS = {"content", "datetime", "string", "str", "int", "float", "bool", "length", "array",
-              "dictionary", "image", "color", "function", "markup", "path", "bytes"}
+              "dictionary", "image", "color", "function", "markup", "path", "bytes",
+              "ratio", "text", "number"}
 
 
 def values_from_doc(desc: str) -> list:
@@ -216,6 +217,7 @@ class Func:
         self.module = module
         self.is_template = is_template
         self.summary = ""
+        self.example = ""   # "/// Example: #name(..)": a call that builds as it is
         self._parse_doc(doc_lines)
 
     def _parse_doc(self, doc_lines):
@@ -225,6 +227,10 @@ class Func:
         for raw in doc_lines:
             body = raw.strip()[3:]
             t = body.strip()
+            if t.startswith("Example:"):
+                self.example = t[len("Example:"):].strip()
+                last = []
+                continue
             m = re.match(r"^-\s+([\w\-, ]+?)(?::\s*(.*))?$", t)
             if m and all(re.fullmatch(IDENT, n.strip()) for n in m.group(1).split(",")):
                 desc = (m.group(2) or "").strip()
@@ -244,7 +250,13 @@ class Func:
         for p in self.params:
             if not p.values and p.default in ("true", "false"):
                 p.values = ["true", "false"]
-        self.summary = " ".join(summary).split(". ")[0].rstrip(".") if summary else ""
+        # the first sentence; "e.g." and "i.e." do not end one
+        text = re.sub(r"\b(e\.g|i\.e)\.", "\\1\x00", " ".join(summary))
+        first = re.split(r"\.(?:\s|$)", text)[0]
+        first = re.sub(r"[\s,:;]*\b(e\.g|i\.e)\x00.*$", "", first).replace("\x00", ".")
+        # an example after a colon is the example's, not the summary's
+        first = re.sub(r":\s*`(#|[\w-]+\().*$", "", first)
+        self.summary = first.strip().rstrip(":").strip() if summary else ""
 
     @property
     def named(self):

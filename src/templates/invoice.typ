@@ -117,7 +117,7 @@
 ///   net        the total without VAT
 ///   rounding   the difference to the rounded total (0.05: 5 Rappen)
 ///   total      what is to be paid
-/// - discount: none | ratio (5%) | amount (50)
+/// - discount: none | ratio, e.g. 5% | int or float, an amount, e.g. 50
 /// - prices: "net" (default; VAT is added) | "gross" (VAT is included)
 /// - rounding: the step of the total, e.g. 0.05 or 0.01
 /// An amount discount is split in proportion to the rates; the largest
@@ -343,7 +343,8 @@
 ///   their own; none when the sender charges no VAT
 /// - prices: "net" (default) | "gross". Prices without VAT (VAT is added),
 ///   or with VAT (VAT is shown as included)
-/// - discount: none (default) | ratio, e.g. 5% | amount, e.g. 50
+/// - discount: none (default) | ratio | int | float. A share, e.g. 5%, or
+///   an amount, e.g. 50, off the subtotal
 /// - rounding: auto (default) | 0.05 | 0.01. The step of the total; auto:
 ///   5 Rappen for CHF, else the cent
 /// - qr-bill: none (default) | (iban:, ..). The Swiss QR-bill: a payment

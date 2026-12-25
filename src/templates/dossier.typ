@@ -167,8 +167,10 @@
 /// - sender: auto (name, address and phone/e-mail/web from data.contact) or a
 ///   letter sender dictionary
 /// - place: auto (default, the town of the sender address, without postcode) | content
-/// - date, closing, signature, window: as in letter; closing auto gives the
-///   usual greeting in the document language
+/// - date, closing, signature: as in letter; closing auto gives the usual
+///   greeting in the document language
+/// - window: "right" (default) | "left". The window of the envelope, as in
+///   letter
 /// - subject: auto ("Application as <position>") or text
 /// - enclosures: auto (the CV and the documents) | array | ()
 /// - documents: ((title: "Reference", file: path("documents/x.pdf"),

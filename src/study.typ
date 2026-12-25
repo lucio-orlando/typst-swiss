@@ -61,21 +61,26 @@
 /// A theorem, numbered: `#theorem(title: "Pythagoras")[$a^2 + b^2 = c^2$] <pyth>`,
 /// then `@pyth` gives "Theorem 1".
 /// - title: none (default) | content, in brackets after the number
+/// Example: #theorem(title: "Pythagoras")[$a^2 + b^2 = c^2$]
 #let theorem(title: none, body) = _statement("theorem", title, body)
 
 /// A definition, numbered like a theorem.
 /// - title: none (default) | content
+/// Example: #definition(title: "Grid")[A set of columns and rows that places the content.]
 #let definition(title: none, body) = _statement("definition", title, body)
 
 /// A lemma, numbered like a theorem.
 /// - title: none (default) | content
+/// Example: #lemma[If $a > b$ and $b > c$, then $a > c$.]
 #let lemma(title: none, body) = _statement("lemma", title, body)
 
 /// An example, numbered like a theorem.
 /// - title: none (default) | content
+/// Example: #example[The unit vectors are a basis of $RR^2$.]
 #let example(title: none, body) = _statement("example", title, body)
 
 /// A proof: the bold label, the text, a small square in ink at its end.
+/// Example: #proof[By induction on $n$.]
 #let proof(body) = context {
   let t = theme.get()
   let s = t.size.small * t.cap

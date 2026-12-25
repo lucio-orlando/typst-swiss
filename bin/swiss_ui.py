@@ -624,14 +624,44 @@ def param_kind(p) -> str:
         return "file"
     if p.values:
         return "choice"
-    if p.default in ("none", '""') or (p.default or "").startswith('"'):
+    if (p.default or "").startswith('"') or p.default == '""':
         return "text"
+    if p.default == "none":
+        # none, or a value whose doc names only types that are no text
+        # (a share, a number, a record): an expression, not a string
+        return "code" if _only_code_types(p.doc) else "text"
     return "code"
+
+
+_TEXT_TYPES = {"string", "str", "content", "text", "markup"}
+_CODE_TYPES = {"ratio", "int", "float", "number", "length", "dictionary", "array", "datetime"}
+
+
+def _only_code_types(doc: str) -> bool:
+    """`none (default) | ratio | int` or `none | (iban:, ..)`: nothing to type as text."""
+    first = doc.split(". ")[0]
+    heads = []
+    for part in first.split("|"):
+        m = re.match(r"\s*(\(|[\w-]+)", part)
+        if m:
+            heads.append(m.group(1))
+    kinds = [h for h in heads if h != "none"]
+    if not kinds or any(h in _TEXT_TYPES for h in kinds):
+        return False
+    return all(h == "(" or h in _CODE_TYPES for h in kinds)
 
 
 def _hex(expr) -> str:
     m = re.search(r'#[0-9a-fA-F]{6}', expr or "")
     return m.group(0).lower() if m else ""
+
+
+# Blocks that work in some templates only: the menu offers them there alone.
+BLOCK_TEMPLATES = {
+    "src/longform.typ": ["report", "thesis"],
+    "src/templates/slides.typ": ["slides"],
+    "src/templates/worksheet.typ": ["worksheet"],
+}
 
 
 def library_json(lib, repo):
@@ -645,9 +675,12 @@ def library_json(lib, repo):
                             "values": p.values, "kind": param_kind(p)}
                            for p in f.named],
             }
-        else:
+        elif f.example:
+            # The insert menu: what you write in the text, each with a call that
+            # builds as it is inserted; helpers for code (tokens, measures, the
+            # values of a header) have no example and stay out.
             blocks.append({"name": name, "summary": f.summary, "signature": f.signature(),
-                           "snippet": "#" + f.snippet(True).replace(se.CURSOR, "\u0000")})
+                           "snippet": f.example, "templates": BLOCK_TEMPLATES.get(f.module)})
     shots = set(os.listdir(os.path.join(repo, "docs"))) if os.path.isdir(os.path.join(repo, "docs")) else set()
     return {
         "name": lib.name,

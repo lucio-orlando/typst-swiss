@@ -25,6 +25,7 @@
 ///   heavy accent bar at the left edge
 /// - filename: a small grey label on top of the block
 /// - caption: a numbered "Listing" figure with this caption
+/// Example: #code(```py print("Hello, grid") ```, filename: "hello.py")
 #let code(body, line-numbers: false, highlight: (), filename: none, caption: none) = {
   if type(body) != content or body.func() != raw {
     panic("code: pass the code as a raw block, code(```py ... ```), got " + repr(type(body)))
@@ -63,6 +64,7 @@
 
 /// A source line under a figure or a table, small and grey:
 ///   #figure(caption: [..])[#image("a.png") #source[Federal Statistical Office]]
+/// Example: #source[Federal Statistical Office]
 #let source(body) = context {
   let t = theme.get()
   block(above: u(t, 0.75), below: 0pt,
@@ -81,6 +83,7 @@
 ///   #subfigures(caption: [Two views.], subfigure(..), subfigure(..)) <fig-views>
 /// - columns: auto (default). The columns split evenly, or the grid columns
 ///   of each subfigure, e.g. (5, 3)
+/// Example: #subfigures(caption: [Two views.], subfigure(placeholder(height: 30mm)[Front], caption: [Front]), subfigure(placeholder(height: 30mm)[Side], caption: [Side]))
 #let subfigures(caption: none, columns: auto, ..cells) = {
   let cells = cells.pos()
   if cells.len() == 0 { panic("subfigures: give at least one subfigure(..)") }
@@ -176,6 +179,7 @@
 ///   #format-number(1234.5, decimals: 2, unit: "CHF")
 /// - decimals: auto (default). As given, or a whole number of decimal places
 /// - unit: none (default). A unit after the number, e.g. "kg" or "%"
+/// Example: #format-number(1234.5, decimals: 2, unit: "CHF")
 #let format-number(value, decimals: auto, unit: none) = context format-number-with(theme.get(), value, decimals: decimals, unit: unit)
 
 // ---- Text blocks ----------------------------------------------------------
@@ -189,6 +193,7 @@
 ///   bold in the body size; never italic
 /// - indent: 1 (default). Grid columns to indent by, from 0
 /// - source: none (default). Who said it, small and grey underneath
+/// Example: #quote-block(source: [Max Bill])[Good form is the form that fits its purpose.]
 #let quote-block(body, source: none, style: "large", indent: 1) = context {
   let t = theme.get()
   one-of("quote-block", "style", style, ("large", "bold"))
@@ -222,6 +227,7 @@
 /// Events in order on label rows, the dates bold in the accent colour:
 ///   #timeline(("2019", [Founded in Zurich]), ("2024", [The second office]))
 /// - split: 3 (default). Grid columns for the dates
+/// Example: #timeline(("2019", [Founded in Zurich]), ("2024", [The second office]))
 #let timeline(..entries, split: 3) = context {
   let t = theme.get()
   // one block, so the text around it keeps the spacing of a block; the
@@ -235,6 +241,7 @@
 ///   #steps([Install Typst], ([Set up], [Run `swiss new report`.]))
 /// An entry is content, or (title, content) for a bold title above it.
 /// - split: 1 (default). Grid columns for the numbers
+/// Example: #steps([Install Typst], ([Set up], [Run swiss install.]))
 #let steps(..items, split: 1) = context {
   let t = theme.get()
   let rows = ()
@@ -255,6 +262,7 @@
 /// - height: 40mm (default) | a length; rounded up to whole units, so the
 ///   text after it stays on the baseline grid
 /// - text: none (default) | content, the picture that goes there
+/// Example: #placeholder(height: 40mm)[Photo of the entrance]
 #let placeholder(width: 100%, height: 40mm, ..what) = context {
   let t = theme.get()
   let body = what.pos().at(0, default: none)
@@ -286,6 +294,7 @@
 /// with the accent colour, like the marker.
 ///   #checklist([Book the room], ([Send the invitation], true))
 /// An entry is content (open), or (content, true) when it is done.
+/// Example: #checklist([Book the room], ([Send the invitation], true))
 #let checklist(..items) = context {
   let t = theme.get()
   let s = t.size.body * t.cap
@@ -320,6 +329,7 @@
 /// it is.
 ///   #terminal("$ swiss new report\nCreated report/main.typ")
 /// - prompt: "$" (default). The prompt that starts a command line
+/// Example: #terminal("$ swiss new report\nCreated report/main.typ")
 #let terminal(body, prompt: "$") = context {
   let t = theme.get()
   let lines = _mono("terminal", body)
@@ -335,6 +345,7 @@
 /// A file tree from indented lines (two spaces a level); a name ending
 /// in / is a folder and is set bold. The tree lines are grey.
 ///   #file-tree("report/\n  main.typ\n  figures/\n    chart.svg")
+/// Example: #file-tree("report/\n  main.typ\n  figures/\n    chart.svg")
 #let file-tree(body) = context {
   let t = theme.get()
   let rows = _mono("file-tree", body).split("\n").filter(l => l.trim() != "")
@@ -378,6 +389,7 @@
 /// A diff: added lines (+) bold, removed lines (−) grey, the rest as it
 /// is. No red and green: weight and grey carry the change.
 ///   #diff("- old line\n+ new line\n  unchanged")
+/// Example: #diff("- old line\n+ new line\n  unchanged")
 #let diff(body) = context {
   let t = theme.get()
   show raw.line: it => {
@@ -394,6 +406,7 @@
 /// optional description and parameters underneath.
 ///   #api-endpoint("GET", "/v1/users/{id}", [One user.], params: (("id", [The user id]),))
 /// - params: () (default). (name, description) pairs, the names in mono
+/// Example: #api-endpoint("GET", "/v1/readings/{station}", [The last readings of one station.], params: (("station", [The station id]),))
 #let api-endpoint(method, path, description, params: ()) = context {
   let t = theme.get()
   if type(method) != str or type(path) != str {
@@ -418,6 +431,7 @@
 /// A QR code in ink, as wide as whole grid columns:
 ///   #qr-code("https://example.com")
 /// - width: 2 (default). Grid columns, or a length
+/// Example: #qr-code("https://example.com", width: 2)
 #let qr-code(data, width: 2) = context {
   // imported here: only documents with a QR code need the package
   import "@preview/tiaoma:0.4.0"

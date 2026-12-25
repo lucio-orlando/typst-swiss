@@ -1555,12 +1555,15 @@ function renderBlocks() {
   const q = $("#blocks-filter").value.trim().toLowerCase();
   // names that start with the query first, then names containing it, then descriptions
   const rank = (b) => (b.name.startsWith(q) ? 0 : b.name.includes(q) ? 1 : (b.summary || "").toLowerCase().includes(q) ? 2 : 3);
-  const list = S.lib.blocks.filter((b) => !q || rank(b) < 3).sort((a, b) => (q ? rank(a) - rank(b) : 0));
+  // blocks of one kind of document (slides, exercises, margin notes) only there
+  const here = (b) => !b.templates || b.templates.includes(S.doc && S.doc.template);
+  const list = S.lib.blocks.filter((b) => here(b) && (!q || rank(b) < 3)).sort((a, b) => (q ? rank(a) - rank(b) : 0));
   const box = $("#blocks-list");
   box.replaceChildren(...list.map((b, i) => el("button" + (i === 0 ? ".active" : ""), {
     type: "button", role: "menuitem",
     onclick: () => { closeMenu(); insertText(b.snippet); },
-  }, el("div.sig", { text: b.signature }), b.summary ? el("div.desc", { text: b.summary }) : null)));
+  }, el("div.sig", { text: b.name }), b.summary ? el("div.desc", { text: b.summary }) : null,
+    el("div.ex", { text: b.snippet }))));  // what goes into the text
   if (!list.length) box.append(el("div.none", { text: "No block matches “" + q + "”." }));
 }
 function openMenu() {

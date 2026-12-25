@@ -145,6 +145,7 @@
 /// the margin column, sidenotes and running heads of the document, and in
 /// a two-sided document its side of the spread; the 12 columns span the
 /// longer edge. The text before it goes on, after it, on the next page.
+/// Example: #landscape-page[#table(columns: 6, [A], [B], [C], [D], [E], [F])]
 #let landscape-page(body) = page(flipped: true, body)
 
 // ---- Margin notes ---------------------------------------------------------
@@ -205,6 +206,7 @@
 
 /// Numbered note in the margin column. Shares its numbering with
 /// footnotes, so mixing both keeps one sequence.
+/// Example: #sidenote[A numbered note in the margin.]
 #let sidenote(body) = context {
   let t = theme.get()
   // Without a margin column (hang: 0) the note is a footnote: one number,
@@ -215,6 +217,7 @@
 }
 
 /// Unnumbered note in the margin column.
+/// Example: #margin-note[A note beside the text.]
 #let margin-note(body) = context _margin-place(theme.get(), body)
 
 // The equations with a label (the ones a reader can be pointed to), for
@@ -234,6 +237,7 @@
 /// A to-do note: shown in the margin in draft mode, invisible otherwise.
 /// Every todo leaves a marker, so a hidden one is not forgotten: `swiss
 /// build` reports them, and `todos: "error"` stops the build.
+/// Example: #todo[Check this figure.]
 #let todo(body) = context {
   let t = theme.get()
   let shown = layout.get().draft
@@ -250,6 +254,7 @@
 ///   #comment(author: "MM")[Is this still true?]
 /// The author stands in bold before the text. Outside the draft nothing
 /// is left of it. Without a margin column it becomes a footnote.
+/// Example: #comment(author: "MM")[Is this still true?]
 #let comment(author: none, body) = context {
   if author != none and type(author) not in (str, content) {
     panic("comment: author must be a name, e.g. author: \"MM\", got " + repr(author))
@@ -262,6 +267,7 @@
 
 /// Text added in this revision. In draft mode it is underlined in the
 /// accent colour; outside the draft it is plain text.
+/// Example: #added[A sentence added in this revision.]
 #let added(body) = {
   // for swiss count: what is added counts, though it is set in a context
   [#metadata(body)<swiss-added>]
@@ -273,6 +279,7 @@
 
 /// Text taken out in this revision. In draft mode it is grey and struck
 /// through with a hair line; outside the draft it is gone.
+/// Example: #removed[A sentence taken out.]
 #let removed(body) = context {
   let t = theme.get()
   if layout.get().draft { strike(stroke: t.stroke.hair + t.gray, text(fill: t.gray, body)) }
@@ -402,6 +409,7 @@
 
 /// Use the full width including the margin column:
 ///   #wide(figure(image(..), caption: [..]))   or   #wide[any content]
+/// Example: #wide[Across the margin column too.]
 #let wide(body) = context {
   let t = theme.get()
   show figure: it => figure-layout(t, it, wide: true)
@@ -432,6 +440,7 @@
 /// A part, which groups the chapters after it: `#part[Foundations]`.
 /// It opens a page of its own, in the style of a chapter opening, with
 /// "Part I" above its title; chapters keep their numbers across parts.
+/// Example: #part[Foundations]
 #let part(title) = {
   if type(title) not in (str, content) {
     panic("part: give the title as text, e.g. #part[Foundations], got " + repr(type(title)))
@@ -664,6 +673,7 @@
 /// Abbreviation: the first use prints "Long Form (KEY)", later uses "KEY",
 /// linked to the list of abbreviations. Define the table with the
 /// template's `abbreviations:` argument.
+/// Example: #abbr("UI")
 #let abbr(key) = context {
   let long = _entries.get().abbreviations.at(key, default: none)
   let earlier = query(selector(<swiss-abbr>).before(here())).filter(m => m.value == key)
@@ -675,6 +685,7 @@
 /// A term of the glossary, linked to its definition: `term("Grid")`, or
 /// `term("Grid")[grids]` for other words in the text. Define the terms
 /// with the template's `glossary:` argument.
+/// Example: #term("Grid")
 #let term(key, ..text) = context {
   let glossary = _entries.get().glossary
   if key not in glossary {
@@ -726,6 +737,7 @@
 /// at once, `#index("Grid", "Baseline grid")`. Invisible; with the
 /// template's `index: true` they make an index with page numbers at the
 /// end of the document.
+/// Example: #index("Grid")
 #let index(..terms) = {
   if terms.named().len() > 0 or terms.pos().len() == 0 {
     panic("index: give one or more terms, e.g. index(\"Grid\") or index(\"Grid\", \"Type\")")
@@ -886,6 +898,7 @@
 // ---- Appendix ---------------------------------------------------------------
 
 /// Switch to appendix numbering: `#show: appendix`. Headings become A, A.1.
+/// Example: #show: appendix
 #let appendix(body, title: auto, pagebreak: true) = context {
   let t = theme.get()
   if pagebreak { std.pagebreak(weak: true) }

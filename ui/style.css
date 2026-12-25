@@ -320,14 +320,19 @@ body.resizing .pages { pointer-events: none; }
   border: 1px solid var(--ink);
 }
 .menu input { width: 100%; height: 36px; border: 0; border-bottom: 1px solid var(--rule); padding: 0 12px; }
-.menu-list { max-height: 56vh; overflow: auto; }
+.menu-list { max-height: 56vh; overflow-y: auto; overflow-x: hidden; }
 .menu-list button {
   display: block; width: 100%; text-align: left; height: auto;
   padding: 8px 12px; border-bottom: 1px solid var(--hair); font-size: var(--s-body);
+  white-space: normal;
 }
 .menu-list button:hover, .menu-list button.active { background: var(--tint); }
 .menu-list .sig { font-family: var(--mono); font-weight: 700; }
 .menu-list .desc { color: var(--gray); font-size: var(--s-small); margin-top: 2px; }
+.menu-list .ex {
+  font-family: var(--mono); font-size: var(--s-small); color: var(--ink); margin-top: 4px;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .menu-list .none { padding: 12px; color: var(--gray); }
 
 /* ---- CV data ------------------------------------------------------------------------ */

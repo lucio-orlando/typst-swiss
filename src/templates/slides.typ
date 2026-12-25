@@ -28,6 +28,7 @@
 // ---- Slide kinds ------------------------------------------------------------
 
 /// A slide with one large statement, set in the display size.
+/// Example: #statement[One sentence that stays.]
 #let statement(body) = context {
   let t = theme.get()
   pagebreak(weak: true)
@@ -39,6 +40,7 @@
 }
 
 /// A full-bleed accent slide with white text.
+/// Example: #focus[Questions?]
 #let focus(body) = context {
   let t = theme.get()
   page(fill: t.accent, footer: none, {
@@ -52,6 +54,7 @@
 
 /// A slide filled edge to edge with an image, optional caption.
 ///   #full-image(image("photo.jpg"), caption: [Zurich, 1959])
+/// Example: #full-image(image("photo.jpg"), caption: [Zurich, 1959])
 #let full-image(img, caption: none) = context {
   let t = theme.get()
   page(margin: 0pt, footer: none, {

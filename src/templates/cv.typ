@@ -154,6 +154,7 @@
 
 /// One CV entry: date, title, org and location, text, bullets and tags,
 /// all optional, e.g. `#cv-entry(date: "2021–2024", title: "Engineer")`.
+/// Example: #cv-entry(date: "2021–2024", title: "Designer", org: "Muster AG")
 #let cv-entry(..e) = context cv-entry-with(theme.get(), e.named(), split: _split.get())
 
 // Columns the section titles take when they hang beside the entries.
@@ -183,6 +184,7 @@
 
 /// Section written by hand: `#cv-section("Experience")[#cv-entry(..)]`.
 /// The title hangs in columns 1–3, the entries follow the page grid.
+/// Example: #cv-section("Experience")[#cv-entry(date: "2021–2024", title: "Designer", org: "Muster AG")]
 #let cv-section(title, body) = context {
   let t = theme.get()
   cv-section-with(t, title, hang: true, {
