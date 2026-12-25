@@ -528,8 +528,8 @@ class Site:
         for b in intro:
             if b[0] == "h" or b[0] == "hr":
                 continue
-            if b[0] == "p" and b[1].startswith("**Documentation:**"):
-                continue  # the link to this site, for readers on GitHub
+            if b[0] == "p" and b[1].startswith("**[Documentation]("):
+                continue  # the links to this site, for readers on GitHub
             if b[0] == "p" and b[1] == "**Contents**":
                 skip_list = True
                 continue
@@ -616,7 +616,8 @@ class Site:
             hint = '<small>%s</small>' % html.escape(v["hint"]) if v.get("hint") else ""
             items.append('<li><a href="%s"%s>%s%s</a></li>' % (
                 self.version_href(page, v), cur, html.escape(v["label"]), hint))
-        switch = ('<details class="versions"><summary aria-label="Version %s, choose another">%s</summary>'
+        switch = ('<details class="versions"><summary aria-label="Version %s, choose another"'
+                  ' title="Documentation of another version">%s</summary>'
                   '<ul>%s</ul></details>' % (html.escape(self.here), html.escape(self.here), "".join(items)))
         mine = next(v for v in self.versions if v["label"] == self.here)
         note = ""
