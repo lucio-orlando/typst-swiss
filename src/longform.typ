@@ -298,8 +298,9 @@
 }
 
 /// The page background with a watermark: `text` in bold, display size and
-/// the tint grey, upright and flush left on column 1, every 12 units down
-/// the page, each line on the baseline grid. The text is set over it.
+/// the tint grey, upright and flush left on column 1, once on each page,
+/// on the baseline nearest the middle of the page: on a title page that is
+/// the white space between the title and the names. The text is set over it.
 #let watermark-layer(t, mark) = context {
   let m = t.margin
   let (pw, ph) = if page.flipped { (page.height, page.width) } else { (page.width, page.height) }
@@ -310,12 +311,10 @@
   let size = t.size.display
   let line = text(size: size, weight: "bold", fill: t.tint, hyphenate: false,
     top-edge: "cap-height", bottom-edge: "baseline", mark)
-  // The first baseline of the page, then every 12 units down to the bottom margin.
-  let y = m.top + t.cap * t.size.body + u(t, 11)
-  while y <= ph - m.bottom {
-    place(dx: x0, dy: y - t.cap * size, box(width: pw - x0 - m.right, line))
-    y += u(t, 12)
-  }
+  // One line: more would cover the page in a pattern and fight the text.
+  let first = m.top + t.cap * t.size.body
+  let y = first + calc.round((ph / 2 - first) / u(t, 1)) * u(t, 1)
+  place(dx: x0, dy: y - t.cap * size, box(width: pw - x0 - m.right, line))
 }
 
 /// What the `watermark` setting draws: none, the status while the

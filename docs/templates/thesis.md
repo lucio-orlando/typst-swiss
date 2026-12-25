@@ -82,7 +82,7 @@ out while it is empty.
 | `draft` | `auto` | line numbers, visible `todo`s and the status in the footer; `auto`: on while the status is `"draft"` or `"review"` |
 | `todos` | `auto` | outside the draft todos are hidden; `"error"` stops the build while any is left; `auto`: `"error"` for a final thesis |
 | `todos-list` | `false` | in draft mode, a list of the todos with their pages, linked, after the other lists ([review a draft](../how-to.md#review-a-draft-comments-changes-and-a-watermark)) |
-| `watermark` | `none` | a word in the tint grey behind the text of every page, flush left on the grid; `auto`: the status ("Draft", "In review") while in draft, or any text, e.g. `"Confidential"` |
+| `watermark` | `none` | a word in the tint grey behind the text, once on every page, at its middle, flush left on the grid; `auto`: the status ("Draft", "In review") while in draft, or any text, e.g. `"Confidential"` |
 | `version` | `auto` | on the title page: the version of the last `revision-history` entry, or e.g. `"1.2"` |
 
 How they work together: [Status, draft and version](report.md#status-draft-and-version).

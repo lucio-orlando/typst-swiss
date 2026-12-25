@@ -70,6 +70,10 @@ stays on one page; a worksheet can be an exam in two variants.
   `choice(shuffle: false)` keeps an order. Labels in English, German,
   French and Italian. B reorders the exercises only within their part,
   between two headings; headings and text stay where they are.
+- **Look** (report, thesis): the `watermark` stands once on each page, on
+  the baseline nearest the middle of the page; it was repeated every 12
+  units down the page and covered the title page and the text in a
+  pattern.
 - **Look**: a `callout` on a dark fill (`"accent"`, `"ink"`, `"gray"` or a
   dark palette colour) sets its label, title and text in white; they were
   black and could not be read.

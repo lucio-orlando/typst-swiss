@@ -226,8 +226,9 @@
 /// - todos-list: false (default) | true. In draft mode, a list of the todos
 ///   with their pages, linked, after the other lists
 /// - watermark: none (default) | auto | content. A word in the tint grey
-///   behind the text of every page, flush left on the grid; auto shows the
-///   status ("Draft", "Review") while the document is in draft
+///   behind the text, once in the middle of every page, flush left on the
+///   grid; auto shows the status ("Draft", "Review") while the document
+///   is in draft
 /// - header: auto (title, chapter; not on chapter openings) | none |
 ///   (left:, middle:, right:, first:) slots | content
 /// - footer: auto (draft note, page number) | none | slots | content

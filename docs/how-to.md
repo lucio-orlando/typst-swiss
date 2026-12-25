@@ -644,9 +644,9 @@ In draft mode:
 - `comment` stands in the margin column, the author in bold.
 - `added` text is underlined in the accent colour, `removed` text grey
   and struck through.
-- `watermark: auto` sets the status ("In review") behind the text of
-  every page, in the lightest grey and flush left, so the text stays
-  readable. Any word works too: `watermark: "Confidential"`, also in a
+- `watermark: auto` sets the status ("In review") behind the text,
+  once in the middle of every page, in the lightest grey and flush left,
+  so the text stays readable. Any word works too: `watermark: "Confidential"`, also in a
   final document.
 - `todos-list: true` lists the todos with their pages, linked, after the
   other lists.
