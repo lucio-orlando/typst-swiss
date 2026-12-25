@@ -4,7 +4,7 @@
 // envelope window: column 7 for a right window, column 1 for a left one.
 
 #import "../tokens.typ": resolve, u, leading, line-gap
-#import "../grid.typ": span-row-with, span-width, page-width
+#import "../grid.typ": span-row-with, span-width, page-width, page-height
 #import "../components.typ": base, hrule-with, type-size-with, md, auto-link, one-of, check-flags, as-list, pairs-of
 #import "../band.typ": slots, page-band, number, logo-image
 #import "../i18n.typ": str-for, format-date
@@ -25,6 +25,13 @@
 }
 
 #let _contact-pairs(contact) = pairs-of("letter", "contact", contact)
+
+// Whether the current page holds a payment part (<swiss-payment-part>,
+// 105 mm high at the bottom edge) that reaches above `y`. In context.
+#let _reserved(y) = {
+  let pg = here().page()
+  query(<swiss-payment-part>).any(m => m.location().page() == pg) and y >= page-height() - 105mm
+}
 
 // Letterhead: an accent bar over columns 1–3 and the name (or logo).
 #let _letterhead(t, sender, logo) = {
@@ -150,14 +157,18 @@
       middle: format-date(t, date),
       right: number(t),
     ), who: "letter", kind: "header", keep: "right")),
-    footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), slots(footer, (
+    // Nothing may be printed on a payment part (the invoice's QR-bill):
+    // no footer on its page, no fold mark inside it.
+    footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), when: () => not _reserved(page-height() - 105mm), slots(footer, (
       left: md(name),
       middle: if subject != none { md(subject) },
     ), who: "letter")),
     background: if fold-marks {
       context if counter(page).get().first() == 1 {
         for y in (105mm, 210mm) {
-          std.place(dx: 4mm, dy: y, line(length: 4mm, stroke: t.stroke.hair + t.rule))
+          if not _reserved(y) {
+            std.place(dx: 4mm, dy: y, line(length: 4mm, stroke: t.stroke.hair + t.rule))
+          }
         }
       }
     },

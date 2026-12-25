@@ -11,11 +11,12 @@ per rate, a discount and the total, exact to the cent.
 items take all 12 columns; the numbers in them are right-aligned and in
 tabular figures, so the digits stand under each other. The sums stand in
 columns 7–12 under the table, the total bold under a rule. A text after
-the settings runs in columns 1–9 below the total.
+the settings runs in columns 1–9 below the total. With `qr-bill`, the
+payment part with receipt fills the bottom of the last page.
 
-| Invoice |
+| Invoice with a QR-bill |
 |---|
-| ![an invoice: items, discount, VAT per rate and the total](../invoice-1.png) |
+| ![an invoice: items, VAT per rate, the total and the payment part with the QR code](../invoice-1.png) |
 
 - **Start one:** `swiss new invoice ~/Documents/invoice`, then `swiss watch --open` in that folder.
 - **Settings:** all optional but `items`, listed under [Settings](#settings). Colour, type sizes and
@@ -40,11 +41,9 @@ the settings runs in columns 1–9 below the total.
     (description: "Pictograms, 24 pieces", price: "1680.00"),
     (description: "Reference book", price: 48.50, vat: 2.6),
   ),
-  discount: 5%,
+  qr-bill: (iban: "CH44 3199 9123 0008 8901 2"),
   tokens: (region: "ch"),
 )
-
-Thank you for the work together.
 ```
 
 ## Settings
@@ -65,6 +64,7 @@ Thank you for the work together.
 | `prices` | `"net"` | `"net"`: prices without VAT, the VAT is added; `"gross"`: prices with VAT, the VAT they include is shown under the total |
 | `discount` | `none` | a share such as `5%` or an amount such as `50`, taken off the subtotal |
 | `rounding` | `auto` | the step of the total: `0.05` or `0.01`; `auto` is 5 Rappen for CHF and the cent for EUR |
+| `qr-bill` | `none` | a [Swiss QR-bill](#swiss-qr-bill) at the bottom of the last page: `(iban: "CH..")` and more |
 | `window`, `window-geometry`, `return-address`, `fold-marks`, `logo` | | as for the [letter](letter.md#settings) |
 | `header`, `footer` | `auto` | as for the letter; `none`, or [slots](../header-footer.md) |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |
@@ -107,3 +107,67 @@ The checks for this arithmetic, rounding included, are in
 `tests/options/invoice-sums.typ`. They are no tax advice: what VAT rate
 applies to what, and how the VAT number is written, is for you or your
 accountant to know.
+
+## Swiss QR-bill
+
+`qr-bill: (iban: "CH..")` adds the payment part with receipt at the bottom
+edge of the last page, the way Swiss banks and post offices read it. If
+the text leaves no room for it, it goes on a page of its own.
+
+> **Test it with your banking app before you send a real bill.** The
+> template follows the standard and checks what it can (below), but only a
+> scan with the app of your bank shows that the code reads as you intend:
+> the account, the amount, the reference. Scan the PDF on the screen and a
+> print of it.
+
+It follows the *Swiss Implementation Guidelines for the QR-bill* of SIX,
+version 2.4 (valid from 14 November 2026), and the *Style Guide QR-bill*,
+version 1.1: the payment part is 148 × 105 mm with the receipt of
+62 × 105 mm to its left; the code is 46 × 46 mm with error correction
+level M and the Swiss cross of 7 × 7 mm; the headings and values are in
+Liberation Sans, 6 to 11 pt, black. A line above and between receipt and
+payment part, with "Separate before paying in" above it, says where to cut
+(`lines: false` for paper that is already perforated). Inside the payment
+part the standard wins over the design rules of this library; outside it,
+nothing changes ([the design](../design.md)).
+
+| Key | Default | What it does |
+|---|---|---|
+| `iban` | | the account, an IBAN or QR-IBAN of Switzerland or Liechtenstein, with or without spaces |
+| `reference` | `auto` | with a QR-IBAN: a QR reference (27 digits); `auto` makes one from the digits of the invoice number. With an IBAN: a Creditor Reference (`"RF.."`), or `auto`/`none` for none |
+| `message` | `auto` | the "Additional information", at most 140 characters; `auto` is "Invoice" and the number, `none` leaves it out |
+| `amount` | `auto` | `auto` is the total of the invoice; `none` leaves a field for the payer to fill in |
+| `creditor` | `auto` | who is paid: `auto` reads it from `sender` (name, then the address lines); or `(name:, street:, building:, postcode:, town:, country:)` |
+| `debtor` | `auto` | who pays: `auto` reads it from `recipient` (name first, street and number, postcode and town last); the same dictionary instead; `none` leaves a field to fill in by hand |
+| `font` | `"Liberation Sans"` | `"Arial"`, `"Helvetica"` or `"Frutiger"`, the others the standard allows |
+| `lines` | `true` | `false`: no lines to cut along |
+
+An address read from lines needs the postcode and town on the last line,
+such as `"8005 Zurich"` or `"LI-9490 Vaduz"`; when the lines say it
+otherwise (a country on a line of its own), give the dictionary. The
+country is `"CH"` unless the last line starts with another code.
+
+**What is checked.** The build stops with a message when:
+
+- the IBAN is not one of Switzerland or Liechtenstein, or its check digits
+  are wrong (modulo 97);
+- a QR-IBAN (institution 30000 to 31999) comes without a QR reference, in
+  EUR, or with a Creditor Reference; an IBAN comes with a QR reference;
+- the check digit of a QR reference (modulo 10, recursive) or of a
+  Creditor Reference (ISO 11649, modulo 97) is wrong;
+- a name, street, postcode, town or the message is longer than the
+  standard allows, or holds a character the code may not hold (only Latin
+  letters, digits and punctuation, and €);
+- the amount is not between 0.01 and 999 999 999.99;
+- the information does not fit its section of the payment part or the
+  receipt.
+
+**The font.** Liberation Sans ships in `fonts/` and `swiss build` adds it;
+with plain `typst compile` it must be installed (`swiss fonts install`),
+or choose `font: "Arial"` or `"Helvetica"`, which come with macOS and
+Windows. A font that is missing shows as boxes and a warning, never as
+another font.
+
+The checks are tested in `tests/options/qr-bill-data.typ`, against the
+samples in the guidelines; the code's content of their example 1 is
+compared line by line.

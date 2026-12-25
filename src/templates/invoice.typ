@@ -13,6 +13,7 @@
 #import "../i18n.typ": str-for, format-date
 #import "../blocks.typ": _separators
 #import "letter.typ": letter
+#import "../qr-bill.typ" as qr
 
 // ---- Numbers -------------------------------------------------------------------
 
@@ -171,6 +172,72 @@
   )
 }
 
+// ---- QR-bill ------------------------------------------------------------------
+
+#let _qr-keys = ("iban", "reference", "message", "creditor", "debtor", "amount", "font", "lines")
+
+// Address lines from a string with line breaks or a list of strings; none
+// when they are content, which a QR code cannot hold.
+#let _plain-lines(v) = {
+  if type(v) == str { v.split("\n").map(l => l.trim()).filter(l => l != "") }
+  else if type(v) == array and v.all(l => type(l) == str) { v }
+}
+
+// The payment part with receipt, at the bottom edge of the last page
+// (a new page when the text leaves no room for it).
+#let _payment-part(t, spec, sender, recipient, number, total, currency) = {
+  let who = "invoice"
+  if type(spec) != dictionary {
+    panic(who + ": qr-bill must be none or (iban: .., reference: .., message: ..), got " + repr(spec))
+  }
+  for key in spec.keys() {
+    if key not in _qr-keys { panic(who + ": qr-bill has no " + repr(key) + "; use " + _qr-keys.map(repr).join(", ")) }
+  }
+  let font = spec.at("font", default: "Liberation Sans")
+  one-of(who, "qr-bill font", font, qr.fonts)
+  let lines = spec.at("lines", default: true)
+  one-of(who, "qr-bill lines", lines, (true, false))
+  // The creditor is the sender, the debtor the recipient, unless given.
+  let creditor = spec.at("creditor", default: auto)
+  if creditor == auto {
+    let address = _plain-lines(sender.at("address", default: ()))
+    if type(sender.at("name", default: none)) != str or address == none {
+      panic(who + ": the qr-bill needs the sender's name and address as text; give qr-bill: (creditor: (name:, street:, building:, postcode:, town:, country:))")
+    }
+    creditor = (sender.name,) + address
+  }
+  let debtor = spec.at("debtor", default: auto)
+  if debtor == auto {
+    debtor = _plain-lines(recipient)
+    if debtor == none {
+      panic(who + ": the qr-bill reads the debtor from the recipient, which must then be lines of text; give qr-bill: (debtor: (name:, street:, building:, postcode:, town:, country:)), or debtor: none for a field to fill in")
+    }
+  }
+  let amount = spec.at("amount", default: auto)
+  if amount == auto { amount = total }
+  else if amount != none { panic(who + ": qr-bill amount must be auto (the total) or none (a field to fill in), got " + repr(amount)) }
+  let message = spec.at("message", default: auto)
+  if message == auto {
+    message = if type(number) in (str, int) { str-for(t, "invoice") + " " + str(number) }
+  }
+  let b = qr.bill(who, iban: spec.at("iban", default: none), creditor: creditor, debtor: debtor,
+    amount: amount, currency: currency, reference: spec.at("reference", default: auto),
+    number: if type(number) in (str, int) { str(number) }, message: message)
+  let lang = if t.lang in ("en", "de", "fr", "it") { t.lang } else { "en" }
+  // At the bottom edge of the page, 105 mm high, the note to cut along the
+  // line above it; a float, so it moves to a new page when the text
+  // leaves no room for it.
+  let height = 105mm - t.margin.bottom
+  place(bottom + left, float: true, clearance: u(t, 2), block(width: 100%, height: height, {
+    [#metadata(b)<swiss-payment-part>]
+    if lines {
+      place(top + left, dy: -u(t, 1), text(size: t.size.small, fill: t.gray, qr._labels.at(lang).separate))
+    }
+    place(bottom + left, dx: -t.margin.left, dy: t.margin.bottom,
+      qr.payment-part(b, lang: lang, font: font, lines: lines))
+  }))
+}
+
 // ---- Layout -------------------------------------------------------------------
 
 // The column spans of the item table, in grid columns: number,
@@ -275,6 +342,8 @@
 /// - discount: none (default) | ratio, e.g. 5% | amount, e.g. 50
 /// - rounding: auto (default) | 0.05 | 0.01. The step of the total; auto:
 ///   5 Rappen for CHF, else the cent
+/// - qr-bill: none (default) | (iban:, ..). The Swiss QR-bill: a payment
+///   part with receipt at the bottom of the last page, see the docs
 /// - logo: none | path(..) | image(..). Replaces the name in the letterhead
 /// - window: "right" (default) | "left"
 /// - window-geometry: dictionary overriding the window, as for the letter
@@ -298,6 +367,7 @@
   prices: "net",
   discount: none,
   rounding: auto,
+  qr-bill: none,
   logo: none,
   window: "right",
   window-geometry: (:),
@@ -369,6 +439,7 @@
     tokens: tokens,
     accent: accent,
     wide: true,
+    after: if qr-bill != none { _payment-part(t, qr-bill, sender, recipient, number, sums.total, currency) },
     content-rules(t, {
       set text(number-width: "tabular")
       _item-table(t, rows, with-vat)

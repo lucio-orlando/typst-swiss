@@ -297,10 +297,11 @@ EOF
     ;;
     fonts) cat <<EOF
 ${B}swiss fonts${N} [install | uninstall | status]
-  The templates use Inter, which ships in fonts/. swiss build always adds it;
-  a plain ${B}typst compile${N} (or another editor) only finds it when it is
-  installed. install copies it into your font folder, uninstall removes
-  those copies again, status (default) shows where it stands.
+  The templates use Inter, which ships in fonts/ (with Liberation Sans for
+  the payment part of a QR-bill). swiss build always adds them; a plain
+  ${B}typst compile${N} (or another editor) only finds them when they are
+  installed. install copies them into your font folder, uninstall removes
+  those copies again, status (default) shows where they stand.
     folder: $(font_dir)
 EOF
     ;;

@@ -54,7 +54,7 @@ Thank you for your time on Friday.
 | `onepager` | fact sheets, flyers: a big title, key figures in a sidebar | [onepager](https://lucio-orlando.github.io/typst-swiss/docs/templates/onepager.html) |
 | `worksheet` | exercises with points, a points table, a solution sheet | [worksheet](https://lucio-orlando.github.io/typst-swiss/docs/templates/worksheet.html) |
 | `article` | papers: a title block with the abstract, one or two columns, bibliography | [article](https://lucio-orlando.github.io/typst-swiss/docs/templates/article.html) |
-| `invoice` | invoices for a window envelope: items, VAT per rate, totals to the cent | [invoice](https://lucio-orlando.github.io/typst-swiss/docs/templates/invoice.html) |
+| `invoice` | invoices for a window envelope: items, VAT per rate, totals to the cent, a Swiss QR-bill | [invoice](https://lucio-orlando.github.io/typst-swiss/docs/templates/invoice.html) |
 | `minutes` | minutes of meetings: agenda, decisions, action items in one table | [minutes](https://lucio-orlando.github.io/typst-swiss/docs/templates/minutes.html) |
 | `summary` | exam summaries: small type in two or three columns | [summary](https://lucio-orlando.github.io/typst-swiss/docs/templates/summary.html) |
 | `swiss` | anything else: the grid and the type, you arrange the page | [swiss](https://lucio-orlando.github.io/typst-swiss/docs/templates/swiss.html) |
@@ -109,6 +109,10 @@ computer, install Inter from [rsms.me/inter](https://rsms.me/inter/), or
 point Typst at its files with `typst compile --font-path <folder>`.
 Without it, Typst warns `unknown font family: inter` and sets the text in
 its default font.
+
+The payment part of a Swiss QR-bill (`invoice` with `qr-bill`) is set in
+Liberation Sans, as the standard asks; `qr-bill: (font: "Arial")` or
+`"Helvetica"` uses a font that comes with macOS and Windows instead.
 
 ## The command line tool
 

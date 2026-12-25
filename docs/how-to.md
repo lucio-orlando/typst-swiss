@@ -858,6 +858,20 @@ Prices that already include the VAT: `prices: "gross"`. No VAT at all:
 in EUR (`rounding: 0.01` for CHF to the cent). See
 [invoice](templates/invoice.md).
 
+### Add a QR-bill to an invoice
+<!-- search: QR-Rechnung, Einzahlungsschein, payment slip, QR code, IBAN -->
+
+```typst
+qr-bill: (iban: "CH44 3199 9123 0008 8901 2"),
+```
+
+The payment part with receipt fills the bottom of the last page, with the
+total, your address and the recipient's. With a QR-IBAN the reference is
+made from the invoice number; with an ordinary IBAN give a Creditor
+Reference, `reference: "RF18 5390 0754 7034"`, or none. Scan it with your
+banking app before you send a real bill. Every key:
+[QR-bill](templates/invoice.md#swiss-qr-bill).
+
 ## Slides, posters, worksheets
 
 ### Make 4:3 slides

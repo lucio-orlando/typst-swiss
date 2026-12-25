@@ -20,12 +20,9 @@
   items: (
     (description: "Concept and design of the signage", quantity: 18, unit: "h", price: 140),
     (description: "Pictograms, 24 pieces", price: "1680.00"),
-    (description: "Sample signs, printed and mounted", quantity: 3, unit: "pcs", price: 86.40),
     (description: "Reference book on wayfinding", price: 48.50, vat: 2.6),
   ),
-  discount: 5%,
+  // the account is the sample QR-IBAN of the SIX guidelines
+  qr-bill: (iban: "CH44 3199 9123 0008 8901 2"),
   tokens: (region: "ch"),
 )
-
-Thank you for the work together. Please pay the amount by the date above
-to the account in the payment part.

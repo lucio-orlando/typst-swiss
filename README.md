@@ -313,4 +313,6 @@ Everything about the command and the two editors is in [the CLI reference](docs/
 ## Licence
 
 Code: MIT (see [`LICENSE`](LICENSE)). Inter: SIL Open Font License 1.1
-(see [`fonts/OFL.txt`](fonts/OFL.txt)).
+(see [`fonts/OFL.txt`](fonts/OFL.txt)). Liberation Sans, for the payment
+part of a QR-bill: GPL 2 with the font exception, by Red Hat (see
+[`fonts/LICENSE-Liberation.txt`](fonts/LICENSE-Liberation.txt)).

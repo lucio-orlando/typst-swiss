@@ -43,6 +43,15 @@ The library turns these ideas into rules every template follows:
   beside it. The right slot is set flush with the outer edge, everything
   else flush left.
 
+**One exception: the payment part of the QR-bill.** A Swiss QR-bill is a
+standard of the banks (SIX), and the standard wins: its measures are in
+millimetres, not on the grid; its font is Liberation Sans (Arial,
+Helvetica and Frutiger are the others it allows), in sizes from 6 to
+11 pt, black only; its lines and corner marks are its own. The exception
+ends at the edge of the payment part, 210 × 105 mm at the bottom of the
+page: the invoice above it, and the note "Separate before paying in", keep
+every rule. See [the invoice](templates/invoice.md#swiss-qr-bill).
+
 Every template checks its tokens against these rules: more or fewer than
 four sizes, sizes that do not grow, equal left and right margins, a grid other than 12
 columns or an unknown option stop the build with a message that says what

@@ -142,7 +142,7 @@ const LABELS = {
   head: "Title block", meta: "Facts", lead: "Lead text", band: "Coloured head",
   landscape: "Landscape", hang: "Margin column width", draft: "Draft mode",
   bibliography: "Bibliography file", agenda: "Agenda", progress: "Progress bar", aspect: "Format",
-  number: "Invoice number", due: "Payable by", "vat-rate": "VAT rate (%)", prices: "Prices", discount: "Discount", rounding: "Round the total to",
+  number: "Invoice number", due: "Payable by", "qr-bill": "QR-bill (code)", "vat-rate": "VAT rate (%)", prices: "Prices", discount: "Discount", rounding: "Round the total to",
   signer: "Signed by", signature: "Signature image", references: "Reference line", language: "Language",
 };
 const label = (name) => LABELS[name] || (name[0].toUpperCase() + name.slice(1)).replace(/-/g, " ");

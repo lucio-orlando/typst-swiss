@@ -19,6 +19,7 @@
   // vat-rate: none,                // no VAT charged
   // discount: 5%,
   // prices: "gross",               // prices include the VAT
+  // qr-bill: (iban: "CH.."),       // a Swiss QR-bill; test it with your banking app
   // tokens: (lang: "de", region: "ch"),
 )
 

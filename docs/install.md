@@ -44,7 +44,10 @@ releases are in the [changelog](../CHANGELOG.md).
 ## Fonts
 
 Inter (Regular and Bold) ships in [`fonts/`](../fonts) with its
-[OFL licence](../fonts/OFL.txt). `swiss build`, `watch`, `png`, `edit` and
+[OFL licence](../fonts/OFL.txt), and so does Liberation Sans, the font of
+the payment part of a [QR-bill](templates/invoice.md#swiss-qr-bill), with
+[its licence](../fonts/LICENSE-Liberation.txt) (GPL 2 with the font
+exception: a PDF that embeds it stays yours). `swiss build`, `watch`, `png`, `edit` and
 `ui` add it automatically. A plain `typst compile`, Tinymist or another
 editor only finds it when it is installed:
 

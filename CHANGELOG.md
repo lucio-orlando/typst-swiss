@@ -35,6 +35,19 @@ look are marked **Look**.
   `invoice-items` and `invoice-totals` do the arithmetic and are tested
   in `tests/options/invoice-sums.typ`. Labels in English, German, French
   and Italian; `swiss new invoice` starts one.
+- `invoice`: `qr-bill: (iban: ..)` adds a Swiss QR-bill, the payment
+  part with receipt at the bottom edge of the last page, after the SIX
+  Implementation Guidelines 2.4 and Style Guide 1.1: 148 × 105 mm and
+  62 × 105 mm, the code 46 × 46 mm with error correction M and the Swiss
+  cross, Liberation Sans (or Arial, Helvetica, Frutiger) from 6 to 11 pt,
+  lines to cut along. Creditor and debtor come from sender and recipient;
+  the amount is the total, or a field to fill in. IBAN (modulo 97), QR
+  reference (modulo 10 recursive) and Creditor Reference (ISO 11649) are
+  checked, so are the pairing of QR-IBAN and reference, the lengths, the
+  characters and the amount. The payment part is the one exception to the
+  design rules, as the standard requires ([the design](docs/design.md)).
+  Liberation Sans now ships in `fonts/`, with its licence. Test a bill
+  with your banking app before you send it.
 - **Look** (report, thesis): with `hang: 0` (no margin column) figures
   and tables lost their caption; it now stands under the figure and above
   the table, on one line with its number.
