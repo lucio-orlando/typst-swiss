@@ -9,6 +9,10 @@ look are marked **Look**.
 
 ## Unreleased
 
+- **Look** (worksheet): when date, duration and variant do not fit on one
+  line of the head, the variant stands on a line of its own, whole; it
+  was hyphenated ("Vari-ant B"). Heads that fit look the same.
+
 ## 0.8.0 — 2026-12-25
 
 Meetings and business: minutes with agenda, decisions and action items;

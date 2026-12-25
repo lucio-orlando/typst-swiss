@@ -322,10 +322,17 @@
     (8, text(weight: "bold", fill: t.accent, {
       (subject, course).filter(x => x != none).map(md).join([ · ])
     })),
-    (4, align(end, text(fill: t.gray, {
-      (if date != none { format-date(t, date) }, md(duration),
-        if variant != none { text(weight: "bold", fill: t.ink, [#str-for(t, "variant") #variant]) },
-      ).filter(x => x != none).join([ · ])
+    (4, align(end, text(fill: t.gray, hyphenate: false, {
+      let when = (if date != none { format-date(t, date) }, md(duration)).filter(x => x != none)
+      let mark = if variant != none { text(weight: "bold", fill: t.ink, [#str-for(t, "variant")~#variant]) }
+      if mark == none or when.len() == 0 { (..when, mark).filter(x => x != none).join([ · ]) } else {
+        // One line if it fits; else the variant on a line of its own,
+        // never broken: it is what a student must not miss.
+        layout(size => {
+          let line = (..when, mark).join([ · ])
+          if measure(line).width <= size.width { line } else { when.join([ · ]); linebreak(); mark }
+        })
+      }
     }))),
   )
   // the accent rule that opens every document

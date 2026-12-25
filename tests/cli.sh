@@ -247,6 +247,8 @@ else
   for e in "First title:First Company, 08/2023 – 07/2025" "Second title:Second Company, 01/2020 – 07/2023" "Third title:2024"; do
     check "ats: ${e%%:*} is followed by its date" 'printf "%s\n" "$OUT" | grep -A1 -F "${e%%:*}" | grep -qF "${e#*:}"'
   done
+  typst compile --root "$REPO" --font-path "$REPO/fonts" "$REPO/tests/options/worksheet-variant-head.typ" "$TMP/head.pdf" 2>/dev/null
+  check "worksheet: a long head puts the variant whole on a line of its own" 'pdf_text "$TMP/head.pdf" | grep -qx "Variant B"'
   check "ats: label and text on one line" 'printf "%s\n" "$OUT" | grep -qF "Expert Typesetting"'
   check "ats: no hyphenated line ends" '! printf "%s\n" "$OUT" | grep -q "[a-z]-$"'
 fi
