@@ -13,8 +13,11 @@ jobs:
         include:
           - os: ubuntu-latest
             asset: typst-x86_64-unknown-linux-musl
-          - os: macos-latest
-            asset: typst-aarch64-apple-darwin
+          # Intel: the Apple Silicon runners (macos-latest) are often not
+          # free, and a job that waits 15 minutes for one is cancelled
+          # (actions/runner-images#15291). The tests do not depend on the chip.
+          - os: macos-26-intel
+            asset: typst-x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
     env:
       TYPST_VERSION: "0.15.1"
