@@ -323,7 +323,7 @@ class Session:
         self.lib = lib
         self.fonts = fonts
         self.swiss_cli = swiss_cli
-        self.templates = {n for n, f in lib.funcs.items() if f.is_template}
+        self._library = {}  # version -> what the page gets
         self.lock = threading.RLock()
         self.preview_root = tempfile.mkdtemp(prefix="swiss-ui-")
         self.version = 0
@@ -332,6 +332,28 @@ class Session:
         self.grid = False  # preview with the column and baseline grid
         self.pdf_signature = None
         self.open_target(target)
+
+    # ---- the library of the document ----------------------------------------
+    @property
+    def doc_lib(self):
+        """The release the main document imports, for its settings and blocks."""
+        if self.main is None:
+            return self.lib
+        try:
+            with open(self.main, encoding="utf-8") as f:
+                return self.lib.for_document(f.read())
+        except (OSError, UnicodeDecodeError):
+            return self.lib
+
+    @property
+    def templates(self):
+        return {f.name for f in self.lib.templates} | {f.name for f in self.doc_lib.templates}
+
+    def library(self):
+        lib = self.doc_lib
+        if lib.version not in self._library:
+            self._library[lib.version] = library_json(lib, self.lib.repo, base=self.lib)
+        return self._library[lib.version]
 
     # ---- files --------------------------------------------------------------
     def open_target(self, target):
@@ -664,7 +686,24 @@ BLOCK_TEMPLATES = {
 }
 
 
-def library_json(lib, repo):
+def _fits(example, func, new):
+    """An example of this version runs in an older release: its function and
+    the functions it calls are there, and the settings it names too."""
+    names = set(re.findall(r"(?<![\w-])(" + IDENT + r")(?=[(\[])", example))
+    if any(n in new.funcs and n not in func.funcs for n in names):
+        return False
+    for n in names & set(func.funcs):
+        old = {p.name for p in func.funcs[n].params}
+        mine = {p.name for p in new.funcs[n].params} if n in new.funcs else old
+        if any(a in mine and a not in old for a in re.findall(r"(" + IDENT + r")\s*:", example)):
+            return False
+    return True
+
+
+def library_json(lib, repo, base=None):
+    """What the page needs to know of `lib`, the release the document uses;
+    `base` is this version (its examples serve an older release too)."""
+    base = base or lib
     templates = {}
     blocks = []
     for name, f in lib.funcs.items():
@@ -675,22 +714,31 @@ def library_json(lib, repo):
                             "values": p.values, "kind": param_kind(p)}
                            for p in f.named],
             }
-        elif f.example:
+        else:
             # The insert menu: what you write in the text, each with a call that
             # builds as it is inserted; helpers for code (tokens, measures, the
             # values of a header) have no example and stay out.
-            blocks.append({"name": name, "summary": f.summary, "signature": f.signature(),
-                           "snippet": f.example, "templates": BLOCK_TEMPLATES.get(f.module)})
+            example = f.example
+            if not example and lib is not base and name in base.funcs and _fits(base.funcs[name].example, lib, base):
+                example = base.funcs[name].example
+            if example:
+                blocks.append({"name": name, "summary": f.summary or base.funcs.get(name, f).summary,
+                               "signature": f.signature(), "snippet": example,
+                               "templates": BLOCK_TEMPLATES.get(f.module)})
     shots = set(os.listdir(os.path.join(repo, "docs"))) if os.path.isdir(os.path.join(repo, "docs")) else set()
     return {
         "name": lib.name,
         "version": lib.version,
+        "current": base.version,  # differs: the document is on an older release
         "templates": templates,
         "blocks": sorted(blocks, key=lambda b: b["name"]),
         "scaffolds": [{"name": n, "summary": s,
                        "image": ("%s-1.png" % n) if ("%s-1.png" % n) in shots else None}
                       for n, s in scaffolds(repo)],
-        "yaml": {"top": se.YAML_TOP, "section": se.YAML_SECTION, "entry": se.YAML_ENTRY,
+        "yaml": {"top": se.YAML_TOP, "section": se.YAML_SECTION,
+                 # a skill level only where the CV shows it
+                 "entry": [e for e in se.YAML_ENTRY if e[0] != "level" or "cv" not in lib.funcs
+                           or any(p.name == "skills-style" for p in lib.funcs["cv"].params)],
                  "contact": [k for k, _ in se.YAML_CONTACT]},
         "languages": ["en", "de", "fr", "it"],
         "accent": _hex(lib.tokens.get("accent", ("",))[0]) or "#e2001a",
@@ -814,7 +862,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         s = self.session
         try:
             if method == "GET" and path == "/api/library":
-                return self._send(200, self.library)
+                return self._send(200, s.library())
             if method == "GET" and path == "/api/state":
                 return self._send(200, {
                     "dir": s.dir, "home": os.path.expanduser("~"),
@@ -919,7 +967,7 @@ def serve(session, repo, port=0, quiet=True):
     token = secrets.token_urlsafe(24)
     handler = type("H", (Handler,), {
         "session": session, "token": token, "repo": repo, "quiet": quiet,
-        "ui_dir": os.path.join(repo, "ui"), "library": library_json(session.lib, repo),
+        "ui_dir": os.path.join(repo, "ui"),
     })
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
     httpd.daemon_threads = True

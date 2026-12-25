@@ -13,7 +13,9 @@ import subprocess
 import sys
 import tempfile
 import threading
+import types
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.request
 
@@ -393,6 +395,56 @@ class LibraryJsonTest(unittest.TestCase):
             self.assertNotIn("`#", b["summary"], b["name"])
         self.assertEqual(blocks["callout"]["summary"], "Highlighted box with an accent bar")
         self.assertEqual(blocks["appendix"]["summary"], "Switch to appendix numbering")
+
+
+class OlderReleaseTest(unittest.TestCase):
+    """A document on an older release gets that release's settings: a newer
+    one could be swallowed by an old template without a word."""
+
+    def test_settings_and_blocks_of_the_release_it_imports(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        old = os.path.join(tmp, "packages", "local", LIB.name, "0.0.1")
+        shutil.copytree(os.path.join(REPO, "src"), os.path.join(old, "src"))
+        shutil.copy(os.path.join(REPO, "lib.typ"), old)
+        with open(os.path.join(old, "typst.toml"), "w") as f:
+            f.write('[package]\nname = "%s"\nversion = "0.0.1"\n' % LIB.name)
+        # the old release: no anonymous CV, and no Example lines yet
+        for root, _, files in os.walk(os.path.join(old, "src")):
+            for n in files:
+                path = os.path.join(root, n)
+                with open(path, encoding="utf-8") as f:
+                    text = re.sub(r"(?m)^/// Example:.*\n", "", f.read())
+                if n == "cv.typ":
+                    text = re.sub(r"(?m)^/// - anonymous:.*\n(///   .*\n)*", "", text)
+                    text = re.sub(r"(?m)^  anonymous: false,\n", "", text)
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(text)
+        doc = os.path.join(tmp, "cv")
+        os.makedirs(doc)
+        with open(os.path.join(doc, "main.typ"), "w", encoding="utf-8") as f:
+            f.write('#import "@local/%s:0.0.1": *\n#show: cv.with(data: (name: "Max"))\n' % LIB.name)
+        with unittest.mock.patch.dict(os.environ, {"TYPST_PACKAGE_PATH": os.path.join(tmp, "packages")}):
+            s = su.Session(LIB, os.path.join(REPO, "fonts"), "swiss", doc)
+            self.addCleanup(s.close)
+            j = s.library()
+        self.assertEqual((j["version"], j["current"]), ("0.0.1", LIB.version))
+        names = {p["name"] for p in j["templates"]["cv"]["params"]}
+        self.assertNotIn("anonymous", names)
+        self.assertIn("skills-style", names)
+        self.assertIn("level", [k for k, _ in j["yaml"]["entry"]])
+        # this version's examples serve the old release's blocks
+        blocks = {b["name"]: b for b in j["blocks"]}
+        self.assertEqual(blocks["callout"]["snippet"], LIB.funcs["callout"].example)
+        self.assertEqual(su.library_json(LIB, REPO)["current"], LIB.version)
+
+    def test_an_example_that_needs_newer_settings_is_left_out(self):
+        new = types.SimpleNamespace(funcs={"callout": types.SimpleNamespace(params=[types.SimpleNamespace(name="type")]),
+                                           "placeholder": types.SimpleNamespace(params=[])})
+        old = types.SimpleNamespace(funcs={"callout": types.SimpleNamespace(params=[])})
+        self.assertFalse(su._fits('#callout(type: "note")[x]', old, new))       # setting not there yet
+        self.assertFalse(su._fits("#callout[#placeholder[x]]", old, new))       # function not there yet
+        self.assertTrue(su._fits("#callout[A note.]", old, new))
 
 
 @unittest.skipUnless(HAS_TYPST, "typst not on PATH")

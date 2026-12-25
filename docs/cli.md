@@ -135,6 +135,11 @@ are. One thing to know: saving the CV form rewrites `data.yaml` without its
 `# comments`. You can keep editing the same files in another editor at the
 same time; the page follows those changes.
 
+A document on an older release (its `#import "@local/swiss:0.3.0"`) gets
+the settings and blocks of that release, with a note at the top:
+`swiss upgrade` moves it to the newest one. `swiss edit` completes the
+same way.
+
 The editor runs on your computer only (at `127.0.0.1`, not reachable from
 the network) and stops with `Ctrl+C` in the terminal. Options:
 `--port 8080` for a fixed address, `--no-open` to not open the browser.

@@ -460,6 +460,39 @@ class Library:
     def templates(self):
         return [f for f in self.funcs.values() if f.is_template]
 
+    def for_document(self, src: str) -> "Library":
+        """The library of the release the document imports: a document on
+        swiss 0.3.0 gets the settings of 0.3.0, not those of this version
+        (an older template may take unknown settings without a word). This
+        library when the document imports it, no release or one that is not
+        installed."""
+        m = re.search(r'#import\s+"@local/%s:([0-9]+\.[0-9]+\.[0-9]+)"' % re.escape(self.name), src)
+        if not m or m.group(1) == self.version:
+            return self
+        cache = self.__dict__.setdefault("_releases", {})
+        if m.group(1) not in cache:
+            path = os.path.join(package_dir(), "local", self.name, m.group(1))
+            try:
+                other = Library(path) if os.path.isfile(os.path.join(path, "lib.typ")) else self
+            except (OSError, ValueError):
+                other = self
+            if other is not self and other.version != m.group(1):
+                other = self
+            cache[m.group(1)] = other
+        return cache[m.group(1)]
+
+
+def package_dir() -> str:
+    """Where Typst keeps packages, as swiss install puts them there."""
+    if os.environ.get("TYPST_PACKAGE_PATH"):
+        return os.environ["TYPST_PACKAGE_PATH"]
+    if sys.platform == "darwin":
+        return os.path.expanduser("~/Library/Application Support/typst/packages")
+    if os.name == "nt":
+        return os.path.join(os.environ.get("APPDATA", ""), "typst", "packages")
+    return os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"),
+                        "typst", "packages")
+
 
 # Header and footer: their slots, and the values the library has for them.
 BAND_SLOTS = [("left", "left slot: columns 1–3 (the margin column in report and thesis)"),
@@ -2080,6 +2113,11 @@ def main(argv=None):
             pass
     os.environ.setdefault("ESCDELAY", "25")
     lib = Library(args.repo)
+    try:
+        with open(args.file, encoding="utf-8") as f:
+            lib = lib.for_document(f.read())  # the settings of the release it imports
+    except (OSError, UnicodeDecodeError):
+        pass  # a new file, or one the editor reports below
     try:
         ed = Editor(args.file, lib, fonts=args.fonts or os.path.join(args.repo, "fonts"),
                     build=not args.no_build)

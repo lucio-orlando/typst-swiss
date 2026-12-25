@@ -15,6 +15,7 @@ import tempfile
 import termios
 import time
 import unittest
+import unittest.mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "bin"))
@@ -64,6 +65,24 @@ class LibraryTest(unittest.TestCase):
     def test_type_words_are_not_values(self):
         p = {p.name: p for p in LIB.funcs["thesis"].params}
         self.assertNotIn("content", p["declaration"].values)
+
+    def test_the_release_a_document_imports(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        old = os.path.join(tmp, "local", LIB.name, "0.0.1")
+        os.makedirs(old)
+        for name in ("lib.typ", "src"):
+            os.symlink(os.path.join(REPO, name), os.path.join(old, name))
+        with open(os.path.join(old, "typst.toml"), "w") as f:
+            f.write('[package]\nname = "%s"\nversion = "0.0.1"\n' % LIB.name)
+        env = dict(os.environ, TYPST_PACKAGE_PATH=tmp)
+        with unittest.mock.patch.dict(os.environ, env):
+            lib = LIB.for_document('#import "@local/%s:0.0.1": *' % LIB.name)
+            self.assertEqual(lib.version, "0.0.1")
+            self.assertIs(lib, LIB.for_document('#import "@local/%s:0.0.1": *' % LIB.name))  # read once
+            self.assertIs(LIB.for_document('#import "@local/%s:%s": *' % (LIB.name, LIB.version)), LIB)
+            self.assertIs(LIB.for_document('#import "@local/%s:9.9.9": *' % LIB.name), LIB)  # not installed
+            self.assertIs(LIB.for_document('#import "../../lib.typ": *'), LIB)
 
     def test_snippets(self):
         self.assertEqual(LIB.funcs["sidenote"].snippet(True), "sidenote[" + se.CURSOR + "]")

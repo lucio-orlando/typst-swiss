@@ -139,6 +139,10 @@ body.resizing .pages { pointer-events: none; }
 .search input:focus { border-bottom-color: var(--ink); }
 .settings-body { padding: 0 0 calc(12 * var(--u)); }
 .tpl-summary { padding: calc(4 * var(--u)) calc(4 * var(--u)) calc(2 * var(--u)); color: var(--gray); }
+.release-note {
+  margin: 0 calc(4 * var(--u)) calc(2 * var(--u)); padding-left: calc(2 * var(--u));
+  border-left: 2px solid var(--accent); font-size: var(--s-small);
+}
 .group { border-top: 2px solid var(--ink); margin: calc(3 * var(--u)) calc(4 * var(--u)) 0; }
 .group > summary {
   list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 8px;

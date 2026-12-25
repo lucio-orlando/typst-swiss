@@ -9,6 +9,11 @@ look are marked **Look**.
 
 ## Unreleased
 
+- swiss ui and swiss edit: a document on an older release gets the
+  settings and blocks of that release, read from its installed copy; a
+  note in swiss ui says so and points to `swiss upgrade`. Before, a 0.3.0
+  CV was offered the settings of this version, and an old template took
+  some of them without a word (`anonymous: true` did nothing).
 - swiss ui: the CV data form sets a skill `level` with five buttons, 1 to
   5, shown as squares with `skills-style: "squares"`.
 - swiss ui: every block of the insert menu inserts a call that builds as it

@@ -220,6 +220,8 @@ function fillFiles(files) {
 async function openFile(file, keepTab) {
   const tab = keepTab ? currentTab() : null;
   S.doc = await api("/api/doc?file=" + encodeURIComponent(file));
+  // the settings and blocks of the release the document imports
+  if (S.doc.main) S.lib = await api("/api/library");
   S.args = Object.assign({}, S.doc.args || {});
   S.dirtyArgs.clear();
   S.bodyDirty = S.dataDirty = S.conflict = false;
@@ -578,8 +580,11 @@ function renderSettings() {
     });
     return d;
   }).filter(Boolean);
+  const older = S.lib.current && S.lib.version !== S.lib.current;
   box.replaceChildren(...[
     el("p.tpl-summary", { text: t.summary.charAt(0).toUpperCase() + t.summary.slice(1) + "." }),
+    older ? el("p.release-note", {}, "This document uses swiss " + S.lib.version + ": these are its settings. ",
+      el("code", { text: "swiss upgrade" }), " moves it to the newest release, with its new settings.") : null,
     ...groups,
     groups.length ? null : el("p.empty-note", { text: "No setting matches “" + q + "”." })].filter(Boolean));
 }
@@ -1170,6 +1175,7 @@ function designFields(q) {
   let sub = null;
   for (const spec of DESIGN) {
     if (spec.sub) { sub = spec.sub; continue; }
+    if (!((spec.path[0] || spec.keys[0]) in S.lib.tokens)) continue;  // not in this release
     if (q && !(spec.label + " " + (spec.doc || "") + " " + spec.path.join(" ") + " " + (spec.keys || []).join(" ")).toLowerCase().includes(q)) continue;
     if (sub) { out.push(el("div.sub", { text: sub })); sub = null; }
     out.push(designField(spec, model));
