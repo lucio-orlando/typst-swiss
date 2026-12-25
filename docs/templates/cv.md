@@ -71,6 +71,9 @@ sidebar:             # narrow column
 | `label-columns` | `auto` | grid columns for dates and labels (`auto`: 2, or 3 when the widest date does not fit in 2, like "September 2021–today"); or a number 1–4 |
 | `dates` | `"column"` | `"inline"` sets each date on the grey line under its title and label rows as one line, in one column, for upload forms (see below) |
 | `profile-size` | `"large"` | `"large"` or `"body"` for a longer profile |
+| `anonymous` | `false` | `true` leaves out the photo, the name and the contact details, for an [anonymous application](#anonymous-applications) |
+| `skills-style` | `"text"` | how an entry's `level` shows: `"text"` leaves it out, `"squares"` sets five small squares, as many black as the level |
+| `one-page` | `false` | `true` stops the build when the CV takes more than one page |
 | `footer` | `auto` | name, role and page number, from two pages on; `none`, or [slots](../header-footer.md) such as `(left: [Text])` |
 | `header` | `none` | [slots](../header-footer.md), from page 2; a logo comes from `tokens: (logo: path(..))` |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |
@@ -101,10 +104,39 @@ sections:
         text: paragraph
         bullets: [point, point]
         tags: [A, B, C]         # "A · B · C"
+  - title: Languages
+    entries:
+      - label: German
+        text: Native
+        level: 5                # 1–5, shown with skills-style: "squares"
 ```
 
 Entries with a `title` or `bullets` get one empty line of space, plain
 label/value rows half a line.
+
+## Skill levels
+
+An entry can carry a `level` from 1 to 5. With `skills-style: "squares"`
+it shows as five small squares in two grid columns, as many black as the
+level and the rest grey, before the entry's text; without a text the
+squares stand alone. There are no bars and no percentages: five steps
+are as precise as such a self-assessment is. With `"text"`, the default,
+the level is not shown, so the text says it ("Native", "Fluent"). The
+squares are no text: job portals that read the PDF do not see them.
+
+## Anonymous applications
+
+`anonymous: true` leaves out what identifies you at first sight: the
+photo, the name and the contact details, also in the footer and the PDF's
+metadata. The role takes the name's place (without a role: "Curriculum
+vitae"). What the entries and the profile say is left as it is: check them
+for names, places and dates that give you away.
+
+## One page
+
+`one-page: true` stops the build with a message when the CV runs onto a
+second page, so a CV that must be one page never leaves your computer as
+two. Shorten it, or try `profile-size: "body"` or a sidebar.
 
 ## Upload forms (ATS)
 

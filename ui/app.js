@@ -142,6 +142,7 @@ const LABELS = {
   head: "Title block", meta: "Facts", lead: "Lead text", band: "Coloured head",
   landscape: "Landscape", hang: "Margin column width", draft: "Draft mode",
   bibliography: "Bibliography file", agenda: "Agenda", progress: "Progress bar", aspect: "Format",
+  anonymous: "Anonymous", "skills-style": "Skill levels", "one-page": "One page only",
   number: "Invoice number", due: "Payable by", "qr-bill": "QR-bill (code)", "vat-rate": "VAT rate (%)", prices: "Prices", discount: "Discount", rounding: "Round the total to",
   signer: "Signed by", signature: "Signature image", references: "Reference line", language: "Language",
 };
@@ -149,10 +150,10 @@ const label = (name) => LABELS[name] || (name[0].toUpperCase() + name.slice(1)).
 
 const GROUP_ORDER = [["content", "Content"], ["look", "Look"], ["design", "Design"], ["layout", "Page & layout"], ["structure", "Structure"], ["advanced", "Advanced"]];
 const LOOK = new Set(["language", "accent", "head-fill", "heading-style", "section-fill", "sidebar-fill", "column-rule", "profile-size",
-  "answer-style", "fold-marks", "progress", "page-numbers", "show-grid", "logo", "chapter-style", "watermark"]);
+  "answer-style", "skills-style", "fold-marks", "progress", "page-numbers", "show-grid", "logo", "chapter-style", "watermark"]);
 const LAYOUT = new Set(["paper", "landscape", "columns", "aspect", "sidebar", "sidebar-columns", "sidebar-gap", "label-columns", "hang",
   "two-sided", "sidebar-side", "window", "figure-placement", "head", "chapter-pagebreak", "column-break",
-  "declaration-position", "footnotes", "title-page", "header", "footer", "return-address"]);
+  "declaration-position", "one-page", "footnotes", "title-page", "header", "footer", "return-address"]);
 const STRUCTURE = new Set(["toc", "toc-depth", "figures-list", "tables-list", "numbering", "bibliography", "citation-style",
   "appendix", "abbreviations", "declaration", "agenda", "points-table", "grade", "solutions", "draft", "fields",
   "todos-list", "theorem-counter", "actions-list"]);

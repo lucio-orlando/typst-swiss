@@ -261,6 +261,11 @@ bad "cv profile size"        'cv.with(data: (name: "X"), profile-size: "huge")'
 bad "cv label columns"       'cv.with(data: (name: "X"), label-columns: 7)'
 bad "cv dates"               'cv.with(data: (name: "X"), dates: "left")'
 bad "cv sidebar gap"         'cv.with(data: (name: "X"), sidebar-gap: 3)'
+bad "cv anonymous"           'cv.with(data: (name: "X"), anonymous: "yes")'
+bad "cv skills-style"        'cv.with(data: (name: "X"), skills-style: "bars")'
+bad "cv level"               'cv.with(data: (name: "X", sections: ((title: "S", entries: ((label: "Go", level: 7),)),)), skills-style: "squares")'; expect_out "names the entry" '"Go"'
+bad "cv one-page value"      'cv.with(data: (name: "X"), one-page: 1)'
+bad "cv one-page overflow"   'cv.with(data: (name: "X", sections: ((title: "S", entries: range(60).map(i => (date: "2020", title: "Job " + str(i), text: "Some text"))),)), one-page: true)'; expect_out "counts the pages" "the CV takes 4 pages"
 bad "onepager sidebar gap"   'onepager.with(title: "T", sidebar: [x], sidebar-columns: 3, sidebar-gap: 2)'; expect_out "names the space left" "less than 2 of the 3"
 bad "thesis declaration"     'thesis.with(title: "T", declaration: [x], declaration-position: "end")'
 bad "thesis ai-tools no name" 'thesis.with(title: "T", ai-tools: ((purpose: "Editing"),))'

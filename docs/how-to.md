@@ -448,6 +448,25 @@ Why: [Upload forms (ATS)](templates/cv.md#upload-forms-ats).
 For dates like "September 2021 – today", make the date column wider:
 `label-columns: 3`.
 
+### Make an anonymous CV
+
+```typst
+#show: cv.with(data: data, anonymous: true)
+```
+
+No photo, no name, no contact details; the role stands at the top. See
+[Anonymous applications](templates/cv.md#anonymous-applications).
+
+### Show skill levels
+
+Give an entry `level: 4` (of 5) and set `skills-style: "squares"`: five
+small squares, four of them black. See
+[Skill levels](templates/cv.md#skill-levels).
+
+### Keep the CV on one page
+
+`one-page: true` stops the build when it runs onto a second page.
+
 ## Job applications
 
 ### Make an application for a company

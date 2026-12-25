@@ -48,6 +48,13 @@ look are marked **Look**.
   design rules, as the standard requires ([the design](docs/design.md)).
   Liberation Sans now ships in `fonts/`, with its licence. Test a bill
   with your banking app before you send it.
+- `cv`: `anonymous: true` leaves out the photo, the name and the contact
+  details (in the footer and the PDF metadata too); the role takes the
+  name's place. Entries can carry a `level` from 1 to 5, which
+  `skills-style: "squares"` shows as five small squares in two grid
+  columns, black for the level, grey for the rest; `"text"` (the default)
+  leaves it out. `one-page: true` stops the build when the CV takes more
+  than one page.
 - **Look** (report, thesis): with `hang: 0` (no margin column) figures
   and tables lost their caption; it now stands under the figure and above
   the table, on one line with its number.

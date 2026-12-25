@@ -317,6 +317,43 @@
   }
 }
 
+// ---- Skill levels ---------------------------------------------------------
+
+#let _levels = 5
+
+// A level from 1 to 5 as five small squares, ink for the level, the rest
+// grey; smaller than the cap height of the text, standing on its baseline.
+#let _squares(t, level) = {
+  let side = u(t, 0.5)
+  box(baseline: 0pt, stack(dir: ltr, spacing: u(t, 0.25),
+    ..range(_levels).map(k => box(width: side, height: side, fill: if k < level { t.ink } else { t.rule }))))
+}
+
+// The entries with a `level`: checked, and with skills-style "squares" the
+// squares put before their text. "text" leaves the level out.
+#let _with-levels(t, sections, style) = sections.map(s => {
+  if type(s) != dictionary or "entries" not in s { return s }
+  (..s, entries: s.entries.map(e => {
+    if type(e) != dictionary or "level" not in e { return e }
+    let level = e.level
+    if type(level) != int or level < 1 or level > _levels {
+      panic("cv: level must be a whole number from 1 to " + str(_levels) + ", got " + repr(level)
+        + (if "label" in e { " (at " + repr(e.label) + ")" } else { "" }))
+    }
+    let e = e
+    let _ = e.remove("level")
+    if style == "squares" {
+      let text = e.at("text", default: none)
+      // The squares take two grid columns, the text starts on the third.
+      e.text = if text == none { _squares(t, level) } else {
+        context box(width: span-width(t, 2, page-width() - t.margin.left - t.margin.right) + t.gutter, _squares(t, level))
+        md(text)
+      }
+    }
+    e
+  }))
+})
+
 // ---- Template -------------------------------------------------------------
 
 /// Curriculum vitae from a data dictionary, usually yaml("data.yaml").
@@ -344,6 +381,14 @@
 ///   line under its title and label rows as one line, all in one column:
 ///   for upload forms whose text extraction (ATS) mixes up columns.
 /// - profile-size: "large" (default) | "body". "body" for a longer profile.
+/// - anonymous: false (default) | true. Leaves out the photo, the name and
+///   the contact details: for an anonymous application; the role takes the
+///   name's place.
+/// - skills-style: "text" (default) | "squares". How an entry's `level`
+///   (1–5) shows: "text" leaves it out, "squares" sets five small squares
+///   before the text, as many black as the level.
+/// - one-page: false (default) | true. Stops the build when the CV takes
+///   more than one page.
 /// - before: (internal) content placed at the start of the first page (the
 ///   dossier puts its bookmark there)
 /// - ..body: extra content appended after the generated sections
@@ -361,6 +406,9 @@
   label-columns: auto,
   dates: "column",
   profile-size: "large",
+  anonymous: false,
+  skills-style: "text",
+  one-page: false,
   before: none,
   sidebar: auto,
   ..body,
@@ -373,9 +421,27 @@
     panic("cv: unknown setting " + unknown.map(k => "`" + k + "`").join(", ") + " (see the settings in the docs)")
   }
   let t = resolve(tokens, accent: accent)
+  one-of("cv", "anonymous", anonymous, (false, true))
+  one-of("cv", "skills-style", skills-style, ("text", "squares"))
+  one-of("cv", "one-page", one-page, (false, true))
+  if type(data) != dictionary { panic("cv: data must be a dictionary, usually yaml(\"data.yaml\"), got " + repr(type(data))) }
+  // Anonymous: no photo, no name, no contact; the role stands in for the
+  // name, or "Curriculum vitae" without one.
+  let data = data
+  let photo = photo
+  if anonymous {
+    let role = data.at("role", default: none)
+    data.name = if role != none { role } else { str-for(t, "cv") }
+    data.role = none
+    let _ = data.remove("contact", default: none)
+    photo = none
+  }
+  for key in ("sections", "sidebar") {
+    if type(data.at(key, default: none)) == array { data.insert(key, _with-levels(t, data.at(key), skills-style)) }
+  }
   set document(
     title: data.at("name", default: "CV"),
-    author: data.at("name", default: ""),
+    author: if anonymous { () } else { data.at("name", default: "") },
   )
   set page(
     header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (:), who: "cv", kind: "header")),
@@ -394,6 +460,7 @@
   // search of application tracking systems.
   set text(hyphenate: false)
   before
+  [#metadata(none)<swiss-cv-start>]
 
   let side-sections = data.at("sidebar", default: ())
   if side-sections == none { side-sections = () }
@@ -474,4 +541,14 @@
   }
 
   body.pos().join()
+  // one-page: the CV must end on the page it started on.
+  if one-page {
+    context {
+      let first = query(selector(<swiss-cv-start>).before(here())).last().location().page()
+      let pages = here().page() - first + 1
+      if pages > 1 {
+        panic("cv: one-page is set, but the CV takes " + str(pages) + " pages; shorten it, or try profile-size: \"body\" or a sidebar")
+      }
+    }
+  }
 }
