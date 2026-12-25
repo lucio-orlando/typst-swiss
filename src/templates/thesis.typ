@@ -35,6 +35,8 @@
 
 #let _title-page(t, a) = page(margin: t.margin, header: none, footer: none, numbering: none, {
   set text(hyphenate: false)
+  // No line numbers of the draft on the title page.
+  set par.line(numbering: none)
   span-row-with(t,
     (3, logo-image(a.logo, u(t, 3), who: "thesis")),
     (x: 4, span: 6, body: {

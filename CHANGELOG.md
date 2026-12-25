@@ -74,6 +74,8 @@ stays on one page; a worksheet can be an exam in two variants.
   the baseline nearest the middle of the page; it was repeated every 12
   units down the page and covered the title page and the text in a
   pattern.
+- **Look** (report, thesis): the title page of a draft or a document in
+  review has no line numbers; only the text is reviewed line by line.
 - **Look**: a `callout` on a dark fill (`"accent"`, `"ink"`, `"gray"` or a
   dark palette colour) sets its label, title and text in white; they were
   black and could not be read.

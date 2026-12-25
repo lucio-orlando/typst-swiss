@@ -28,6 +28,9 @@
 #let _title-page(t, title, subtitle, authors, institution, date, logo, abstract, extra) = {
   page(margin: t.margin, header: none, footer: none, {
     set text(hyphenate: false)
+    // No line numbers of the draft here: the title page is not reviewed
+    // line by line.
+    set par.line(numbering: none)
     // Top band: logo left, institution right.
     span-row-with(t,
       (3, logo-image(logo, u(t, 3), who: "report")),
