@@ -321,6 +321,13 @@ bad "onepager sidebar side"  'onepager.with(title: "T", sidebar-side: "top")'
 bad "onepager sidebar fill"  'onepager.with(title: "T", sidebar: [x], sidebar-fill: "red")'
 bad "poster head fill"       'poster.with(title: "T", head-fill: "red")'
 bad "slides page numbers"    'slides.with(title: "T", page-numbers: "1 of 1")'
+bad "minutes actions-list"   'minutes.with(actions-list: "yes")'
+bad "minutes agenda"         'minutes.with(agenda: "Budget")'
+bad "minutes numbering"      'minutes.with(numbering: 1)'
+bad "minutes attendees"      'minutes.with(attendees: 3)'
+bad "minutes meta"           'minutes.with(meta: ("Chair",))'
+bad "action person"          'minutes.with(); #action(person: 3)[x]'
+bad "action due"             'minutes.with(); #action(due: 2027)[x]'; expect_out "names a date" "datetime(year: 2027"
 
 # The old setting names went in 0.4.0: each one stops the build and names
 # the new setting.

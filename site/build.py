@@ -29,9 +29,10 @@ GITHUB = "https://github.com/lucio-orlando/typst-swiss"
 TEMPLATE_NAMES = {"swiss": "Free layout", "cv": "CV", "dossier": "Job application",
                   "report": "Report", "thesis": "Thesis", "letter": "Letter",
                   "summary": "Exam summary", "slides": "Slides", "poster": "Poster",
-                  "onepager": "One-pager", "worksheet": "Worksheet"}
+                  "onepager": "One-pager", "worksheet": "Worksheet",
+                  "minutes": "Minutes"}
 NAV_ORDER = ["cv", "dossier", "letter", "report", "thesis", "summary", "slides",
-             "poster", "onepager", "worksheet", "swiss"]
+             "poster", "onepager", "worksheet", "minutes", "swiss"]
 # (group label, [(source, label in the navigation)]): grouped by what the
 # reader wants to do, so a feature is found by its name in the navigation.
 NAV = [

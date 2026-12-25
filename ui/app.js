@@ -124,7 +124,7 @@ const isDirty = () => S.dirtyArgs.size > 0 || S.bodyDirty || S.dataDirty;
 // ============================================================================
 
 const NICE_TEMPLATES = { swiss: "Free document", blank: "Blank", cv: "CV", dossier: "Application", letter: "Letter", onepager: "One-pager",
-  poster: "Poster", report: "Report", slides: "Slides", summary: "Summary", thesis: "Thesis", worksheet: "Worksheet" };
+  poster: "Poster", report: "Report", slides: "Slides", summary: "Summary", thesis: "Thesis", worksheet: "Worksheet", minutes: "Minutes" };
 
 const LABELS = {
   accent: "Accent colour", tokens: "Design tokens (code)", data: "Data source", toc: "Table of contents",
@@ -137,11 +137,11 @@ const LABELS = {
   "label-columns": "Date column width", "sidebar-columns": "Sidebar width", "sidebar-gap": "Space beside the sidebar", "profile-size": "Profile text size",
   "citation-style": "Citation style", "figure-placement": "Figure placement", "chapter-pagebreak": "Chapters on new pages",
   "chapter-style": "Chapter openings", "heading-style": "Heading style", "section-fill": "Section slides",
-  "answer-style": "Answer space", "points-table": "Points table", "declaration-position": "Declaration position",
+  "answer-style": "Answer space", attendees: "Present", absent: "Absent", "actions-list": "Table of action items", "points-table": "Points table", "declaration-position": "Declaration position",
   "title-page": "Title page", "column-rule": "Rule between columns", "column-break": "Sections start a new column",
   head: "Title block", meta: "Facts", lead: "Lead text", band: "Coloured head",
   landscape: "Landscape", hang: "Margin column width", draft: "Draft mode",
-  bibliography: "Bibliography file", agenda: "Agenda slide", progress: "Progress bar", aspect: "Format",
+  bibliography: "Bibliography file", agenda: "Agenda", progress: "Progress bar", aspect: "Format",
   signer: "Signed by", signature: "Signature image", references: "Reference line", language: "Language",
 };
 const label = (name) => LABELS[name] || (name[0].toUpperCase() + name.slice(1)).replace(/-/g, " ");
@@ -154,7 +154,7 @@ const LAYOUT = new Set(["paper", "landscape", "columns", "aspect", "sidebar", "s
   "declaration-position", "footnotes", "title-page", "header", "footer", "return-address"]);
 const STRUCTURE = new Set(["toc", "toc-depth", "figures-list", "tables-list", "numbering", "bibliography", "citation-style",
   "appendix", "abbreviations", "declaration", "agenda", "points-table", "grade", "solutions", "draft", "fields",
-  "todos-list", "theorem-counter"]);
+  "todos-list", "theorem-counter", "actions-list"]);
 const ADVANCED = new Set(["data", "tokens", "window-geometry"]);
 function groupOf(name) {
   if (ADVANCED.has(name)) return "advanced";

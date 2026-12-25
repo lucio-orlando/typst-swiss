@@ -796,6 +796,29 @@ text area, so everything stays on the grid. It needs `two-sided: true`:
 in a one-sided document, widen the left margin instead,
 `tokens: (margin: (left: 30mm))`.
 
+## Meetings and business
+
+### Write the minutes of a meeting
+
+```sh
+swiss new minutes ~/Documents/minutes
+```
+
+Every `=` heading is an agenda item; the agenda in the head lists them by
+itself. Write what was said as text, and mark what follows from it:
+
+```typst
+#decision[The budget of CHF 184 000 is approved.]
+#action(person: "Luca Rossi", due: datetime(year: 2027, month: 2, day: 4))[
+  Ask two more printers for an offer.
+]
+```
+
+All action items come together in a table at the end, with the agenda
+item each one belongs to; `actions-list: false` leaves it out. More rows
+for the head, such as the chair: `meta: (Chair: "Anna Meier")`. See
+[minutes](templates/minutes.md).
+
 ## Slides, posters, worksheets
 
 ### Make 4:3 slides

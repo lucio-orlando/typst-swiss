@@ -85,6 +85,7 @@ anywhere on your computer and points to the library with one line.
 | `poster` | conference posters | A3 to A0, the A4 design scaled up |
 | `onepager` | fact sheets, project summaries, flyers | big title, key figures in a sidebar, one page |
 | `worksheet` | worksheets, exams | numbered exercises with points, a points table that adds itself up, a solution sheet from the same file |
+| `minutes` | minutes of meetings | attendees, an agenda that lists itself, decisions and action items, all action items in one table at the end |
 | `blank` (`swiss`) | anything else: programmes, invitations, price lists, notes | the design without a fixed structure; you arrange the page from [building blocks](docs/building-blocks.md) |
 
 All of them can be in **English, German, French or Italian**. Labels like
@@ -99,9 +100,9 @@ language you set.
 |---|---|---|---|---|---|
 | ![thesis: title page](docs/thesis-1.png) | ![thesis: a chapter opening](docs/thesis-11.png) | ![thesis: a figure across the margin column](docs/thesis-14.png) | ![A1 poster](docs/poster-1.png) | ![one-pager: key figures beside the text](docs/onepager-1.png) | ![worksheet with exercises and answer space](docs/worksheet-1.png) |
 
-| Application dossier | | |
-|---|---|---|
-| ![job application: the cover letter](docs/dossier-1.png) | ![job application: the contents page](docs/dossier-2.png) | ![job application: the CV](docs/dossier-3.png) |
+| Application dossier | | | Minutes |
+|---|---|---|---|
+| ![job application: the cover letter](docs/dossier-1.png) | ![job application: the contents page](docs/dossier-2.png) | ![job application: the CV](docs/dossier-3.png) | ![minutes: head, agenda, decisions and action items](docs/minutes-1.png) |
 
 | Slides | | | | Your own layout |
 |---|---|---|---|---|
@@ -246,6 +247,7 @@ passed as `path("…")`.
 | `poster` | A3 to A0 | [all settings](docs/templates/poster.md) |
 | `onepager` | fact sheet, project summary | [all settings](docs/templates/onepager.md) |
 | `worksheet` | worksheet, exam | [all settings](docs/templates/worksheet.md) |
+| `minutes` | minutes of a meeting | [all settings](docs/templates/minutes.md) |
 
 ## The `swiss` command
 

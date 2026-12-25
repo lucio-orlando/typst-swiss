@@ -46,6 +46,7 @@ whose structure fits.
 | a conference poster, A3 to A0 | [`poster`](templates/poster.md) | `swiss new poster ~/Documents/poster` |
 | a fact sheet, project summary or flyer on one page | [`onepager`](templates/onepager.md) | `swiss new onepager ~/Documents/factsheet` |
 | a worksheet or exam with points and a solution sheet | [`worksheet`](templates/worksheet.md) | `swiss new worksheet ~/Documents/worksheet` |
+| the minutes of a meeting, with decisions and action items | [`minutes`](templates/minutes.md) | `swiss new minutes ~/Documents/minutes` |
 | anything else: programme, invitation, price list | [`swiss`](templates/swiss.md) (free layout) | `swiss new blank ~/Documents/programme` |
 
 | CV | Application | Letter | Report | Thesis | Summary |
@@ -55,6 +56,10 @@ whose structure fits.
 | Slides | Poster | One-pager | Worksheet | Free layout |
 |---|---|---|---|---|
 | [![slides: a content slide](slides-4.png)](templates/slides.md) | [![A1 poster](poster-1.png)](templates/poster.md) | [![one-pager: key figures beside the text](onepager-1.png)](templates/onepager.md) | [![worksheet with exercises and answer space](worksheet-1.png)](templates/worksheet.md) | [![free layout: a blank page on the grid](blank-1.png)](templates/swiss.md) |
+
+| Minutes |
+|---|
+| [![minutes: head, agenda, decisions and action items](minutes-1.png)](templates/minutes.md) |
 
 ## Reference
 

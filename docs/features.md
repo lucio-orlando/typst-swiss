@@ -29,6 +29,8 @@ it.
   beside the text.
 - **[Worksheet](templates/worksheet.md)**: exercises with points, answer
   lines or squares, and a solution sheet.
+- **[Minutes](templates/minutes.md)**: attendees, the agenda, decisions
+  and action items, and a table of every action item at the end.
 - **[Free layout](templates/swiss.md)**: anything else on the same grid:
   a programme, an invitation, a price list.
 

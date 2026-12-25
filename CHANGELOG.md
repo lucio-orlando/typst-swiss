@@ -9,6 +9,18 @@ look are marked **Look**.
 
 ## Unreleased
 
+- New template `minutes`, for the minutes of a meeting: title, date and
+  time, place, the people present and absent, and more rows with `meta`.
+  Every `=` heading is an agenda item, numbered in the margin column; the
+  agenda in the head lists them, linked (or `agenda: (..)` gives it).
+  `decision[..]` and `action(person: .., due: ..)[..]` carry their label in
+  the margin column, and a table at the end collects every action item
+  with its agenda item, the person and the due date (`actions-list`).
+  Labels in English, German, French and Italian; `swiss new minutes`
+  starts one.
+- swiss ui: the `agenda` setting is called "Agenda" (it was "Agenda
+  slide"), as it is a setting of the minutes too.
+
 ## 0.7.0 — 2026-12-24
 
 Review and study: comments, changes, a watermark and the list of todos for
