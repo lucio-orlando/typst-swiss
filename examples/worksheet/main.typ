@@ -3,7 +3,7 @@
 // Example: worksheet. Build the solution sheet with
 //   typst compile main.typ --input solutions=true
 // In your own projects use
-//   #import "@local/swiss:0.7.0": *
+//   #import "@local/swiss:0.8.0": *
 #import "../../lib.typ": *
 
 #show: worksheet.with(

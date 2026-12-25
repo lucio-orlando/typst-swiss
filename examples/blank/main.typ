@@ -1,7 +1,7 @@
 // screenshots: 1
 // Example: free document (swiss), built only from building blocks. In your
 // own projects use
-//   #import "@local/swiss:0.7.0": *
+//   #import "@local/swiss:0.8.0": *
 #import "../../lib.typ": *
 
 #show: swiss.with(

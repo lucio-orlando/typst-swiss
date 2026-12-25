@@ -1,13 +1,19 @@
 # Changelog
 
-Every release is a git tag (`v0.7.0`) and, after `swiss install`, a frozen
-package `@local/swiss:0.7.0`: a document keeps the look of the release in
+Every release is a git tag (`v0.8.0`) and, after `swiss install`, a frozen
+package `@local/swiss:0.8.0`: a document keeps the look of the release in
 its import line. To move a document to a newer release, run
 `swiss upgrade` in its folder: it changes that line and shows which pages
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
-## Unreleased
+## 0.8.0 — 2026-12-25
+
+Meetings and business: minutes with agenda, decisions and action items;
+an invoice with VAT per rate, discounts and rounding to 5 Rappen, and a
+Swiss QR-bill after the SIX guidelines; an article template for papers.
+The CV can be anonymous, show skill levels as squares and check that it
+stays on one page; a worksheet can be an exam in two variants.
 
 - New template `minutes`, for the minutes of a meeting: title, date and
   time, place, the people present and absent, and more rows with `meta`.

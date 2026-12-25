@@ -14,7 +14,7 @@ and their fixes follow; search (`/`) finds them by their wording.
 `~/projects/typst-swiss/bin/swiss install` again: it prints the line to
 add to `~/.zshrc` or `~/.bashrc`. Then open a new terminal.
 
-### `package not found (searched for @local/swiss:0.7.0)`
+### `package not found (searched for @local/swiss:0.8.0)`
 
 The library is not installed for Typst, or not in the version your
 document names in its first line. Run `swiss install`, then

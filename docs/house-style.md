@@ -20,7 +20,7 @@ swiss style --accent "#007a5e" --logo ~/logo.svg --lang de --region ch
 Its `main.typ` begins with
 
 ```typst
-#import "@local/swiss:0.7.0": *
+#import "@local/swiss:0.8.0": *
 #import "@local/house-style:1.0.0": house
 
 #show: letter.with(
@@ -56,11 +56,11 @@ also sit next to your documents in a shared folder:
 
 ```typst
 // house-style.typ, next to logo.svg
-#import "@local/swiss:0.7.0": make-tokens
+#import "@local/swiss:0.8.0": make-tokens
 #let house = make-tokens(accent: rgb("#007a5e"), logo: path("logo.svg"))
 
 // main.typ
-#import "@local/swiss:0.7.0": *
+#import "@local/swiss:0.8.0": *
 #import "../house-style.typ": house
 #show: letter.with(tokens: house, …)
 ```

@@ -1,4 +1,4 @@
-#import "@local/swiss:0.7.0": *
+#import "@local/swiss:0.8.0": *
 
 = Introduction
 

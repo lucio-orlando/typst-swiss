@@ -1,5 +1,5 @@
 // typst-swiss — Swiss Style documents for Typst.
-//   #import "@local/swiss:0.7.0": *   (swiss new writes the newest release)
+//   #import "@local/swiss:0.8.0": *   (swiss new writes the newest release)
 
 // Tokens
 #import "src/tokens.typ": defaults, make-tokens, merge, check-tokens, scale-tokens, theme, pitch, leading, line-gap

@@ -161,7 +161,7 @@ swiss doctor
   fonts     Inter (~/projects/typst-swiss/fonts)
             Inter installed, plain typst finds it too
   package   @local/swiss:0.8.0 -> ~/projects/typst-swiss (development)
-  releases  0.1.0 0.2.0 0.3.0 0.4.0 0.5.0 0.6.0 0.7.0 (new documents use 0.7.0)
+  releases  0.1.0 0.2.0 0.3.0 0.4.0 0.5.0 0.6.0 0.7.0 0.8.0 (new documents use 0.8.0)
   style     none (optional: swiss style)
   cli       ~/.local/bin/swiss
   editor    swiss edit (Python 3.9)
