@@ -16,7 +16,7 @@ const S = {
   lib: null, state: null, doc: null,
   args: {}, dirtyArgs: new Set(), bodyDirty: false, dataDirty: false,
   saving: false, again: false, conflict: false, saveTimer: null,
-  shownVersion: -1, pagesVersion: -1, pageUrls: [], build: null, currentPage: 0,
+  shownVersion: -1, pagesVersion: -1, pageUrls: [], pageHashes: [], build: null, currentPage: 0,
   zoom: store.get("zoom", "fit"), grid: store.get("grid", false),
   openEntries: new WeakSet(), closedSections: new WeakSet(),
 };
@@ -377,7 +377,7 @@ function showBuild(b) {
   renderErrors(b.errors || []);
   $("#pages").classList.toggle("stale", b.state === "error");
   $("#stale").hidden = b.state !== "error" || !b.pages;
-  if (b.pages_version != null && b.pages_version !== S.pagesVersion) loadPages(b.pages_version, b.pages);
+  if (b.pages_version != null && b.pages_version !== S.pagesVersion) loadPages(b.pages_version, b.pages, b.hashes);
   else if (!b.pages) showNoPages(b);
 }
 
@@ -393,14 +393,21 @@ function showNoPages(b) {
   $("#page-info").textContent = "–";
 }
 
-async function loadPages(version, count) {
+async function loadPages(version, count, hashes = []) {
   S.pagesVersion = version;
-  const urls = await Promise.all(Array.from({ length: count }, (_, i) =>
+  // a page already shown with the same content keeps its picture: after an
+  // edit in a long document only the few pages that changed are fetched
+  const shown = new Map();
+  S.pageUrls.forEach((u, i) => { if (u && S.pageHashes[i]) shown.set(S.pageHashes[i], u); });
+  const fetched = [];
+  const urls = await Promise.all(Array.from({ length: count }, (_, i) => {
+    if (hashes[i] && shown.has(hashes[i])) return shown.get(hashes[i]);
     // the token makes the address unique per server, so no cache mixes servers up
-    api("/api/page?v=" + version + "&n=" + (i + 1), { raw: true })
+    return api("/api/page?v=" + version + "&n=" + (i + 1), { raw: true })
       .then((r) => (r.ok ? r.blob() : null))
-      .then((b) => (b ? URL.createObjectURL(b) : null))));
-  if (version !== S.pagesVersion) { urls.forEach((u) => u && URL.revokeObjectURL(u)); return; }
+      .then((b) => { const u = b ? URL.createObjectURL(b) : null; if (u) fetched.push(u); return u; });
+  }));
+  if (version !== S.pagesVersion) { fetched.forEach((u) => URL.revokeObjectURL(u)); return; }
   const box = $("#pages");
   if (!count) return showNoPages(S.build);
   if (box.querySelector(".placeholder")) box.replaceChildren();
@@ -409,11 +416,13 @@ async function loadPages(version, count) {
     let img = imgs[i];
     if (!img) { img = el("img.page", { alt: "Page " + (i + 1) }); box.append(img); }
     img.onload = () => { applyZoom(img); updatePageInfo(); };
-    if (u) img.src = u;
+    if (u && img.src !== u) img.src = u;
   });
   imgs.slice(count).forEach((img) => img.remove());
-  S.pageUrls.forEach((u) => u && URL.revokeObjectURL(u));
+  const kept = new Set(urls);
+  S.pageUrls.forEach((u) => u && !kept.has(u) && URL.revokeObjectURL(u));
   S.pageUrls = urls;
+  S.pageHashes = urls.map((u, i) => (u ? hashes[i] : null));
   updatePageInfo();
 }
 

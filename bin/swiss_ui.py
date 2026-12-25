@@ -15,6 +15,7 @@ token that is embedded in the page.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import http.server
 import json
 import os
@@ -552,6 +553,12 @@ class Session:
                 out, ok = "error: build timed out", False
             pages = sorted(n for n in os.listdir(out_dir) if n.endswith(".svg"))
             if ok:
+                # what each page holds: the page loads only the pages that changed
+                hashes = []
+                for n in pages:
+                    with open(os.path.join(out_dir, n), "rb") as f:
+                        hashes.append(hashlib.sha1(f.read()).hexdigest()[:16])
+            if ok:
                 # keep the last good pages; drop older builds
                 for d in os.listdir(self.preview_root):
                     if d != str(self.version) and d != str(self.build.get("pages_version")):
@@ -563,6 +570,7 @@ class Session:
                 "version": self.version,
                 "pages": len(pages) if ok else self.build.get("pages", 0),
                 "pages_version": self.version if ok else self.build.get("pages_version"),
+                "hashes": hashes if ok else self.build.get("hashes", []),
             }
             return self.build
 

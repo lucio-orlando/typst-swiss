@@ -11,6 +11,9 @@ look are marked **Look**.
 
 - swiss ui: the preview pages and the PDF build at the same time; a save of
   a 300-page thesis takes 3 seconds instead of 4.5.
+- swiss ui: after an edit the preview loads only the pages that changed (one
+  page instead of 300 for a word in a long thesis); the others keep their
+  picture.
 - swiss ui: the note "swiss upgrade moves it to the newest release" shows
   only when a newer release is installed, and names it; a document on the
   newest release got it too, because it was compared with the development

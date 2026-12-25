@@ -325,6 +325,15 @@ class ApiTest(unittest.TestCase):
         self.call("/api/grid", {"on": False})
         self.assertEqual(len(page()), len(plain))
 
+    def test_each_page_carries_a_fingerprint_of_its_content(self):
+        first = self.session.compile(force=True)
+        self.assertEqual(len(first["hashes"]), first["pages"])
+        again = self.session.compile(force=True)
+        self.assertNotEqual(again["version"], first["version"])
+        self.assertEqual(again["hashes"], first["hashes"])  # nothing to fetch again
+        self.assertNotEqual(self.call("/api/grid", {"on": True})[1]["hashes"], first["hashes"])
+        self.assertEqual(self.call("/api/grid", {"on": False})[1]["hashes"], first["hashes"])
+
     def test_a_pdf_that_links_elsewhere_is_not_written_through(self):
         target = os.path.join(self.tmp, "elsewhere.pdf")
         with open(target, "wb") as f:
