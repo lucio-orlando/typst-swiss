@@ -55,6 +55,14 @@ look are marked **Look**.
   columns, black for the level, grey for the rest; `"text"` (the default)
   leaves it out. `one-page: true` stops the build when the CV takes more
   than one page.
+- `worksheet`: `variant: "A"` or `"B"` (or `--input variant=B`) makes
+  two versions of one exam: B has the exercises and the options of each
+  `choice` in another order, the same on every build, renumbered, with
+  the points table and the ticked answers of the solution sheet to match.
+  `per-variant(A: .., B: ..)` gives content that differs, in an exercise
+  and in its solution. The variant stands in the head and the footer.
+  `choice(shuffle: false)` keeps an order. Labels in English, German,
+  French and Italian.
 - **Look** (report, thesis): with `hang: 0` (no margin column) figures
   and tables lost their caption; it now stands under the figure and above
   the table, on one line with its number.

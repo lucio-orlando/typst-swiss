@@ -14,6 +14,33 @@
 #let _style = state("swiss-worksheet", (numbering: "1", answers: "lines"))
 #let _exercise = counter("swiss-exercise")
 #let _label-span = 2
+#let _variant = state("swiss-variant", none)
+#let _choice = counter("swiss-choice")
+
+// ---- Variants ---------------------------------------------------------------
+
+// A fixed order of n items for a variant, the same on every build:
+// "A" keeps the order as written, "B" shuffles it (Fisher–Yates with a
+// linear congruential generator, seeded by the variant and `seed`).
+#let _order(n, variant, seed: 0) = {
+  let order = range(n)
+  if variant != "B" or n < 2 { return order }
+  let x = 2027 + seed * 7919
+  for i in range(n - 1, 0, step: -1) {
+    x = calc.rem(x * 1103515245 + 12345, 2147483648)
+    let j = calc.rem(calc.quo(x, 65536), i + 1)
+    let a = order.at(i)
+    order.at(i) = order.at(j)
+    order.at(j) = a
+  }
+  // never the written order: B must differ from A
+  if order == range(n) { order = range(1, n) + (0,) }
+  order
+}
+
+/// Content that differs per variant, e.g. other numbers in an exercise and
+/// its solution:  `#per-variant(A: [12], B: [16])`. Without a variant, A.
+#let per-variant(A: none, B: none) = context if _variant.get() == "B" { B } else { A }
 
 // ---- Answer space -----------------------------------------------------------
 
@@ -87,10 +114,15 @@
 
 /// Multiple choice. `correct` is the index (or array of indices) of the
 /// right answers, starting at 0; they are ticked with solutions.
-#let choice(correct: (), columns: 1, ..options) = context {
+/// In variant B the options are shuffled (and the right ones still ticked);
+/// `shuffle: false` keeps their order, e.g. for "all of the above".
+#let choice(correct: (), columns: 1, shuffle: true, ..options) = context {
   let t = theme.get()
+  _choice.step()
   let right = if type(correct) == int { (correct,) } else { correct }
   let show-it = _solutions.get()
+  let order = if shuffle { _order(options.pos().len(), _variant.get(), seed: _choice.get().first() + 1) }
+    else { range(options.pos().len()) }
   let check(on) = box(
     // cap height, as the checklist and the marker: the box ends level with the letters
     width: t.size.body * t.cap, height: t.size.body * t.cap, baseline: 0pt,
@@ -101,7 +133,8 @@
     columns: (1fr,) * columns,
     row-gutter: u(t, 1),
     column-gutter: t.gutter,
-    ..options.pos().enumerate().map(((i, o)) => {
+    ..order.map(i => {
+      let o = options.pos().at(i)
       let on = show-it and i in right
       grid(columns: (auto, 1fr), column-gutter: 0.6em, check(on), if on { text(fill: t.accent, o) } else { o })
     }),
@@ -112,7 +145,7 @@
 
 /// A numbered exercise; the number sits in the label column.
 ///   #exercise(points: 4, title: [Grid])[Text of the exercise …]
-#let exercise(points: none, title: none, body) = context {
+#let exercise(points: none, title: none, body) = [#context {
   let t = theme.get()
   _exercise.step()
   let n = numbering(_style.get().numbering, _exercise.get().first() + 1)
@@ -130,6 +163,27 @@
       }),
     )
   })
+}<swiss-exercise-item>]
+
+// The body with its exercises in the order of the variant. Only the
+// exercises move: text between them moves with the exercise before it,
+// text before the first one stays first.
+#let _reorder(body, variant) = {
+  if variant != "B" { return body }
+  let is-ex(c) = c.at("label", default: none) == <swiss-exercise-item>
+  let lead = ()
+  let units = ()
+  for c in if body.has("children") { body.children } else { (body,) } {
+    if is-ex(c) { units.push((c,)) }
+    else if units.len() == 0 { lead.push(c) }
+    else { units.last().push(c) }
+  }
+  (lead + _order(units.len(), variant).map(k => units.at(k)).flatten()).join()
+  // Exercises inside other content (a block, a set rule's scope) cannot
+  // move: say so rather than hand out B in the order of A.
+  context if units.len() < 2 and query(<swiss-exercise>).len() > 1 {
+    panic("worksheet: variant B can only reorder exercises that stand at the top level of the document, not inside a block or after a set rule; move the set rules into the tokens, or above the #show line")
+  }
 }
 
 /// Table with the points per exercise, the total and empty score cells.
@@ -187,6 +241,11 @@
 /// - solutions: auto (from `--input solutions=true`) | true | false
 /// - numbering: "1" (default) | "A" | "a" | "I"; exercise numbers, any numbering pattern works
 /// - answer-style: "lines" (default) | "squares" for the space solutions leave
+/// - variant: auto (default; from `--input variant=A` or `B`, else none) |
+///   none | "A" | "B". Two versions of one exam: A keeps the order as
+///   written, B has the exercises and the options of each choice in another
+///   order, the same on every build; per-variant(A:, B:) for content that
+///   differs. The variant stands in the head.
 /// - header: none (default) | (left:, middle:, right:, first:) slots |
 ///   content; from the second page unless first: true
 /// - footer: auto (title, page number) | none | slots | content
@@ -208,6 +267,7 @@
   solutions: auto,
   numbering: "1",
   answer-style: "lines",
+  variant: auto,
   header: none,
   footer: auto,
   logo: none,
@@ -229,10 +289,19 @@
   check-flags("worksheet", (points-table: points-table, grade: grade))
   one-of("worksheet", "solutions", solutions, (auto, true, false))
   _style.update((numbering: numbering, answers: answer-style))
+  one-of("worksheet", "variant", variant, (auto, none, "A", "B"))
+  let variant = if variant == auto {
+    let given = sys.inputs.at("variant", default: none)
+    if given != none and given not in ("A", "B") {
+      panic("worksheet: --input variant must be A or B, got " + repr(given))
+    }
+    given
+  } else { variant }
+  _variant.update(variant)
   set page(
     header: page-band(t, kind: "header", spans: (left: 6, right: 2), slots(header, (:), who: "worksheet", kind: "header")),
     footer: page-band(t, hide-single: true, spans: (left: 6, right: 2), slots(footer, (
-      left: [#md(title)#if show-solutions [ · #text(fill: t.accent, str-for(t, "solution"))]],
+      left: [#md(title)#if variant != none [ · #str-for(t, "variant") #variant]#if show-solutions [ · #text(fill: t.accent, str-for(t, "solution"))]],
       right: number(t),
     ), who: "worksheet", keep: "right")),
   )
@@ -244,7 +313,9 @@
       (subject, course).filter(x => x != none).map(md).join([ · ])
     })),
     (4, align(end, text(fill: t.gray, {
-      (if date != none { format-date(t, date) }, md(duration)).filter(x => x != none).join([ · ])
+      (if date != none { format-date(t, date) }, md(duration),
+        if variant != none { text(weight: "bold", fill: t.ink, [#str-for(t, "variant") #variant]) },
+      ).filter(x => x != none).join([ · ])
     }))),
   )
   // the accent rule that opens every document
@@ -271,5 +342,5 @@
   }
   hrule-with(t, strength: "heavy", above: u(t, 2), below: u(t, 1))
 
-  body
+  _reorder(body, variant)
 }

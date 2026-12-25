@@ -142,7 +142,7 @@ const LABELS = {
   head: "Title block", meta: "Facts", lead: "Lead text", band: "Coloured head",
   landscape: "Landscape", hang: "Margin column width", draft: "Draft mode",
   bibliography: "Bibliography file", agenda: "Agenda", progress: "Progress bar", aspect: "Format",
-  anonymous: "Anonymous", "skills-style": "Skill levels", "one-page": "One page only",
+  variant: "Exam variant", anonymous: "Anonymous", "skills-style": "Skill levels", "one-page": "One page only",
   number: "Invoice number", due: "Payable by", "qr-bill": "QR-bill (code)", "vat-rate": "VAT rate (%)", prices: "Prices", discount: "Discount", rounding: "Round the total to",
   signer: "Signed by", signature: "Signature image", references: "Reference line", language: "Language",
 };
@@ -155,7 +155,7 @@ const LAYOUT = new Set(["paper", "landscape", "columns", "aspect", "sidebar", "s
   "two-sided", "sidebar-side", "window", "figure-placement", "head", "chapter-pagebreak", "column-break",
   "declaration-position", "one-page", "footnotes", "title-page", "header", "footer", "return-address"]);
 const STRUCTURE = new Set(["toc", "toc-depth", "figures-list", "tables-list", "numbering", "bibliography", "citation-style",
-  "appendix", "abbreviations", "declaration", "agenda", "points-table", "grade", "solutions", "draft", "fields",
+  "appendix", "abbreviations", "declaration", "agenda", "points-table", "grade", "solutions", "variant", "draft", "fields",
   "todos-list", "theorem-counter", "actions-list"]);
 const ADVANCED = new Set(["data", "tokens", "window-geometry"]);
 function groupOf(name) {

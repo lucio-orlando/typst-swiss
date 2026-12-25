@@ -37,4 +37,4 @@
 #import "src/study.typ": theorem, definition, lemma, example, proof
 #import "src/templates/article.typ": article
 #import "src/templates/minutes.typ": minutes, decision, action
-#import "src/templates/worksheet.typ": worksheet, exercise, solution, blank, choice, lines, squares, points-overview
+#import "src/templates/worksheet.typ": worksheet, exercise, solution, blank, choice, lines, squares, points-overview, per-variant

@@ -54,8 +54,48 @@ fields, and answer space. The same source gives the solution sheet:
 | `solutions` | `auto` | `auto` reads `--input solutions=true` |
 | `numbering` | `"1"` | exercise numbers: `"1"`, `"A"`, `"a"`, `"I"`, … |
 | `answer-style` | `"lines"` | space left by `solution`: `"lines"` or `"squares"` (maths) |
+| `variant` | `auto` | `"A"` or `"B"`: [two versions of one exam](#two-variants); `auto` reads `--input variant=B`, without it `none` |
 | `header` | `none` | [slots](../header-footer.md) from page 2, e.g. `(left: logo, right: [School])` |
 | `footer` | `auto` | title and page number; `none`, or [slots](../header-footer.md) |
 | `logo` | `none` | for `logo` in a header or footer |
 | `equation-numbering` | `"all"` | which equations get a number: `"all"`, `"labelled"` (only those with a label, counted 1, 2, 3) or `none` |
 | `tokens`, `accent` | | colour, sizes, margins: [Colour, type and spacing](../look.md) |
+
+## Two variants
+
+For an exam where neighbours should not copy, one file gives two
+versions:
+
+```sh
+swiss build main.typ exam-a.pdf --input variant=A
+swiss build main.typ exam-b.pdf --input variant=B
+swiss build main.typ exam-b-solutions.pdf --input variant=B --input solutions=true
+```
+
+Variant A keeps the exercises in the order you wrote them. Variant B has
+them in another order, numbered 1, 2, 3 again, with the points table to
+match, and the options of every `choice` in another order too, the right
+ones still ticked on the solution sheet. The order is fixed: every build
+of B is the same, so the solutions of B always fit the exam B. The
+variant stands in the head and in the footer.
+
+Numbers or words that differ per variant, in the exercise and in its
+solution:
+
+```typst
+#exercise(points: 2)[
+  A line is #per-variant(A: [3], B: [5]) units high. How many millimetres?
+  #solution[#per-variant(A: [12 mm], B: [20 mm])]
+]
+```
+
+| Function | What it does |
+|---|---|
+| `per-variant(A: .., B: ..)` | content per variant; without a variant, A |
+| `choice(.., shuffle: false)` | keeps the options of this choice in their order in B too, e.g. for "all of the above" |
+
+Only exercises at the top level of the document move; text between two
+exercises moves with the one before it. A `#set` rule after the `#show`
+line puts the rest of the document in its scope, where the exercises
+cannot move: B then stops with a message. Set the look in the tokens, or
+above the `#show` line.

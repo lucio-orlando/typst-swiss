@@ -340,6 +340,8 @@ bad "article author name"    'article.with(title: "T", authors: ((affiliation: "
 bad "article author field"   'article.with(title: "T", authors: ((name: "A", role: "X"),))'
 bad "article numbering"      'article.with(title: "T", numbering: 1)'
 bad "article footnotes"      'article.with(title: "T", footnotes: "end")'
+bad "worksheet variant"      'worksheet.with(title: "T", variant: "C")'
+bad "worksheet variant nested" 'worksheet.with(title: "T", variant: "B"); #block[#exercise[a] #exercise[b]]'; expect_out "says why" "top level"
 bad "invoice currency"       'invoice.with(sender: (name: "S"), items: ((description: "a", price: 1),), currency: "USD")'
 bad "invoice prices"         'invoice.with(sender: (name: "S"), items: ((description: "a", price: 1),), prices: "brutto")'
 bad "invoice rounding"       'invoice.with(sender: (name: "S"), items: ((description: "a", price: 1),), rounding: 0.1)'
