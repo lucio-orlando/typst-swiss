@@ -490,8 +490,11 @@ class Site:
             hid = page.anchor_id(plain(head[2]))
             link = lambda h, i: self.link(page, h, i)
             body_html = self.blocks_html(page, body)
-            parts.append('<section aria-labelledby="%s"><h2 id="%s">%s</h2><div class="body">%s</div></section>'
-                         % (hid, hid, inline(head[2], link), body_html))
+            # The anchor is the section, not its heading: the heading sticks
+            # (it travels down beside the text), so a jump to it from further
+            # down would end at the bottom of the section.
+            parts.append('<section id="%s" aria-labelledby="%s-title"><h2 id="%s-title">%s</h2><div class="body">%s</div></section>'
+                         % (hid, hid, hid, inline(head[2], link), body_html))
             # Each subsection is found on its own (the questions of the how-to).
             pieces = re.split(r'<h3 id="([^"]+)">(.*?)</h3>', body_html)
             page.sections.append((plain(head[2]), hid, strip_tags(pieces[0]) if len(pieces) > 1 else strip_tags(body_html)))

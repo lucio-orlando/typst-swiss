@@ -53,10 +53,19 @@ class SiteTest(unittest.TestCase):
                 for href in re.findall(r'(?:href|src)="([^"]+)"', fh.read()):
                     self.assertFalse(href.startswith("/"), "%s: %s" % (f, href))
 
+    def test_a_jump_lands_at_the_start_of_a_section(self):
+        # the section carries the anchor: its heading is sticky and would be
+        # found at the bottom of the section when coming from further down
+        for f in glob.glob(os.path.join(self.out, "**", "*.html"), recursive=True):
+            text = self.read(os.path.relpath(f, self.out))
+            self.assertNotRegex(text, r"<h2 id=\"(?![^\"]*-title\")", f)
+            ids = re.findall(r'\sid="([^"]+)"', text)
+            self.assertEqual(sorted(set(i for i in ids if ids.count(i) > 1)), [], f)
+
     def test_every_setting_has_an_anchor_and_a_search_entry(self):
         cv = self.read("docs/templates/cv.html")
         self.assertIn('id="setting-photo"', cv)
-        self.assertIn('<h2 id="settings">', cv)
+        self.assertIn('<section id="settings" aria-labelledby="settings-title"><h2 id="settings-title">', cv)
         index = self.read("assets/search-index.js")
         self.assertIn('"u": "docs/templates/cv.html#setting-photo"', index)
         self.assertIn('"u": "docs/templates/letter.html#setting-window"', index)

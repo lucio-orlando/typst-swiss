@@ -9,6 +9,8 @@ look are marked **Look**.
 
 ## Unreleased
 
+- Documentation site: a link to a section further up lands at the start of
+  the section; it ended at its bottom, where the sticky heading stood.
 - swiss ui and swiss edit: a document on an older release gets the
   settings and blocks of that release, read from its installed copy; a
   note in swiss ui says so and points to `swiss upgrade`. Before, a 0.3.0
