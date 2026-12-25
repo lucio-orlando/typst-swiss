@@ -1,11 +1,14 @@
 name: pages
 
 # Builds the documentation site from README.md, CHANGELOG.md and docs/ with
-# site/build.py and publishes it on GitHub Pages. In the repository settings,
-# Pages must be set to "GitHub Actions" once.
+# site/build.py --all, every release with a version switch, and publishes it
+# on GitHub Pages. In the repository settings, Pages must be set to "GitHub
+# Actions" once. A release tag rebuilds it too: the newest release is the
+# start of the site (path filters do not apply to tags).
 on:
   push:
     branches: [main]
+    tags: ["v*"]
     paths: ["README.md", "CHANGELOG.md", "docs/**", "site/**", "fonts/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
@@ -31,12 +34,13 @@ jobs:
           git init -q --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}.git"
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
-          git -c http.extraheader="$auth" fetch -q --depth 1 origin "${{ github.sha }}"
-          git checkout -q FETCH_HEAD
+          # The commit, and every release tag: each version of the docs.
+          git -c http.extraheader="$auth" fetch -q --depth 1 origin "${{ github.sha }}" "+refs/tags/v*:refs/tags/v*"
+          git checkout -q "${{ github.sha }}"
           git log --oneline -1
 
       - name: Build the site
-        run: python3 site/build.py --out _site
+        run: python3 site/build.py --all --out _site
 
       - uses: actions/upload-pages-artifact@v4
         with:

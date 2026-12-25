@@ -9,6 +9,14 @@ lists, tables, block quotes, fenced code, links and images).
     python3 site/build.py                  build into _site/
     python3 site/build.py --serve [port]   build, then serve on 127.0.0.1
     python3 site/build.py --out <dir>      build somewhere else
+    python3 site/build.py --all            every release, with a version switch
+
+With --all the newest release (the highest tag vX.Y.Z) is the start of the
+site, every older release sits in a folder of its own (0.7.0/, ...), and
+the working tree in dev/ while its docs differ from the newest release.
+Each version is built from its own Markdown with this script, so all of
+them have the same switch; a page the other version does not have links
+to its start page.
 
 Links between the Markdown files become links between the pages; links to
 other files of the repo point to GitHub. Broken links and anchors stop the
@@ -21,7 +29,9 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -307,13 +317,23 @@ class Page:
 
 
 class Site:
-    def __init__(self, out):
-        self.out = out
+    """One version of the site. src: the folder with its Markdown (the repo,
+    or a release unpacked from git); ref: the branch or tag that links to
+    other files of the repo point to; strict: stop on a missing anchor or
+    suggestion (the working tree), else leave it out (a release, which
+    was checked when it was made); versions: the version switch, a list of
+    dicts (label, dir, pages, note), and here: the label of this one."""
+
+    def __init__(self, out, src=REPO, ref="main", strict=True, versions=None, here=None):
+        self.out, self.src, self.ref, self.strict = out, src, ref, strict
+        self.versions, self.here = versions or [], here
         self.assets = set()
         self.pages = {}
         for group, items in NAV:
-            for src, label in items:
-                self.pages[src] = Page(src, label, group)
+            for page_src, label in items:
+                if os.path.exists(os.path.join(src, page_src)):
+                    self.pages[page_src] = Page(page_src, label, group)
+        self.order = [p for p in PAGES if p in self.pages]
 
     def link(self, page, href, image):
         href = href.replace('"', "&quot;")  # the text is escaped already, but not quotes
@@ -333,14 +353,14 @@ class Site:
             out = self.pages[target].out
             page.links.append((href, out, frag))
             return rel(out, page.out) + ("#" + frag if frag else "")
-        full = os.path.join(REPO, target)
+        full = os.path.join(self.src, target)
         if not os.path.exists(full):
             raise SystemExit("%s: link to a missing file: %s" % (page.src, href))
         if image or IMAGE.search(target):
             self.assets.add(target)
             return rel(target, page.out)
         kind = "tree" if os.path.isdir(full) else "blob"
-        return "%s/%s/main/%s%s" % (GITHUB, kind, target, "#" + frag if frag else "")
+        return "%s/%s/%s/%s%s" % (GITHUB, kind, self.ref, target, "#" + frag if frag else "")
 
     def blocks_html(self, page, blocks):
         out = []
@@ -413,7 +433,7 @@ class Site:
     # A page: title, an introduction, then one section per second-level
     # heading, its label hanging in the left columns.
     def render(self, page):
-        with open(os.path.join(REPO, page.src), encoding="utf-8") as f:
+        with open(os.path.join(self.src, page.src), encoding="utf-8") as f:
             lines = f.read().split("\n")
         # Search words for the section they stand in ("" before the first ##).
         kept, under, fenced = [], "", False
@@ -546,6 +566,8 @@ class Site:
         for group, items in NAV:
             lis = []
             for src, label in items:
+                if src not in self.pages:
+                    continue
                 p = self.pages[src]
                 cur = ' aria-current="page"' if p is page else ""
                 # The page you are on unfolds its sections; site.js marks the
@@ -561,19 +583,48 @@ class Site:
         return "\n".join(out)
 
     def footer_html(self, page):
-        i = PAGES.index(page.src)
+        order = self.order
+        i = order.index(page.src)
         cells = []
         if i > 0:
-            p = self.pages[PAGES[i - 1]]
+            p = self.pages[order[i - 1]]
             cells.append('<a class="prev" href="%s"><span>Previous</span>%s</a>' % (rel(p.out, page.out), html.escape(p.title)))
         else:
             cells.append("<span></span>")
-        if i + 1 < len(PAGES):
-            p = self.pages[PAGES[i + 1]]
+        if i + 1 < len(order):
+            p = self.pages[order[i + 1]]
             cells.append('<a class="next" href="%s"><span>Next</span>%s</a>' % (rel(p.out, page.out), html.escape(p.title)))
-        edit = '%s/blob/main/%s' % (GITHUB, page.src)
-        return ('<footer class="pager">%s</footer><p class="edit"><a href="%s">Edit this page on GitHub</a>'
-                ' · typst-swiss, MIT licence</p>' % ("".join(cells), edit))
+        edit = '%s/blob/%s/%s' % (GITHUB, self.ref, page.src)
+        what = "Edit this page on GitHub" if self.ref == "main" else "This page on GitHub"
+        return ('<footer class="pager">%s</footer><p class="edit"><a href="%s">%s</a>'
+                ' · typst-swiss, MIT licence</p>' % ("".join(cells), edit, what))
+
+    def version_href(self, page, version):
+        """The same page in another version, else that version's start."""
+        mine = next(v for v in self.versions if v["label"] == self.here)
+        up = "../" * page.out.count("/") + ("../" if mine["dir"] else "")
+        target = page.out if page.out in version["pages"] else "index.html"
+        return up + version["dir"] + target
+
+    def versions_html(self, page):
+        """The version switch beside the name, and its note above the page."""
+        if not self.versions:
+            return "", ""
+        items = []
+        for v in self.versions:
+            cur = ' aria-current="true"' if v["label"] == self.here else ""
+            hint = '<small>%s</small>' % html.escape(v["hint"]) if v.get("hint") else ""
+            items.append('<li><a href="%s"%s>%s%s</a></li>' % (
+                self.version_href(page, v), cur, html.escape(v["label"]), hint))
+        switch = ('<details class="versions"><summary aria-label="Version %s, choose another">%s</summary>'
+                  '<ul>%s</ul></details>' % (html.escape(self.here), html.escape(self.here), "".join(items)))
+        mine = next(v for v in self.versions if v["label"] == self.here)
+        note = ""
+        if mine.get("note"):
+            newest = self.versions[0]
+            note = '<p class="version-note">%s <a href="%s">The newest release is %s.</a></p>' % (
+                html.escape(mine["note"]), self.version_href(page, newest), html.escape(newest["label"]))
+        return switch, note
 
     def build(self):
         clear_out(self.out)
@@ -581,13 +632,13 @@ class Site:
         with open(os.path.join(self.out, MARK), "w") as f:
             f.write("built by site/build.py; the next build deletes this folder\n")
         bodies = {}
-        for src in PAGES:
+        for src in self.order:
             bodies[src] = self.render(self.pages[src])
         self.check_links()
         with open(os.path.join(HERE, "page.html"), encoding="utf-8") as f:
             shell = f.read()
         grid = "".join("<div></div>" for _ in range(12))
-        for src in PAGES:
+        for src in self.order:
             page = self.pages[src]
             root = "../" * page.out.count("/")
             title = page.title if src == "README.md" else "%s · typst-swiss" % page.title
@@ -595,12 +646,16 @@ class Site:
             body_class = "home" if src == "README.md" else ("template" if src.startswith("docs/templates/") else "doc")
             if src == "docs/features.md":
                 body_class += " features"
+            switch, note = self.versions_html(page)
+            # Only the newest release is for search engines.
+            head = '<meta name="robots" content="noindex">' if note else ""
             values = {
+                "head": head, "versions": switch,
                 "title": html.escape(title),
                 "description": html.escape(desc.strip(), quote=True),
                 "root": root, "class": body_class, "github": GITHUB,
                 "nav": self.nav_html(page), "grid": grid,
-                "content": bodies[src] + "\n" + self.footer_html(page),
+                "content": note + bodies[src] + "\n" + self.footer_html(page),
             }
             # one pass: a {{word}} in the page text is never filled in again
             doc = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], shell)
@@ -611,13 +666,13 @@ class Site:
         for a in sorted(self.assets):
             dest = os.path.join(self.out, a)
             os.makedirs(os.path.dirname(dest), exist_ok=True)
-            shutil.copyfile(os.path.join(REPO, a), dest)
+            shutil.copyfile(os.path.join(self.src, a), dest)
         for f in ("style.css", "site.js"):
             shutil.copyfile(os.path.join(HERE, f), os.path.join(self.out, "assets", f))
         for f in ("Inter-Regular.ttf", "Inter-Bold.ttf"):
             shutil.copyfile(os.path.join(REPO, "fonts", f), os.path.join(self.out, "assets", f))
         index = []
-        for src in PAGES:
+        for src in self.order:
             page = self.pages[src]
             for heading, hid, text in page.sections:
                 entry = {"p": page.title, "h": heading, "u": page.out + ("#" + hid if hid else ""),
@@ -633,14 +688,16 @@ class Site:
             f.write("window.SEARCH_SUGGEST = %s;\n" % json.dumps(self.suggestions(), ensure_ascii=False))
         # GitHub Pages: serve the files as they are.
         open(os.path.join(self.out, ".nojekyll"), "w").close()
-        return len(PAGES), len(self.assets)
+        return len(self.order), len(self.assets)
 
     def suggestions(self):
         out = []
         for label, target in SUGGEST:
             src, _, anchor = target.partition("#")
-            p = self.pages[src]
-            if anchor and anchor not in p.ids:
+            p = self.pages.get(src)
+            if p is None or (anchor and anchor not in p.ids):
+                if not self.strict:
+                    continue  # a release that did not have it yet
                 raise SystemExit("site/build.py: SUGGEST links to a missing section: " + target)
             out.append({"h": label, "u": p.out + ("#" + anchor if anchor else "")})
         return out
@@ -654,8 +711,10 @@ class Site:
             for href, out, frag in p.links:
                 if frag and frag not in ids[out]:
                     bad.append("%s: no anchor for %s" % (p.src, href))
-        if bad:
+        if bad and self.strict:
             raise SystemExit("\n".join(bad))
+        for b in bad:
+            print("warning: %s" % b, file=sys.stderr)
 
 
 MARK = ".swiss-site"
@@ -687,18 +746,85 @@ def strip_tags(h):
     return html.unescape(re.sub(r"<[^>]+>", " ", h))
 
 
+# ---- Every release -----------------------------------------------------------
+
+DOC_PATHS = ["README.md", "CHANGELOG.md", "docs"]
+
+
+def git(*args, **kw):
+    return subprocess.run(["git", "-C", REPO] + list(args), capture_output=True, text=True, **kw)
+
+
+def releases():
+    """The release tags, newest first: (tag, version)."""
+    out = git("tag", "--list", "v*", "--sort=-v:refname").stdout.split()
+    return [(t, t[1:]) for t in out if re.fullmatch(r"v\d+\.\d+\.\d+", t)]
+
+
+def unpack(tag, dest):
+    """The files of a release, as they were tagged (git archive | tar)."""
+    os.makedirs(dest)
+    archive = subprocess.Popen(["git", "-C", REPO, "archive", "--format=tar", tag], stdout=subprocess.PIPE)
+    subprocess.run(["tar", "-x", "-C", dest], stdin=archive.stdout, check=True)
+    archive.stdout.close()
+    if archive.wait() != 0:
+        raise SystemExit("git archive %s failed" % tag)
+
+
+def page_outs(src):
+    """The pages a version has: what the version switch can link to."""
+    return {out_path(p) for p in PAGES if os.path.exists(os.path.join(src, p))}
+
+
+def build_all(out):
+    """The newest release at the start of the site, every older one in its
+    own folder, the working tree in dev/ while its docs differ."""
+    tags = releases()
+    if not tags:
+        # No tags (a shallow clone): the working tree alone, without a switch.
+        return [("working tree", out) + Site(out).build()]
+    newest_tag, newest = tags[0]
+    changed = git("diff", "--quiet", newest_tag, "--", *DOC_PATHS).returncode != 0
+    with tempfile.TemporaryDirectory() as tmp:
+        builds = [(newest, "", newest_tag, os.path.join(tmp, newest_tag), "newest", None)]
+        if changed:
+            builds.append(("dev", "dev/", "main", REPO, "not released yet",
+                           "This is the development version: some of it is not released yet."))
+        for tag, version in tags[1:]:
+            builds.append((version, version + "/", tag, os.path.join(tmp, tag), None,
+                           "This is the documentation of %s, an older release." % version))
+        for label, _, tag, src, _, _ in builds:
+            if src != REPO:
+                unpack(tag, src)
+        versions = [{"label": label, "dir": d, "pages": page_outs(src), "hint": hint, "note": note}
+                    for label, d, _, src, hint, note in builds]
+        done = []
+        # The start first: building it clears the folder the others go into.
+        for label, d, tag, src, _, _ in builds:
+            dest = os.path.join(out, d) if d else out
+            site = Site(dest, src=src, ref=tag, strict=src == REPO, versions=versions, here=label)
+            done.append((label, dest) + site.build())
+        return done
+
+
 def main(argv):
     ap = argparse.ArgumentParser(prog="python3 site/build.py",
                                  description="Build the documentation site from the Markdown files.")
     ap.add_argument("--out", default=os.path.join(REPO, "_site"), help="folder to build into (default: _site)")
+    ap.add_argument("--all", action="store_true",
+                    help="every release, the newest at the start, with a version switch")
     ap.add_argument("--serve", nargs="?", const=8000, type=int, metavar="PORT",
                     help="then serve it on 127.0.0.1 (default port 8000)")
     args = ap.parse_args(argv)
     if args.serve is not None and not 0 < args.serve < 65536:
         ap.error("--serve: the port is a number from 1 to 65535")
     out = os.path.abspath(args.out)
-    pages, assets = Site(out).build()
-    print("built %d pages and %d images into %s" % (pages, assets, os.path.relpath(out)))
+    if args.all:
+        for label, dest, pages, assets in build_all(out):
+            print("%s: %d pages and %d images in %s" % (label, pages, assets, os.path.relpath(dest)))
+    else:
+        pages, assets = Site(out).build()
+        print("built %d pages and %d images into %s" % (pages, assets, os.path.relpath(out)))
     if args.serve is not None:
         import functools
         import http.server

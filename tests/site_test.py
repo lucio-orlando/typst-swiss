@@ -120,3 +120,70 @@ class PartsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def has_releases():
+    p = subprocess.run(["git", "-C", REPO, "tag", "--list", "v*"], capture_output=True, text=True)
+    return p.returncode == 0 and bool(p.stdout.split())
+
+
+@unittest.skipUnless(has_releases(), "no release tags (a shallow clone)")
+class VersionsTest(unittest.TestCase):
+    """--all: the newest release at the start, older ones in folders, one
+    switch on every page that leads to the same page in another version."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = tempfile.mkdtemp()
+        cls.build = subprocess.run([sys.executable, os.path.join(REPO, "site", "build.py"), "--all", "--out", cls.out],
+                                   capture_output=True, text=True)
+        tags = subprocess.run(["git", "-C", REPO, "tag", "--list", "v*", "--sort=-v:refname"],
+                              capture_output=True, text=True).stdout.split()
+        cls.newest, cls.older = tags[0][1:], [t[1:] for t in tags[1:]]
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.out)
+
+    def read(self, rel):
+        with open(os.path.join(self.out, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def test_every_release_has_its_folder(self):
+        self.assertEqual(self.build.returncode, 0, self.build.stdout + self.build.stderr)
+        self.assertTrue(os.path.exists(os.path.join(self.out, "index.html")))
+        for v in self.older:
+            self.assertTrue(os.path.exists(os.path.join(self.out, v, "index.html")), v)
+        self.assertFalse(os.path.exists(os.path.join(self.out, self.newest)))
+
+    def test_every_relative_link_resolves(self):
+        bad = []
+        for f in glob.glob(os.path.join(self.out, "**", "*.html"), recursive=True):
+            with open(f, encoding="utf-8") as fh:
+                for href in re.findall(r'(?:href|src)="([^"#]+)', fh.read()):
+                    if re.match(r"^(https?:|mailto:|data:)", href):
+                        continue
+                    if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(f), href))):
+                        bad.append("%s: %s" % (os.path.relpath(f, self.out), href))
+        self.assertEqual(bad[:10], [])
+
+    def test_the_switch_leads_to_the_same_page(self):
+        old = self.older[-1]
+        page = self.read(old + "/docs/install.html")
+        self.assertIn('<details class="versions">', page)
+        self.assertIn('href="../../docs/install.html"', page)            # the newest
+        self.assertIn('href="../../%s/docs/install.html" aria-current' % old, page)
+        self.assertIn('class="version-note"', page)
+        self.assertIn('name="robots" content="noindex"', page)
+        start = self.read("docs/install.html")
+        self.assertNotIn('class="version-note"', start)
+        self.assertNotIn("noindex", start)
+
+    def test_a_page_an_old_release_lacks_leads_to_its_start(self):
+        old = self.older[-1]
+        newer = [p for p in glob.glob(os.path.join(self.out, "docs", "**", "*.html"), recursive=True)
+                 if not os.path.exists(os.path.join(self.out, old, os.path.relpath(p, self.out)))]
+        self.assertTrue(newer, "the oldest release has every page")
+        rel = os.path.relpath(newer[0], self.out)
+        up = "../" * rel.count("/")
+        self.assertIn('href="%s%s/index.html"' % (up, old), self.read(rel))

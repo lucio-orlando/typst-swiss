@@ -87,6 +87,11 @@ stays on one page; a worksheet can be an exam in two variants.
   the table, on one line with its number.
 - swiss ui: the `agenda` setting is called "Agenda" (it was "Agenda
   slide"), as it is a setting of the minutes too.
+- Documentation site: a version switch beside the name. The site opens on
+  the newest release; every older release keeps its docs in a folder of
+  its own (`0.7.0/`), and changes on `main` wait in `dev/` until they are
+  released. The switch leads to the same page in the other version.
+  `python3 site/build.py --all` builds it as GitHub Pages shows it.
 
 ## 0.7.0 — 2026-12-24
 

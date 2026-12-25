@@ -16,6 +16,26 @@
     setGrid(!document.documentElement.classList.contains("show-grid"));
   });
 
+  // ---- Version switch: closes on Escape and outside; keeps the section ----
+  var versions = document.querySelector(".versions");
+  if (versions) {
+    document.addEventListener("click", function (e) {
+      if (versions.open && !versions.contains(e.target)) versions.open = false;
+    });
+    versions.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { versions.open = false; versions.querySelector("summary").focus(); }
+    });
+    var page = location.pathname.split("/").pop() || "index.html";
+    versions.querySelectorAll("li a").forEach(function (a) {
+      a.addEventListener("click", function () {
+        // the same page in the other version: stay at the same section
+        if (location.hash && a.getAttribute("href").split("/").pop() === page) {
+          a.setAttribute("href", a.getAttribute("href") + location.hash);
+        }
+      });
+    });
+  }
+
   // ---- Menu on narrow screens --------------------------------------------
   var menu = document.getElementById("menu-toggle");
   menu.addEventListener("click", function () {

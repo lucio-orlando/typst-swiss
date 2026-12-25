@@ -73,9 +73,30 @@ GitHub, and a broken link or anchor stops the build. Every row of a
 `| Setting |` table gets its own anchor (`#setting-photo`) and its own
 search entry.
 
-On every push to `main` that changes the docs, the `pages` workflow builds
-the site and publishes it on GitHub Pages (once: Settings › Pages › Source:
-GitHub Actions).
+### Versions
+
+The published site has every release, with a version switch beside the
+name:
+
+```sh
+python3 site/build.py --all --serve   # every release, as GitHub Pages shows it
+```
+
+The newest release (the highest tag `vX.Y.Z`) is the start of the site,
+every older release has a folder of its own (`0.7.0/`), and the working
+tree is in `dev/` while its docs differ from the newest release. Each
+version is built from the Markdown of its tag with today's `build.py`, so
+a change to the site reaches every version; the switch leads to the same
+page in another version, or to its start page where that page did not
+exist yet. Older versions and `dev/` say so above the page and are kept
+out of search engines. A missing anchor in an older release is a warning,
+not an error: it was checked when it was made.
+
+On every push to `main` that changes the docs and on every release tag,
+the `pages` workflow builds the site with `--all` and publishes it on
+GitHub Pages (once: Settings › Pages › Source: GitHub Actions). So the
+docs readers find first are those of the release they get, and the
+changes on `main` wait in `dev/` until the next tag.
 
 ## Releasing
 
