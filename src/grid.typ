@@ -119,12 +119,15 @@
 }
 
 /// One row of the 12-column grid using the active document tokens.
+/// - row-gutter: 0pt (default). Space between rows when the cells wrap onto more rows, e.g. u(t, 1)
+/// - breakable: true (default) | false. false keeps the row on one page
 /// Example: #span-row((8, [Text in eight columns]), (4, [A note in four]))
 #let span-row(..cells, row-gutter: 0pt, breakable: true) = context {
   span-row-with(theme.get(), ..cells, row-gutter: row-gutter, breakable: breakable)
 }
 
 /// Content restricted to columns `from`..`to` (inclusive).
+/// - to: auto (default) | int. The last column (inclusive); auto: column 12
 /// Example: #columns-from(4)[Content from column 4 on]
 #let columns-from(from, to: auto, body) = context {
   let t = theme.get()
@@ -135,6 +138,8 @@
 /// Debug overlay: draws the column grid and the baseline grid on every
 /// page. Use as `#set page(background: grid-overlay())` after the template.
 /// The columns and lines are drawn in the accent colour, faint.
+/// - t: auto (default). The tokens to draw; auto: those of the document
+/// - color: auto (default) | color. auto: the accent colour, faint
 #let grid-overlay(t: auto, color: auto) = context {
   let t = if t == auto { theme.get() } else { t }
   let color = if color == auto { t.accent.transparentize(88%) } else { color }

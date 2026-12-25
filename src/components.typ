@@ -89,6 +89,7 @@
 #let accent(body) = context text(fill: theme.get().accent, body)
 
 /// Vertical space of `n` units.
+/// - weak: false (default) | true. true: the space falls away at the top of a page, as v(.., weak: true)
 /// Example: #vu(2)
 #let vu(n, weak: false) = context v(theme.get().unit * n, weak: weak)
 
@@ -150,12 +151,15 @@
 /// Label in the first grid columns, content in the rest, on one baseline.
 /// - split: grid columns of the label (default 3)
 /// - label-style: "bold" (default) | "muted" | "accent" | "plain"
+/// - gap: auto (default) | length. Space below the row; auto: one unit
 /// Example: #label-row[Label][Content in the remaining columns.]
 #let label-row(label, body, split: 3, label-style: "bold", gap: auto) = context {
   label-row-with(theme.get(), label, body, split: split, label-style: label-style, gap: gap)
 }
 
 /// Key/value list laid out as label rows: `#meta-list(("City", [Zurich]), ...)`.
+/// - split: grid columns of the labels (default 3)
+/// - label-style: "muted" (default) | "bold" | "accent" | "plain"
 /// Example: #meta-list(("City", [Zurich]), ("Date", [12 March 2027]))
 #let meta-list(..pairs, split: 3, label-style: "muted") = context {
   let t = theme.get()
@@ -167,6 +171,7 @@
 // ---- Small elements -------------------------------------------------------
 
 /// A filled accent square — the Swiss "bullet".
+/// - size: auto (default) | length. auto: the cap height of body text
 /// Example: #marker()
 #let marker(size: auto) = context {
   let t = theme.get()
@@ -175,6 +180,7 @@
 }
 
 /// Inline tags separated by a middle dot.
+/// - sep: the separator between the tags, a middle dot by default
 /// Example: #tag-line(("Typst", "Grid", "Type"))
 #let tag-line(tags, sep: [ · ]) = context {
   let t = theme.get()
@@ -458,6 +464,7 @@
 /// - fill: auto (default, tint) | none | "accent" | … a colour name of the
 ///   tokens or the palette; on a dark fill (accent, ink, gray) the text is
 ///   white
+/// - title: none (default) | content. A bold line at the top; with a type it follows the label
 /// Example: #callout(type: "note")[The text of the note.]
 #let callout(title: none, type: none, fill: auto, body) = context {
   let t = theme.get()

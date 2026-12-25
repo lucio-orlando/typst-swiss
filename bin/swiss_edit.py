@@ -142,11 +142,16 @@ def split_top(s: str) -> list:
     return [p.strip() for p in parts if p.strip()]
 
 
-VALUE_TOKEN = re.compile(r'\s*("[^"]*"|[\w.-]+(?:\([^)]*\))?)')
+VALUE_TOKEN = re.compile(r'\s*("[^"]*"|[\w.-]+%?(?:\([^)]*\))?)')
 # Words in doc comments that name a type rather than a value to insert.
 TYPE_WORDS = {"content", "datetime", "string", "str", "int", "float", "bool", "length", "array",
               "dictionary", "image", "color", "function", "markup", "path", "bytes",
-              "ratio", "text", "number"}
+              "ratio", "text", "number", "label", "name", "names", "slots"}
+# The bare words Typst knows as values; any other word in a doc line describes one.
+KNOWN_WORDS = {"none", "auto", "true", "false", "top", "bottom", "left", "right", "center",
+               "horizon", "start", "end"}
+# A part that begins with one of these describes a value ("a length"), it is none.
+PROSE_WORDS = {"a", "an", "the", "any", "array", "list"}
 
 
 def values_from_doc(desc: str) -> list:
@@ -159,8 +164,10 @@ def values_from_doc(desc: str) -> list:
         if not m:
             return []
         v = m.group(1).rstrip(".,;")  # end of a sentence
-        if v in TYPE_WORDS or ".." in v:
+        if v in TYPE_WORDS or v in PROSE_WORDS or ".." in v:
             continue
+        if re.fullmatch(IDENT, v) and v not in KNOWN_WORDS:
+            continue  # a word of the description ("amount", "slots"), not a value
         out.append(v)
     return out if len(out) >= 2 else []
 
@@ -507,6 +514,11 @@ TOKEN_VALUES = {
     "paper": ['"a4"', '"a5"', '"a3"', '"us-letter"'],
     "hyphenate": ["true", "false"],
     "accent": ['rgb("#e2001a")', 'rgb("#0057b8")', 'rgb("#007a5e")', 'rgb("#1b2033")'],
+    "figures": ['"proportional"', '"tabular"'],
+    "emphasis": ['"accent"', '"bold"'],
+    "links": ['"plain"', '"accent"', '"underline"'],
+    "marker": ['"–"', '"•"', '"▪"'],
+    "strict": ["true", "false"],
 }
 MARGIN_KEYS = ["left", "right", "top", "bottom", "x", "y", "inside", "outside"]
 
@@ -538,7 +550,8 @@ YAML_ENTRY = [
     ("tags", "Short tags, joined with ·"),
 ]
 YAML_CONTACT = [(k, "Contact line") for k in
-                ("Email", "Phone", "Address", "Web", "LinkedIn", "GitHub", "Born", "Nationality")]
+                ("Email", "Phone", "Address", "City", "Web", "LinkedIn", "GitHub", "Languages", "Born",
+                 "Nationality")]
 YAML_LISTS = {"sections", "sidebar", "entries", "bullets", "tags"}
 
 
@@ -889,7 +902,7 @@ def analyze_typ(lib: Library, lines: list, row: int, col: int) -> Context:
     # ---- #show: template
     if top.open == "line":
         rest = before[top.pos + 1:]
-        if top.callee == "show" and re.fullmatch(r"\s*:\s*" + IDENT + r"?", rest):
+        if top.callee == "show" and re.fullmatch(r"\s*:\s*(?:" + IDENT + r")?", rest):
             return Context("show", prefix, start, items=func_items(lib, False, templates_only=True))
         if top.callee == "import" and re.fullmatch(r"\s*", rest[:len(rest) - len(prefix)]):
             ins = '"@local/%s:%s": *' % (lib.name, lib.version)

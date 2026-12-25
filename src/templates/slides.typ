@@ -54,6 +54,7 @@
 
 /// A slide filled edge to edge with an image, optional caption.
 ///   #full-image(image("photo.jpg"), caption: [Zurich, 1959])
+/// - caption: none (default) | content. A small line over the picture, at the bottom
 /// Example: #full-image(image("photo.jpg"), caption: [Zurich, 1959])
 #let full-image(img, caption: none) = context {
   let t = theme.get()

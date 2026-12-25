@@ -8,17 +8,22 @@
   // Base unit. All vertical rhythm is expressed in multiples of it.
   unit: 4mm,
 
-  // Page and grid. Margins are deliberately asymmetric (6u / 3u).
+  // Paper size: "a4" | "a5" | "a3" | "us-letter" or any Typst paper name.
   paper: "a4",
+  // Page margins, deliberately asymmetric (6u / 3u): left, right, top, bottom.
   margin: (left: 24mm, right: 12mm, top: 16mm, bottom: 24mm),
+  // Columns of the grid: always 12.
   columns: 12,
+  // Space between the grid columns.
   gutter: 4mm,
 
   // Typeface: one sans-serif family, Regular + Bold only. Inter ships in
   // fonts/; no fallbacks, so a missing Inter shows as a warning instead of
   // a silent switch to another face.
   font: ("Inter",),
+  // Monospace font for code, the one exception to the one family.
   mono: ("DejaVu Sans Mono",),
+  // Font for equations.
   math: ("New Computer Modern Math",),
   // Cap height of the main font in em, used to hang text on the
   // baseline grid (Inter: 0.727, Helvetica: 0.717).
@@ -29,11 +34,15 @@
   // Line pitch (baseline-to-baseline) per size, in units.
   pitch: (small: 0.875, body: 1, large: 1.5, display: 2.75),
 
-  // Colour: black, grey, one accent.
+  // Colour: black, grey, one accent. Ink: the text.
   ink: rgb("#111111"),
+  // Grey: secondary text (captions, dates, notes).
   gray: rgb("#6e6e6e"),
+  // Light grey of thin rules.
   rule: rgb("#c4c4c4"),
+  // Tint: the faint grey of fields and boxes.
   tint: rgb("#f2f2f2"),
+  // The one accent colour: rules, labels, highlights.
   accent: rgb("#e2001a"),
   // More colours by name, e.g. (green: rgb("#007a5e")), for the `fill` and
   // `color` of callout, stat, hrule and type-size. Beyond the one accent,
@@ -43,7 +52,6 @@
   // Rule weights: every line in the documents uses one of these three.
   stroke: (hair: 0.5pt, regular: 0.75pt, heavy: 2pt),
 
-  // Text details.
   // "proportional" | "tabular" figures (tabular lines up numbers in columns).
   figures: "proportional",
   // How _text_ is set: "accent" (colour) | "bold". Never italic.
@@ -55,7 +63,9 @@
 
   // Language (affects hyphenation, quotes, auto-generated captions).
   lang: "en",
+  // Country code, e.g. "ch": Swiss quotes and numbers (1’000.50).
   region: none,
+  // Break long words at the end of a line.
   hyphenate: true,
 
   // Logo: none | path("logo.svg") | image(..). Every template shows it in
@@ -225,6 +235,7 @@
 /// Gap to put between two blocks of body text so that the baseline
 /// distance is exactly `(n + 1)` units: `n = 0` reads as the next line,
 /// `n = 1` as one empty line.
+/// - key: "body" (default) | "small" | "large" | "display". The size whose line pitch counts
 #let line-gap(t, n, key: "body") = leading(t, key) + t.unit * n
 
 /// Scale every length token by `k` (unit, gutter, margins, type sizes).

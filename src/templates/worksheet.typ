@@ -40,6 +40,8 @@
 
 /// Content that differs per variant, e.g. other numbers in an exercise and
 /// its solution:  `#per-variant(a: [12], b: [16])`. Without a variant, A.
+/// - a: none (default) | content. In variant A and without a variant
+/// - b: none (default) | content. In variant B
 /// Example: #per-variant(a: [12], b: [16])
 #let per-variant(a: none, b: none) = context if _variant.get() == "B" { b } else { a }
 
@@ -58,6 +60,7 @@
 }
 
 /// A box with a 5 mm square grid for calculations and sketches.
+/// - size: 5mm (default) | length. The side of one square
 /// Example: #squares(40mm)
 #let squares(height, size: 5mm) = context {
   let t = theme.get()
@@ -72,6 +75,8 @@
 /// Solution for the exercise. Hidden in the student version, where it
 /// leaves `lines` writing lines (or `space`: a length, "squares:<n>" …).
 ///   #solution(lines: 4)[The grid has 12 columns.]
+/// - lines: 3 (default) | int. Writing lines left in the student version
+/// - space: auto (default) | length | content. Instead of the lines: empty space, or e.g. squares(40mm)
 /// Example: #solution(lines: 3)[The grid has 12 columns.]
 #let solution(lines: 3, space: auto, body) = context {
   let t = theme.get()
@@ -107,6 +112,7 @@
 
 /// Fill-in gap inside a sentence: shows the answer with solutions, an
 /// empty line otherwise.   `The grid has #blank[12] columns.`
+/// - width: 25mm (default) | length. The length of the empty line
 /// Example: #blank[12]
 #let blank(width: 25mm, answer) = context {
   let t = theme.get()
@@ -121,6 +127,9 @@
 /// right answers, starting at 0; they are ticked with solutions.
 /// In variant B the options are shuffled (and the right ones still ticked);
 /// `shuffle: false` keeps their order, e.g. for "all of the above".
+/// - correct: () (default) | int | array. Index or indices of the right options, from 0
+/// - columns: 1 (default) | int. The options side by side in this many columns
+/// - shuffle: true (default) | false. false keeps the order in variant B
 /// Example: #choice([10], [12], [16], correct: 1)
 #let choice(correct: (), columns: 1, shuffle: true, ..options) = context {
   let t = theme.get()
@@ -151,6 +160,8 @@
 
 /// A numbered exercise; the number sits in the label column.
 ///   #exercise(points: 4, title: [Grid])[Text of the exercise …]
+/// - points: none (default) | int. Points, at the right edge and in the points table
+/// - title: none (default) | content. A bold title after the number
 /// Example: #exercise(points: 2, title: [Grid])[How many columns has the grid? #solution[Twelve.]]
 #let exercise(points: none, title: none, body) = [#context {
   let t = theme.get()
@@ -201,6 +212,7 @@
 
 /// Table with the points per exercise, the total and empty score cells.
 /// Placed automatically on the first page when `points-table: true`.
+/// - grade: false (default) | true. A column for the grade
 /// Example: #points-overview()
 #let points-overview(grade: false) = context {
   let t = theme.get()

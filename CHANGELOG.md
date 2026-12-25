@@ -14,6 +14,11 @@ look are marked **Look**.
   note in swiss ui says so and points to `swiss upgrade`. Before, a 0.3.0
   CV was offered the settings of this version, and an old template took
   some of them without a word (`anonymous: true` did nothing).
+- swiss edit: `#show: ` completes the templates before the first letter;
+  tokens offer their values (`figures`, `emphasis`, `links`, `marker`,
+  `strict`); words of a doc line (`amount`, `slots`, `name`) are no longer
+  offered as values. Every setting of a function and every token has a
+  description, and the CV contact keys include City and Languages.
 - swiss ui: the CV data form sets a skill `level` with five buttons, 1 to
   5, shown as squares with `skills-style: "squares"`.
 - swiss ui: every block of the insert menu inserts a call that builds as it

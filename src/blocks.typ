@@ -74,6 +74,8 @@
 /// One picture of a group of subfigures, numbered (a), (b), …; give it a
 /// label to refer to it ("Figure 2a"):
 ///   subfigure(image("a.png"), caption: [Before], label: <fig-before>)
+/// - caption: none (default) | content. Under the picture, after its letter
+/// - label: none (default) | label. A label, e.g. <fig-before>, to refer to it
 #let subfigure(body, caption: none, label: none) = {
   let f = figure(body, kind: "subfigure", supplement: none, numbering: "a", caption: caption, outlined: false)
   if label == none { f } else [#f#label]
@@ -83,6 +85,7 @@
 ///   #subfigures(caption: [Two views.], subfigure(..), subfigure(..)) <fig-views>
 /// - columns: auto (default). The columns split evenly, or the grid columns
 ///   of each subfigure, e.g. (5, 3)
+/// - caption: none (default) | content. The caption of the whole figure
 /// Example: #subfigures(caption: [Two views.], subfigure(placeholder(height: 30mm)[Front], caption: [Front]), subfigure(placeholder(height: 30mm)[Side], caption: [Side]))
 #let subfigures(caption: none, columns: auto, ..cells) = {
   let cells = cells.pos()

@@ -66,6 +66,22 @@ class LibraryTest(unittest.TestCase):
         p = {p.name: p for p in LIB.funcs["thesis"].params}
         self.assertNotIn("content", p["declaration"].values)
 
+    def test_words_of_the_description_are_not_values(self):
+        for doc in ('none (default) | ratio | amount. A share or an amount', 'auto | none | slots (left:, ..)',
+                    'none (default) | name | array of names', '100% (default) | a length'):
+            self.assertNotIn("amount", se.values_from_doc(doc))
+            self.assertNotIn("slots", se.values_from_doc(doc))
+            self.assertNotIn("name", se.values_from_doc(doc))
+            self.assertNotIn("a", se.values_from_doc(doc))
+        self.assertEqual(se.values_from_doc('auto (default) | top | bottom'), ["auto", "top", "bottom"])
+
+    def test_every_setting_of_a_function_is_described(self):
+        for f in LIB.funcs.values():
+            for p in f.named:
+                self.assertTrue(p.doc, "%s(%s:) has no - %s: line" % (f.name, p.name, p.name))
+        for key, (_, doc, _) in LIB.tokens.items():
+            self.assertTrue(doc, "token %s has no comment" % key)
+
     def test_the_release_a_document_imports(self):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp)
@@ -109,6 +125,16 @@ class CompletionTest(unittest.TestCase):
         ctx, labels = complete("Some text #side")
         self.assertEqual(ctx.kind, "hash")
         self.assertEqual(labels, ["sidenote"])
+
+    def test_templates_after_show_without_a_letter(self):
+        ctx, labels = complete("#show: ")
+        self.assertEqual(ctx.kind, "show")
+        self.assertIn("report", labels)
+
+    def test_token_values(self):
+        for key, value in (("figures", '"tabular"'), ("emphasis", '"bold"'), ("links", '"underline"'), ("strict", "false")):
+            _, labels = complete("#show: report.with(tokens: (%s: " % key)
+            self.assertIn(value, labels, key)
 
     def test_template_after_show(self):
         ctx, labels = complete("#show: thes")

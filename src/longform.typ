@@ -254,6 +254,7 @@
 ///   #comment(author: "MM")[Is this still true?]
 /// The author stands in bold before the text. Outside the draft nothing
 /// is left of it. Without a margin column it becomes a footnote.
+/// - author: none (default) | str. Initials or a name, set in bold before the text
 /// Example: #comment(author: "MM")[Is this still true?]
 #let comment(author: none, body) = context {
   if author != none and type(author) not in (str, content) {
@@ -898,6 +899,8 @@
 // ---- Appendix ---------------------------------------------------------------
 
 /// Switch to appendix numbering: `#show: appendix`. Headings become A, A.1.
+/// - title: auto (default) | none | content. A heading before the appendix, in the contents; auto: "Appendix" in the document language
+/// - pagebreak: true (default) | false. The appendix starts on a new page
 /// Example: #show: appendix
 #let appendix(body, title: auto, pagebreak: true) = context {
   let t = theme.get()
