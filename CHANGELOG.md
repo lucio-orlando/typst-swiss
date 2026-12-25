@@ -18,6 +18,9 @@ look are marked **Look**.
   with its agenda item, the person and the due date (`actions-list`).
   Labels in English, German, French and Italian; `swiss new minutes`
   starts one.
+- **Look** (report, thesis): with `hang: 0` (no margin column) figures
+  and tables lost their caption; it now stands under the figure and above
+  the table, on one line with its number.
 - swiss ui: the `agenda` setting is called "Agenda" (it was "Agenda
   slide"), as it is a setting of the minutes too.
 

@@ -348,13 +348,14 @@
 // ---- Figures --------------------------------------------------------------
 
 // As the captions of the other templates (content-rules), with a line break
-// after the number: the margin column is narrow.
-#let _caption(t, it) = {
+// after the number: the margin column is narrow. `inline`: on one line
+// with the number, for a caption over the width of the text.
+#let _caption(t, it, inline: false) = {
   set text(size: t.size.small, fill: t.gray, hyphenate: false)
   set par(leading: leading(t, "small"))
   if it.caption != none {
     text(weight: "bold", fill: t.ink, [#it.supplement #context it.counter.display(it.numbering)])
-    linebreak()
+    if inline [ ] else { linebreak() }
     it.caption.body
   }
 }
@@ -377,7 +378,15 @@
         }
       })
     } else {
-      side-row(t, _caption(t, it), it.body)
+      context if geometry(t, layout.get()).hang == 0pt {
+        // No margin column: the caption above (tables) or below the figure.
+        let cap = if it.caption != none { block(width: 100%, _caption(t, it, inline: true)) }
+        let parts = if it.kind == table { (cap, it.body) } else { (it.body, cap) }
+        // a grid, not a stack: a long table may break across pages
+        grid(row-gutter: u(t, 0.75), ..parts.filter(p => p != none))
+      } else {
+        side-row(t, _caption(t, it), it.body)
+      }
     }
   })
   if it.placement == none { return inner }
