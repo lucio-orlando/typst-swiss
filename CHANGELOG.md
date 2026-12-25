@@ -59,7 +59,7 @@ look are marked **Look**.
   two versions of one exam: B has the exercises and the options of each
   `choice` in another order, the same on every build, renumbered, with
   the points table and the ticked answers of the solution sheet to match.
-  `per-variant(A: .., B: ..)` gives content that differs, in an exercise
+  `per-variant(a: .., b: ..)` gives content that differs, in an exercise
   and in its solution. The variant stands in the head and the footer.
   `choice(shuffle: false)` keeps an order. Labels in English, German,
   French and Italian.

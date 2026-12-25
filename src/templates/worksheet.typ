@@ -39,8 +39,8 @@
 }
 
 /// Content that differs per variant, e.g. other numbers in an exercise and
-/// its solution:  `#per-variant(A: [12], B: [16])`. Without a variant, A.
-#let per-variant(A: none, B: none) = context if _variant.get() == "B" { B } else { A }
+/// its solution:  `#per-variant(a: [12], b: [16])`. Without a variant, A.
+#let per-variant(a: none, b: none) = context if _variant.get() == "B" { b } else { a }
 
 // ---- Answer space -----------------------------------------------------------
 
@@ -251,7 +251,7 @@
 ///   none | "A" | "B". Two versions of one exam: A keeps the order as
 ///   written, B has the exercises (within each section) and the options of
 ///   each choice in another order, the same on every build;
-///   per-variant(A:, B:) for content that differs. The variant stands in
+///   per-variant(a:, b:) for content that differs. The variant stands in
 ///   the head.
 /// - header: none (default) | (left:, middle:, right:, first:) slots |
 ///   content; from the second page unless first: true

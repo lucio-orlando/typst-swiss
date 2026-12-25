@@ -10,8 +10,8 @@ Read every exercise first.
   How many columns has the grid? #solution[12]
 ]
 #exercise(points: 2, title: [Unit])[
-  A line is #per-variant(A: [3], B: [5]) units high. How many millimetres?
-  #solution[#per-variant(A: [12 mm], B: [20 mm])]
+  A line is #per-variant(a: [3], b: [5]) units high. How many millimetres?
+  #solution[#per-variant(a: [12 mm], b: [20 mm])]
 ]
 #exercise(points: 1, title: [Typeface])[
   Which typeface? #choice(correct: 1, [Garamond], [Inter], [Comic Sans], [Times])

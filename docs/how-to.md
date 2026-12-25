@@ -925,7 +925,7 @@ swiss build main.typ exam-b.pdf --input variant=B
 ```
 
 B has the exercises and the options of every choice in another, fixed
-order; `#per-variant(A: [3], B: [5])` changes numbers. See
+order; `#per-variant(a: [3], b: [5])` changes numbers. See
 [Two variants](templates/worksheet.md#two-variants).
 
 ### Leave squares instead of lines for the answers

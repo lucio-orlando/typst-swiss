@@ -84,14 +84,14 @@ solution:
 
 ```typst
 #exercise(points: 2)[
-  A line is #per-variant(A: [3], B: [5]) units high. How many millimetres?
-  #solution[#per-variant(A: [12 mm], B: [20 mm])]
+  A line is #per-variant(a: [3], b: [5]) units high. How many millimetres?
+  #solution[#per-variant(a: [12 mm], b: [20 mm])]
 ]
 ```
 
 | Function | What it does |
 |---|---|
-| `per-variant(A: .., B: ..)` | content per variant; without a variant, A |
+| `per-variant(a: .., b: ..)` | content per variant; without a variant, A |
 | `choice(.., shuffle: false)` | keeps the options of this choice in their order in B too, e.g. for "all of the above" |
 
 The exercises trade places only among themselves and within their section,
