@@ -92,11 +92,13 @@ exist yet. Older versions and `dev/` say so above the page and are kept
 out of search engines. A missing anchor in an older release is a warning,
 not an error: it was checked when it was made.
 
-On every push to `main` that changes the docs and on every release tag,
-the `pages` workflow builds the site with `--all` and publishes it on
-GitHub Pages (once: Settings › Pages › Source: GitHub Actions). So the
-docs readers find first are those of the release they get, and the
-changes on `main` wait in `dev/` until the next tag.
+On every push to `main` that changes the docs, the `pages` workflow
+builds the site with `--all`, with every release tag, and publishes it on
+GitHub Pages (once: Settings › Pages › Source: GitHub Actions). Push a
+release with its branch (`git push --follow-tags`): a tag pushed on its
+own starts no build, as only `main` may deploy to Pages. So the docs
+readers find first are those of the release they get, and the changes on
+`main` wait in `dev/` until the next tag.
 
 ## Releasing
 

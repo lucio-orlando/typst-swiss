@@ -3,12 +3,13 @@ name: pages
 # Builds the documentation site from README.md, CHANGELOG.md and docs/ with
 # site/build.py --all, every release with a version switch, and publishes it
 # on GitHub Pages. In the repository settings, Pages must be set to "GitHub
-# Actions" once. A release tag rebuilds it too: the newest release is the
-# start of the site (path filters do not apply to tags).
+# Actions" once. It runs on main only: the github-pages environment lets
+# only main deploy. Every run fetches all release tags, and a release is
+# pushed with its branch (git push --follow-tags), so the run of that push
+# already has the new tag and makes it the start of the site.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
     paths: ["README.md", "CHANGELOG.md", "docs/**", "site/**", "fonts/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
