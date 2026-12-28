@@ -9,6 +9,14 @@ look are marked **Look**.
 
 ## Unreleased
 
+- CV and dossier: a contact value six columns wide that no longer fits
+  beside the cells before it starts the next row; it stopped the build
+  ("cell's colspan would cause it to exceed the available column(s)"), as
+  with LinkedIn and GitHub one after the other.
+- **Look** (cv, dossier): a contact link counts as wide as it is shown,
+  without `https://`, so `github.com/name` takes three columns instead of
+  six.
+
 ## 0.10.0 — 2026-12-25
 
 Spanish joins English, German, French and Italian, and swiss ui keeps up

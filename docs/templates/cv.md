@@ -9,7 +9,9 @@ into a narrow column, and a second version reads well in job portals.
 **Layout.** A heavy rule runs across the top. Below it the photo sits in columns 1–3;
 beside it the name (bold) and the role (grey), both large, start at the
 photo's top edge, and the contact details, label over value in cells of
-three columns, end at its bottom edge. The sections follow on three edges: titles in columns 1–3,
+three columns, end at its bottom edge. A value too wide for its cell breaks
+at its commas or takes six columns, on a new row when the rest of the row is
+too narrow; links count as they are shown, without `https://`. The sections follow on three edges: titles in columns 1–3,
 dates in columns 4–5, entries from column 6, which keeps lines near 70
 characters. One or more pages; from two pages on, a footer with
 name and page number appears.

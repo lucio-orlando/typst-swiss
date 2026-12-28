@@ -230,31 +230,44 @@
 
 // Contact for the single-column header: label over value, flowing through
 // columns 4–12 in cells of three page columns. A value too wide for its cell
-// is set on several lines at its commas, or else takes six columns. A YAML
-// list as value gives the lines directly.
+// is set on several lines at its commas, or else takes six columns; one that
+// no longer fits beside the cells before it starts the next row. A link is
+// measured as it is shown, without "https://". A YAML list as value gives
+// the lines directly.
 #let _contact-grid(t, contact, total) = {
   if contact == none or contact.len() == 0 { return none }
   let pairs = pairs-of("cv", "contact", contact)
+  let cols = t.columns - _title-columns
   let cell-w = span-width(t, 3, total)
-  let fits(lines) = lines.all(l => measure(text(size: t.size.body, hyphenate: false, md(l))).width <= cell-w)
-  let cells = pairs.map(((k, v)) => {
+  let shown(l) = if type(l) == str { auto-link(l) } else { md(l) }
+  let fits(lines) = lines.all(l => measure(text(size: t.size.body, hyphenate: false, shown(l))).width <= cell-w)
+  let cells = ()
+  let col = 0
+  for (k, v) in pairs {
     let lines = if type(v) == array { v } else { (v,) }
     let span = 3
     if not fits(lines) {
       let parts = if type(v) == str { v.split(", ") } else { lines }
       if fits(parts) { lines = parts } else { span = 6 }
     }
-    grid.cell(colspan: span, {
+    // Typst does not move a cell that is too wide for the rest of its row:
+    // an empty cell fills that rest.
+    if col + span > cols {
+      cells.push(grid.cell(colspan: cols - col, []))
+      col = 0
+    }
+    cells.push(grid.cell(colspan: span, {
       set text(hyphenate: false)
       set par(leading: leading(t, "body"))
       // The small label in a line box as tall as a body line's.
       text(size: t.size.small, fill: t.gray, top-edge: t.cap * t.size.body, k)
       linebreak()
-      lines.map(l => auto-link(if type(l) == str { l } else { md(l) })).join(linebreak())
-    })
-  })
+      lines.map(shown).join(linebreak())
+    }))
+    col = calc.rem(col + span, cols)
+  }
   grid(
-    columns: (1fr,) * (t.columns - _title-columns),
+    columns: (1fr,) * cols,
     column-gutter: t.gutter,
     // One empty body line between rows.
     row-gutter: line-gap(t, 1),
