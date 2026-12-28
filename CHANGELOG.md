@@ -7,6 +7,8 @@ its import line. To move a document to a newer release, run
 look different. The changes that alter how existing documents
 look are marked **Look**.
 
+## Unreleased
+
 ## 0.10.1 — 2026-12-28
 
 A CV header with several long links builds again, and links take the room
