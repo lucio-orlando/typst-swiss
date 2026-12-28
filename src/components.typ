@@ -225,11 +225,12 @@
 /// Make e-mail addresses and URLs clickable.
 #let auto-link(value) = {
   if type(value) != str { return value }
-  if value.contains("@") and not value.contains(" ") {
-    link("mailto:" + value, value)
-  } else if value.starts-with("http://") or value.starts-with("https://") {
+  // A URL first: one with "@" in it (Mastodon) is no e-mail address.
+  if value.starts-with("http://") or value.starts-with("https://") {
     // Shown without protocol, "www." and trailing slash.
     link(value, value.trim("https://", at: start).trim("http://", at: start).trim("www.", at: start).trim("/", at: end))
+  } else if value.contains("@") and not value.contains(" ") {
+    link("mailto:" + value, value)
   } else if value.starts-with("+") {
     link("tel:" + value.replace(" ", ""), value)
   } else {

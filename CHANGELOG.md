@@ -16,6 +16,8 @@ look are marked **Look**.
 - **Look** (cv, dossier): a contact link counts as wide as it is shown,
   without `https://`, so `github.com/name` takes three columns instead of
   six.
+- **Look**: a link with "@" in it (`https://mastodon.social/@name`) is a link, shown
+  without `https://`; it was taken for an e-mail address.
 
 ## 0.10.0 — 2026-12-25
 
