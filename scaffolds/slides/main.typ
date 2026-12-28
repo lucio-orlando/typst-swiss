@@ -1,5 +1,5 @@
 // swiss:slides — 16:9 presentation (= section, == slide)
-#import "@local/swiss:0.10.0": *
+#import "@local/swiss:0.10.1": *
 
 #show: slides.with(
   title: "Presentation title",

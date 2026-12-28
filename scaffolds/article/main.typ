@@ -1,5 +1,5 @@
 // swiss:article — paper with a title block, abstract, one or two columns
-#import "@local/swiss:0.10.0": *
+#import "@local/swiss:0.10.1": *
 
 #show: article.with(
   title: "Title of the article",

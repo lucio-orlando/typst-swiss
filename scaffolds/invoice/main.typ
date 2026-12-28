@@ -1,5 +1,5 @@
 // swiss:invoice — invoice for a Swiss window envelope: items, VAT, totals
-#import "@local/swiss:0.10.0": *
+#import "@local/swiss:0.10.1": *
 
 #show: invoice.with(
   sender: (

@@ -1,5 +1,5 @@
 // swiss:poster — A3–A0 poster, scaled from the A4 design
-#import "@local/swiss:0.10.0": *
+#import "@local/swiss:0.10.1": *
 
 #show: poster.with(
   title: "Poster title",
